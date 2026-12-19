@@ -51,20 +51,16 @@ cpuqos_ext-y += src/cpuqos_ext_main.o
 
 ifeq (y,$(CONFIG_CFI_CLANG))
     cpuqos_ext-$(CONFIG_MTK_CPUQOS_EXT) += src/cpuqos_build_utility.o
-    always-y += src/.cpuqos_build_utility.o.cmd
 else
     cpuqos_ext-$(CONFIG_MTK_CPUQOS_EXT) += src/cpuqos_build_utility_no_cfi.o
-    always-y += src/.cpuqos_build_utility_no_cfi.o.cmd
 endif
 
 obj-m += eas_ext.o
 eas_ext-y += src/eas_ext_main.o
 ifeq (y,$(CONFIG_CFI_CLANG))
 	eas_ext-$(CONFIG_MTK_SCHED_GROUP_AWARE) += src/eas_ext_grp.o
-	always-y += src/.eas_ext_grp.o.cmd
 else
 	eas_ext-$(CONFIG_MTK_SCHED_GROUP_AWARE) += src/eas_ext_grp_no_cfi.o
-	always-y += src/.eas_ext_grp_no_cfi.o.cmd
 endif
 
 obj-m += mtk_em.o
@@ -72,38 +68,22 @@ ifeq (y,$(CONFIG_ARM64))
 mtk_em-y += src/mtk_em/mtk_em_main.o
 ifeq (y,$(CONFIG_CFI_CLANG))
 	mtk_em-y += src/mtk_em/mtk_em_hook.o
-	always-y += src/mtk_em/.mtk_em_hook.o.cmd
 	mtk_em-y += src/mtk_em/v3/em_int.o
-	always-y += src/mtk_em/v3/.em_int.o.cmd
 	mtk_em-y += src/mtk_em/api/em_api.o
-	always-y += src/mtk_em/api/.em_api.o.cmd
 	mtk_em-y += src/mtk_em/eas/dsu_pwr.o
-	always-y += src/mtk_em/eas/.dsu_pwr.o.cmd
 	mtk_em-y += src/mtk_em/eas/dsu_freq.o
-	always-y += src/mtk_em/eas/.dsu_freq.o.cmd
 	mtk_em-y += src/mtk_em/core_ctl/core_ctl_int.o
-	always-y += src/mtk_em/core_ctl/.core_ctl_int.o.cmd
 	mtk_em-y += src/mtk_em/eas/dpt.o
-	always-y += src/mtk_em/eas/.dpt.o.cmd
 	mtk_em-y += src/mtk_em/eas/eas_plus.o
-	always-y += src/mtk_em/eas/.eas_plus.o.cmd
 else
 	mtk_em-y += src/mtk_em/mtk_em_hook_no_cfi.o
-	always-y += src/mtk_em/.mtk_em_hook_no_cfi.o.cmd
 	mtk_em-y += src/mtk_em/v3/em_int_no_cfi.o
-	always-y += src/mtk_em/v3/.em_int_no_cfi.o.cmd
 	mtk_em-y += src/mtk_em/api/em_api_no_cfi.o
-	always-y += src/mtk_em/api/.em_api_no_cfi.o.cmd
 	mtk_em-y += src/mtk_em/eas/dsu_pwr_no_cfi.o
-	always-y += src/mtk_em/eas/.dsu_pwr_no_cfi.o.cmd
 	mtk_em-y += src/mtk_em/eas/dsu_freq_no_cfi.o
-	always-y += src/mtk_em/eas/.dsu_freq_no_cfi.o.cmd
 	mtk_em-y += src/mtk_em/core_ctl/core_ctl_int_no_cfi.o
-	always-y += src/mtk_em/core_ctl/.core_ctl_int_no_cfi.o.cmd
 	mtk_em-y += src/mtk_em/eas/dpt_no_cfi.o
-	always-y += src/mtk_em/eas/.dpt_no_cfi.o.cmd
 	mtk_em-y += src/mtk_em/eas/eas_plus_no_cfi.o
-	always-y += src/mtk_em/eas/.eas_plus_no_cfi.o.cmd
 endif
 else
 	mtk_em-y += src/mtk_em/mtk_em_shell.o
