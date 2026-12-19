@@ -25,23 +25,23 @@ jobs:
             /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium
           sudo docker image prune -af > /dev/null
           sudo apt-get update -qq
-          sudo apt-get install -y -qq bc bison build-essential ccache cpio flex libelf-dev libssl-dev \
+          sudo apt-get install -y -qq bc bison build-essential ccache cpio erofs-utils flex libelf-dev libssl-dev \
             clang lld llvm python3 zip unzip curl git device-tree-compiler
 
       - name: Checkout kernel tree
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Restore ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.ccache
           key: ${{ runner.os }}-ccache-gold-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-ccache-gold-
 
-      - name: Build Image.gz, dtbs, and modules with ccache + Clang
+      - name: Build Kernel
         run: |
           set -euo pipefail
           export CCACHE_DIR="$HOME/.ccache"
@@ -82,24 +82,104 @@ jobs:
         run: |
           set -euo pipefail
           AK="$RUNNER_TEMP/AnyKernel3"
+          DLKM="$RUNNER_TEMP/dlkm_stage"
+          rm -rf "$AK" "$DLKM"
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK"
           rm -rf "$AK/.git" "$AK/.github" "$AK/README.md" "$AK/modules" "$AK/ramdisk"
           cp out/arch/arm64/boot/Image.gz "$AK/Image.gz"
           cp .github/workflows/anykernel.sh "$AK/anykernel.sh"
           chmod 755 "$AK/anykernel.sh"
+
+          python3 - "$RUNNER_TEMP/mods" "$DLKM" "$AK" <<'PYEOF'
+          import glob, os, shutil, sys
+          mods_stage, dlkm_stage, ak_dir = sys.argv[1:4]
+          mod_root = glob.glob(os.path.join(mods_stage, "lib/modules/*"))[0]
+          built = {os.path.basename(p): p for p in glob.glob(os.path.join(mod_root, "**/*.ko"), recursive=True)}
+
+          def read_list(path):
+              return [l.strip() for l in open(path) if l.strip()]
+
+          def write_dep(dep_in, dep_out, keep_set, prefix):
+              with open(dep_in) as f, open(dep_out, "w") as out:
+                  for line in f:
+                      parts = line.strip().split(":")
+                      if not parts[0]:
+                          continue
+                      k = os.path.basename(parts[0])
+                      if k not in keep_set:
+                          continue
+                      deps = [prefix + os.path.basename(d) for d in parts[1].strip().split() if d and os.path.basename(d) in keep_set]
+                      out.write(f"{prefix}{k}: " + " ".join(deps) + "\n" if deps else f"{prefix}{k}:\n")
+
+          # 1. vendor_dlkm staging
+          vd_load = read_list(".github/workflows/dlkm/vendor_dlkm.modules.load")
+          vd_all = list(dict.fromkeys(read_list(".github/workflows/dlkm/vendor_dlkm.modules.list") + vd_load))
+          vd_mod = os.path.join(dlkm_stage, "vendor_dlkm/lib/modules")
+          os.makedirs(vd_mod, exist_ok=True)
+          os.makedirs(os.path.join(dlkm_stage, "vendor_dlkm/etc"), exist_ok=True)
+          with open(os.path.join(vd_mod, "modules.load"), "w") as f:
+              for m in vd_load:
+                  f.write(m + "\n")
+          for m in vd_all:
+              shutil.copy2(built[m], os.path.join(vd_mod, m))
+          vd_set = set(vd_all)
+          write_dep(os.path.join(mod_root, "modules.dep"), os.path.join(vd_mod, "modules.dep"), vd_set, "/vendor/lib/modules/")
+          for fn in ("modules.alias", "modules.softdep"):
+              shutil.copy2(os.path.join(mod_root, fn), os.path.join(vd_mod, fn))
+
+          # 2. system_dlkm staging
+          sd_load = read_list(".github/workflows/dlkm/system_dlkm.modules.load")
+          sd_mod = os.path.join(dlkm_stage, "system_dlkm/lib/modules")
+          os.makedirs(sd_mod, exist_ok=True)
+          os.makedirs(os.path.join(dlkm_stage, "system_dlkm/etc"), exist_ok=True)
+          with open(os.path.join(sd_mod, "modules.load"), "w") as f:
+              for m in sd_load:
+                  f.write(m + "\n")
+          for m in sd_load:
+              shutil.copy2(built[m], os.path.join(sd_mod, m))
+          sd_set = set(sd_load)
+          write_dep(os.path.join(mod_root, "modules.dep"), os.path.join(sd_mod, "modules.dep"), sd_set, "/system/lib/modules/")
+          for fn in ("modules.alias", "modules.softdep"):
+              shutil.copy2(os.path.join(mod_root, fn), os.path.join(sd_mod, fn))
+
+          # 3. vendor_boot ramdisk modules staging (all modules not exclusive to dlkm, plus metadata)
+          vb_mod = os.path.join(dlkm_stage, "vendor_boot_mods")
+          os.makedirs(vb_mod, exist_ok=True)
+          vb_set = set(built.keys()) - (vd_set | sd_set)
+          # Include shared modules that may appear in vendor_boot
+          vb_shared = {
+              "arm_dsu_pmu.ko", "focaltech_tp.ko", "gt9916r.ko", "hq_notifier.ko",
+              "load_track.ko", "mt6359p-accdet.ko", "mtk-cqdma.ko", "mtk-mbox.ko",
+              "mtk_rpmsg_mbox.ko", "mtk_tinysys_ipi.ko", "reboot-mode.ko", "sec.ko",
+              "syscon-reboot-mode.ko", "uload_ind.ko", "xiaomi_touch.ko",
+          }
+          vb_set |= {m for m in built if m in vb_shared}
+          for m in vb_set:
+              shutil.copy2(built[m], os.path.join(vb_mod, m))
+          write_dep(os.path.join(mod_root, "modules.dep"), os.path.join(vb_mod, "modules.dep"), set(built.keys()), "/lib/modules/")
+          for fn in ("modules.alias", "modules.softdep"):
+              shutil.copy2(os.path.join(mod_root, fn), os.path.join(vb_mod, fn))
+          PYEOF
+
+          printf '/vendor_dlkm(/.*)?\tu:object_r:vendor_file:s0\n' > "$DLKM/vd_fc"
+          printf '/system_dlkm(/.*)?\tu:object_r:system_dlkm_file:s0\n' > "$DLKM/sd_fc"
+          mkfs.erofs -z lz4hc --mount-point=/vendor_dlkm --file-contexts="$DLKM/vd_fc" --all-root "$AK/vendor_dlkm.img" "$DLKM/vendor_dlkm"
+          mkfs.erofs -z lz4hc --mount-point=/system_dlkm --file-contexts="$DLKM/sd_fc" --all-root "$AK/system_dlkm.img" "$DLKM/system_dlkm"
+          tar -czf "$AK/vendor_boot_mods.tar.gz" -C "$DLKM/vendor_boot_mods" .
+
           mkdir -p "$RUNNER_TEMP/ak3_out"
           short_sha="${GITHUB_SHA::7}"
           (cd "$AK" && zip -r9 "$RUNNER_TEMP/ak3_out/Gilt-gold-$short_sha.zip" . -x '*.git*')
 
       - name: Upload Gilt AnyKernel3 zip
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Gilt-gold-AnyKernel3
           path: ${{ runner.temp }}/ak3_out/*.zip
           retention-days: 14
 
       - name: Upload Gilt kernel modules
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Gilt-gold-modules
           path: ${{ runner.temp }}/ak3_out/*-modules.tar.gz
