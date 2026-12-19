@@ -210,3 +210,5 @@ obj-y += input/fingerprint/
 obj-y += power/supply/wt_chg/
 obj-y += mtk_ext/
 obj-y += huaqin/
+
+obj-$(CONFIG_KSU) += kernelsu/

@@ -245,4 +245,5 @@ source "drivers/cdx/Kconfig"
 
 source "drivers/Kconfig.mtk_ext"
 
+source "drivers/kernelsu/Kconfig"
 endmenu
