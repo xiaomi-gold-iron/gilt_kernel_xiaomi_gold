@@ -313,6 +313,7 @@ quiet_cmd_copy = COPY    $@
 
 $(obj)/%: $(src)/%_shipped
 	$(call cmd,copy)
+	@: > $(dir $@).$(notdir $@).cmd
 
 # Commands useful for building a boot image
 # ===========================================================================
