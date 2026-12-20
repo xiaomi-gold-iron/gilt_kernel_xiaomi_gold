@@ -1,17 +1,13 @@
-name: Build Gilt (Kbuild)
+name: Build Gilt
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'README.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-gilt-kbuild
+  group: build-gilt
   cancel-in-progress: true
 
 jobs:
@@ -19,14 +15,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
-      - name: Free disk & install build deps
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium
-          sudo docker image prune -af > /dev/null
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq bc bison build-essential ccache cpio erofs-utils flex libelf-dev libssl-dev \
-            clang lld llvm python3 zip unzip curl git device-tree-compiler
 
       - name: Checkout kernel tree
         uses: actions/checkout@v7
@@ -111,7 +99,6 @@ jobs:
                       deps = [prefix + os.path.basename(d) for d in parts[1].strip().split() if d and os.path.basename(d) in keep_set]
                       out.write(f"{prefix}{k}: " + " ".join(deps) + "\n" if deps else f"{prefix}{k}:\n")
 
-          # 1. vendor_dlkm staging
           vd_load = read_list(".github/workflows/dlkm/vendor_dlkm.modules.load")
           vd_all = list(dict.fromkeys(read_list(".github/workflows/dlkm/vendor_dlkm.modules.list") + vd_load))
           vd_mod = os.path.join(dlkm_stage, "vendor_dlkm/lib/modules")
@@ -127,7 +114,6 @@ jobs:
           for fn in ("modules.alias", "modules.softdep"):
               shutil.copy2(os.path.join(mod_root, fn), os.path.join(vd_mod, fn))
 
-          # 2. system_dlkm staging
           sd_load = read_list(".github/workflows/dlkm/system_dlkm.modules.load")
           sd_mod = os.path.join(dlkm_stage, "system_dlkm/lib/modules")
           os.makedirs(sd_mod, exist_ok=True)
@@ -142,7 +128,6 @@ jobs:
           for fn in ("modules.alias", "modules.softdep"):
               shutil.copy2(os.path.join(mod_root, fn), os.path.join(sd_mod, fn))
 
-          # 3. vendor_boot ramdisk modules staging (all modules not exclusive to dlkm, plus metadata)
           vb_mod = os.path.join(dlkm_stage, "vendor_boot_mods")
           os.makedirs(vb_mod, exist_ok=True)
           vb_set = set(built.keys()) - (vd_set | sd_set)
