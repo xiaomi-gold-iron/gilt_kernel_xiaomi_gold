@@ -5,6 +5,7 @@
 
 #include "objsec.h"
 #include "selinux/selinux.h"
+#include "compat/kernel_compat.h"
 #include "infra/btf_parser.h"
 #include "klog.h"
 

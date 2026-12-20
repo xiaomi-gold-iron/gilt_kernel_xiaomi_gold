@@ -5,6 +5,8 @@
 #include <linux/types.h>
 #include <linux/uaccess.h>
 
+#include "supercall/supercall.h"
+
 bool only_manager(void);
 bool only_root(void);
 bool require_load_policy_perm(void);

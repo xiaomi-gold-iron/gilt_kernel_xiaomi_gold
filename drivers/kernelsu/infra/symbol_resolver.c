@@ -2,13 +2,19 @@
 #include <linux/kallsyms.h>
 #include <linux/module.h>
 #include <linux/mm.h>
+#include <linux/version.h>
+#include <linux/sched.h> // signal in lower kernel in sched.h
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
 #include <linux/sched/signal.h>
+#endif
 #include <linux/slab.h>
 #include <linux/sort.h>
 #include <linux/string.h>
-#include <linux/version.h>
+#include <linux/vmalloc.h>
 
+#include "klog.h" // IWYU pragma: keep
 #include "infra/symbol_resolver.h"
+#include "compat/kernel_compat.h"
 
 // https://github.com/torvalds/linux/commit/89245600941e4e0f87d77f60ee269b5e61ef4e49
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
@@ -49,7 +55,7 @@ static int (*kallsyms_on_each_match_symbol_fn)(int (*fn)(void *, unsigned long),
 static int find_kernel_symbol_exact_cb(void *data, unsigned long addr)
 {
     *(unsigned long *)data = addr;
-    return 1;
+    return 0;
 }
 #endif
 
@@ -314,7 +320,7 @@ int __nocfi ksu_lookup_kernel_symbols(const char *const *names, unsigned long *a
     ctx = kzalloc(sizeof(*ctx), GFP_KERNEL);
     if (!ctx)
         return -ENOMEM;
-    ctx->entries = kvmalloc_array(count, sizeof(*ctx->entries), GFP_KERNEL);
+    ctx->entries = vmalloc(count * sizeof(*ctx->entries));
     if (!ctx->entries) {
         kfree(ctx);
         return -ENOMEM;
@@ -369,7 +375,7 @@ int __nocfi ksu_lookup_kernel_symbols(const char *const *names, unsigned long *a
         }
     }
 
-    kvfree(ctx->entries);
+    vfree(ctx->entries);
     kfree(ctx);
     return ret;
 }
@@ -377,13 +383,14 @@ int __nocfi ksu_lookup_kernel_symbols(const char *const *names, unsigned long *a
 void __init ksu_init_symbol_resolver()
 {
 #if !ALWAYS_HAVE_ON_EACH_SYMBOL
-    kallsyms_on_each_symbol_fn = find_kernel_symbol_exact("kallsyms_on_each_symbol");
+    kallsyms_on_each_symbol_fn = (void *)find_kernel_symbol_exact("kallsyms_on_each_symbol");
     if (!kallsyms_on_each_symbol_fn) {
         pr_warn("kallsyms_on_each_symbol not found!\n");
     }
 #endif
 #if HAVE_ON_EACH_MATCH_SYMBOL
-    kallsyms_on_each_match_symbol_fn = find_kernel_symbol_exact("kallsyms_on_each_match_symbol");
+    kallsyms_on_each_match_symbol_fn =
+        (typeof(kallsyms_on_each_match_symbol_fn))find_kernel_symbol_exact("kallsyms_on_each_match_symbol");
     if (!kallsyms_on_each_match_symbol_fn) {
         pr_warn("kallsyms_on_each_match_symbol not found!\n");
     }
