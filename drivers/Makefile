@@ -201,14 +201,14 @@ obj-$(CONFIG_CDX_BUS)		+= cdx/
 obj-$(CONFIG_S390)		+= s390/
 
 # MediaTek / Xiaomi / Huaqin device drivers
-obj-y += misc/hqsysfs/
-obj-y += misc/hq_notifier/
-obj-y += misc/hq_kallsyms/
-obj-y += switch/
-obj-y += staging/binder_prio/
-obj-y += input/fingerprint/
-obj-y += power/supply/wt_chg/
-obj-y += mtk_ext/
-obj-y += huaqin/
+obj-$(CONFIG_ARCH_MEDIATEK) += misc/hqsysfs/
+obj-$(CONFIG_ARCH_MEDIATEK) += misc/hq_notifier/
+obj-$(CONFIG_ARCH_MEDIATEK) += misc/hq_kallsyms/
+obj-$(CONFIG_ARCH_MEDIATEK) += switch/
+obj-$(CONFIG_ARCH_MEDIATEK) += staging/binder_prio/
+obj-$(CONFIG_ARCH_MEDIATEK) += input/fingerprint/
+obj-$(CONFIG_ARCH_MEDIATEK) += power/supply/wt_chg/
+obj-$(CONFIG_ARCH_MEDIATEK) += mtk_ext/
+obj-$(CONFIG_ARCH_MEDIATEK) += huaqin/
 
 obj-$(CONFIG_KSU) += kernelsu/
