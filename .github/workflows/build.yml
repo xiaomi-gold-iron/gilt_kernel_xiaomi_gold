@@ -94,7 +94,7 @@ jobs:
           import glob, os, shutil, sys
           mods_stage, dlkm_stage, ak_dir = sys.argv[1:4]
           mod_root = glob.glob(os.path.join(mods_stage, "lib/modules/*"))[0]
-          built = {os.path.basename(p): p for p in glob.glob(os.path.join(mod_root, "**/*.ko"), recursive=True)}
+          built = {os.path.basename(p): p for p in glob.glob(os.path.join(mod_root, "kernel/**/*.ko"), recursive=True)}
 
           def read_list(path):
               return [l.strip() for l in open(path) if l.strip()]
