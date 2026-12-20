@@ -15,6 +15,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
+      - name: Free disk & install build deps
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium
+          sudo docker image prune -af > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison build-essential ccache cpio flex libelf-dev libssl-dev \
+            clang lld llvm python3 zip unzip curl git device-tree-compiler erofs-utils
 
       - name: Checkout kernel tree
         uses: actions/checkout@v7
