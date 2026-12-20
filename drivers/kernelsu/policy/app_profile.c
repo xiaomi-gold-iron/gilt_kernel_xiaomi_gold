@@ -93,12 +93,9 @@ void disable_seccomp(void)
     // https://github.com/torvalds/linux/commit/bfafe5efa9754ebc991750da0bcca2a6694f3ed3#diff-45eb79a57536d8eccfc1436932f093eb5c0b60d9361c39edb46581ad313e8987R576-R577
     fake->flags |= PF_EXITING;
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-    // 6.6 (android15-6.6): the PF_EXITING check of seccomp_filter_release() is an Android backport
-    // (https://cs.android.com/android/_/android/kernel/common/+/5346453405bf12d7ed6003f45dd47b71744fe1be)
-    // that only some kernels have; the others still WARN_ON(tsk->sighand != NULL).
-    // Satisfy both variants of that sanity check.
+    // android15-6.6 (6.6.143) seccomp_filter_release() checks PF_EXITING and
+    // acquires &tsk->sighand->siglock, so keep fake->sighand intact.
     fake->flags |= PF_EXITING;
-    fake->sighand = NULL;
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 11, 0)
     // https://github.com/torvalds/linux/commit/0d8315dddd2899f519fe1ca3d4d5cdaf44ea421e#diff-45eb79a57536d8eccfc1436932f093eb5c0b60d9361c39edb46581ad313e8987R556-R558
     fake->sighand = NULL;
