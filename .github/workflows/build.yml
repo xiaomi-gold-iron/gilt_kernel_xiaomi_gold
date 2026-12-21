@@ -65,7 +65,7 @@ jobs:
           make -j"$(nproc)" "${MAKE_ARGS[@]}" Image.gz modules
           ccache -s
 
-      - name: Verify Kernel Config & GKI ABI Gate
+      - name: Verify Kernel 
         run: |
           set -euo pipefail
           for sym in CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_KSU_MULTI_MANAGER_SUPPORT=y \
