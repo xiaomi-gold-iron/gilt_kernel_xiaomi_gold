@@ -33,8 +33,8 @@ jobs:
       - name: Prepare submodules
         run: |
           set -euo pipefail
-          git -C BakaSU apply .github/patches/bakasu-ksun-compat.patch || \
-            git -C BakaSU apply ../.github/patches/bakasu-ksun-compat.patch
+          git -C BakaSU fetch --unshallow --tags 2>/dev/null || true
+          git -C BakaSU apply ../.github/patches/bakasu-ksun-compat.patch
 
       - name: Restore ccache
         uses: actions/cache@v6
