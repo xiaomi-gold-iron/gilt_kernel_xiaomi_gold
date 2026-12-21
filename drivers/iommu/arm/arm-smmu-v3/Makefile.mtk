@@ -1,3 +1,4 @@
+ifdef CONFIG_ARCH_MEDIATEK
 # SPDX-License-Identifier: GPL-2.0
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/iommu/arm/arm-smmu-v3
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/iommu
@@ -15,3 +16,4 @@ arm_smmu_v3-objs := $(arm_smmu_v3-objs-y)
 obj-$(CONFIG_DEVICE_MODULES_MTK_SMMU_V3_PMU) += mtk-smmuv3-pmu.o
 obj-$(CONFIG_DEVICE_MODULES_MTK_SMMU_V3_LMU) += mtk-smmuv3-lmu.o
 obj-$(CONFIG_DEVICE_MODULES_MTK_SMMU_V3_MPAM_MON) += mtk-smmuv3-mpam-mon.o
+endif

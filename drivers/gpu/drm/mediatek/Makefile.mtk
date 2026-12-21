@@ -1,3 +1,4 @@
+ifdef CONFIG_ARCH_MEDIATEK
 # SPDX-License-Identifier: GPL-2.0
 
 ifeq (m, $(CONFIG_DRM_MEDIATEK_DUMMY))
@@ -35,3 +36,4 @@ obj-$(CONFIG_DRM_MEDIATEK_HDMI) += mediatek-drm-hdmi.o
 endif
 
 obj-$(CONFIG_MTK_DPC) += dpc/
+endif

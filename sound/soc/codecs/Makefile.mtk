@@ -1,3 +1,4 @@
+ifdef CONFIG_ARCH_MEDIATEK
 # SPDX-License-Identifier: GPL-2.0
 
 ifneq ($(CONFIG_MTK_TINYSYS_SCP_SUPPORT),)
@@ -51,3 +52,4 @@ ifeq ($(CONFIG_SND_SOC_SIA8152X), m)
 ccflags-y += -DCONFIG_SND_SOC_SIA8152X
 endif
 obj-$(CONFIG_SND_SOC_AW87XXX) += aw87559/
+endif

@@ -1,3 +1,4 @@
+ifdef CONFIG_ARCH_MEDIATEK
 # SPDX-License-Identifier: GPL-2.0
 
 obj-$(CONFIG_MFD_MT6338)	+= mt6338-core.o
@@ -25,3 +26,4 @@ obj-$(CONFIG_MFD_MTK_SPMI_PMIC)	+= mtk-spmi-pmic-debug.o
 endif
 obj-$(CONFIG_MFD_RT9490)	+= rt9490.o
 obj-$(CONFIG_REGULATOR_MT6362)	+= mt6362-core.o
+endif

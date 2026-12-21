@@ -1,3 +1,4 @@
+ifdef CONFIG_ARCH_MEDIATEK
 # SPDX-License-Identifier: GPL-2.0
 #
 # Makefile for MMC/SD host controller drivers
@@ -21,3 +22,4 @@ cqhci-$(CONFIG_MMC_CRYPTO)		+= cqhci-crypto.o
 obj-$(CONFIG_DEVICE_MODULES_MMC_MTK_SW_CQHCI)		+= mtk-mmc-swcqhci.o
 mtk-mmc-swcqhci-y			+= mtk-mmc-swcqhci-core.o
 mtk-mmc-swcqhci-$(CONFIG_MMC_CRYPTO)	+= mtk-mmc-swcqhci-crypto.o
+endif

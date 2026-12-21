@@ -1,3 +1,4 @@
+ifdef CONFIG_ARCH_MEDIATEK
 # SPDX-License-Identifier: GPL-2.0
 subdir-ccflags-$(CONFIG_POWER_SUPPLY_DEBUG) := -DDEBUG
 subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/usb/usb20/
@@ -80,3 +81,4 @@ obj-$(CONFIG_HQ_NOTIFY) += hq_notify.o
 obj-$(CONFIG_HQ_CHARGER_SYSFS) += hq_charger_sysfs.o
 
 obj-y += battery_secrete/
+endif

@@ -1,3 +1,4 @@
+ifdef CONFIG_ARCH_MEDIATEK
 # Copyright (C) 2015 MediaTek Inc.
 #
 # This program is free software: you can redistribute it and/or modify
@@ -15,3 +16,4 @@
 #
 
 obj-$(CONFIG_BACKLIGHT_SGM37604A)		+= sgm37604a.o
+endif
