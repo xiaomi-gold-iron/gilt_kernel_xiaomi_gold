@@ -28,6 +28,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          submodules: recursive
+
+      - name: Prepare submodules
+        run: |
+          set -euo pipefail
+          git -C BakaSU apply .github/patches/bakasu-ksun-compat.patch || \
+            git -C BakaSU apply ../.github/patches/bakasu-ksun-compat.patch
 
       - name: Restore ccache
         uses: actions/cache@v6
