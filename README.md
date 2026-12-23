@@ -1,233 +1,290 @@
 <div align="center">
 
-# Gilt Kernel
+# 🔥 Gilt Kernel
 
 ### Performance • Stability • Control
 
-**A GKI-compliant Linux 6.6 custom kernel for Xiaomi Redmi Note 13 5G / 13R Pro / POCO X6 Neo (`gold` / `iron`).**
+**A feature-rich, KABI-safe GKI custom kernel for Redmi Note 13 5G / 13R Pro / POCO X6 Neo (`gold` / `iron`).**
 
 [![BakaSU](https://img.shields.io/badge/BakaSU-Multi--Manager-green)](https://github.com/Baka-SU/BakaSU)
 [![SUSFS](https://img.shields.io/badge/SUSFS-gki--android15--6.6-orange)](https://gitlab.com/simonpunk/susfs4ksu)
+[![ZeroMount](https://img.shields.io/badge/ZeroMount-Integrated-blueviolet)](https://github.com/Enginex0/zeromount)
 [![Linux 6.6](https://img.shields.io/badge/Kernel-Linux%206.6-blue)](#-kernel-information)
 [![MediaTek MT6833](https://img.shields.io/badge/Platform-MediaTek%20MT6833-purple)](#-supported-devices)
 [![License](https://img.shields.io/badge/License-GPL%20v2-green)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
-[![GitHub Build](https://img.shields.io/github/actions/workflow/status/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/build.yml?branch=main)](https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/actions/workflows/build.yml)
+[![GitHub release](https://img.shields.io/github/v/release/xiaomi-gold-iron/gilt_kernel_xiaomi_gold)](https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/releases)
 
 </div>
 
-## Contents
+<p align="center">
+  <img src="./main.png" height="400" alt="Gilt Kernel" />
+</p>
+
+## 📚 Contents
 
 - [About Gilt](#-about-gilt)
 - [Why Gilt Kernel?](#-why-gilt-kernel)
 - [Supported Devices](#-supported-devices)
+- [Feature Availability Matrix](#-feature-availability-matrix)
 - [Features](#-features)
+- [Recently Landed](#-recently-landed)
 - [Installation](#-installation)
 - [Building from Source](#-building-from-source)
 - [Troubleshooting](#-troubleshooting)
 - [Kernel Information](#-kernel-information)
+- [Useful Links](#-useful-links)
 - [Contributing](#-contributing)
 - [Credits](#-credits)
 - [Disclaimer](#-disclaimer)
 
 > [!WARNING]
-> ### Flash at your own risk
+> ### ⚠️ Flash at your own risk
 >
 > Custom kernel flashing can result in bootloops, data loss, or a non-booting device.
-> **Always keep a working copy of your current `boot.img` before modifying your device.**
+> **Always keep a working copy of your stock/current `boot.img` before modifying your device.**
 >
-> The maintainers are **not responsible** for bricked devices, damaged hardware, data loss, or any other issues caused by using this kernel. By flashing Gilt Kernel, **you accept responsibility for the modifications you make to your device**.
+> The maintainer is **not responsible** for bricked devices, damaged hardware, data loss, or any other issues caused by using this kernel. By flashing Gilt Kernel, **you accept responsibility for the modifications you make to your device**.
 
-## About Gilt
+## 🌌 About Gilt
 
-Gilt Kernel is a Linux 6.6 (`android15-6.6`) GKI kernel built for Xiaomi's MT6833 (Dimensity 6080) lineup, balancing **responsiveness, battery efficiency, root/hiding capabilities, and strict GKI KABI compatibility**.
+Gilt Kernel is built with a focus on balancing **performance, stability, battery life, and additional kernel functionality** for MediaTek MT6833 (Dimensity 6080) Xiaomi devices (`gold` / `iron`).
 
-Because it maintains `android/abi_gki_aarch64.stg` KMI parity (enforced automatically on every CI build), **only flashing `boot` is required** — stock and custom ROM vendor kernel modules (`vendor_boot` / `vendor_dlkm`) remain compatible without having to replace vendor partitions.
+The project combines kernel features, upstream Linux backports, scheduler and memory tuning, and selected third-party components into a single **GKI KABI-compliant `boot` image** that works without replacing `vendor_boot` or vendor kernel modules.
 
-## Why Gilt Kernel?
+## 💡 Why Gilt Kernel?
 
-Stock prebuilt GKI images keep conservative defaults and lack modern root, container, and tuning features. Gilt Kernel bridges that gap cleanly:
+Stock prebuilt MediaTek GKI kernels keep conservative defaults and lack features power users expect. Gilt Kernel fills that gap:
 
-- **Boot-only GKI compatibility** — verified against `android/abi_gki_aarch64.stg` so vendor modules stay intact across Stock HyperOS and AOSP/LineageOS-based ROMs (Android 14–17).
-- **Root & hiding built in** — [BakaSU](https://github.com/Baka-SU/BakaSU) with multi-manager support (`BakaSU`, `KernelSU-Next`, `KernelSU`, `KowSU`), [SUSFS](https://gitlab.com/simonpunk/susfs4ksu), [NoMount](https://github.com/maxsteeel/nomount), and [Baseband-Guard](https://github.com/vc-teahouse/Baseband-guard).
-- **Curated KABI-safe performance** — CASS capacity-aware scheduler, ADIOS default I/O scheduler, arm64 vDSO `getrandom()`, MGLRU forced on, DAMON proactive reclaim & LRU sorting, THP/compaction/vmscan/filemap upstream backports, F2FS/JBD2 tuning, and power-efficient workqueues.
-- **Modern networking & containers** — BBRv3 default TCP congestion control, FQ-PIE/PIE/CAKE qdiscs, IPSet, IPv6 NAT, TTL target, NTSync, USB Arsenal gadget HID support, and DroidSpaces-OSS container support out of the box.
+- **Root done right** — BakaSU with Multi-Manager support (`BakaSU`, `KernelSU-Next`, `KernelSU`, `KowSU`), SUSFS, ZeroMount, and Baseband-Guard for seamless root and hiding.
+- **Performance without compromise** — CASS capacity-aware scheduling (CFS + RT), ADIOS default I/O scheduler, arm64 vDSO `getrandom()`, and curated optimization patches improve responsiveness without hurting battery life.
+- **Modern networking** — BBRv3 as default, FQ-PIE/PIE/CAKE qdiscs, IPSet, IPv6 NAT, and TTL manipulation out of the box.
+- **Boot-only GKI compatibility** — verified against `android/abi_gki_aarch64.stg` on every CI build, so one AnyKernel3 package flashes cleanly onto `boot` across Stock HyperOS and AOSP/LineageOS ROMs (Android 14–17).
+- **Transparent development** — open source, clean single-topic commits for easy forward-porting, with upstream backports for stability and security.
 
-## Supported Devices
+## 📱 Supported Devices
 
-| Device | Codename / Variants | Status |
+| Device | Codename | Status |
 |---|---|---|
-| Redmi Note 13 5G | `gold`, `gold_in`, `gold_cn` | Supported |
-| Redmi Note 13R Pro | `gold`, `gold_cn` | Supported |
-| POCO X6 Neo | `iron`, `iron_gl` | Supported |
+| Redmi Note 13 5G | `gold`, `gold_in`, `gold_cn` | 🟢 Supported |
+| Redmi Note 13R Pro | `gold`, `gold_cn` | 🟢 Supported |
+| POCO X6 Neo | `iron`, `iron_gl` | 🟢 Supported |
 
-> **Important:** The same AnyKernel3 image boots all variants listed above (`gold` / `iron` MT6833 family, Android 14–17). Do **not** flash it on unrelated MediaTek or Snapdragon devices.
+> **Important:** The same kernel image boots all `gold` / `iron` variants listed above. It is still built for this MT6833 family only — do not flash it on any other Xiaomi or Redmi device.
 
-### Feature Matrix
+### 🧩 Feature Availability Matrix
 
-| Feature | Status |
-|---|:---:|
-| **Root & Security** | |
-| BakaSU (Multi-Manager: BakaSU / KSUN / KSU / KowSU) | ✅ |
-| SUSFS (`gki-android15-6.6`) | ✅ |
-| NoMount | ✅ |
-| Baseband-Guard | ✅ |
-| Clang CFI & Shadow Call Stack | ✅ |
-| **Performance & I/O** | |
-| CASS Scheduler (CFS + RT + min_freq scale) | ✅ |
-| ADIOS I/O Scheduler (default) | ✅ |
-| arm64 vDSO `getrandom()` (6.12 backport) | ✅ |
-| MGLRU (forced fully enabled) | ✅ |
-| Workqueue Power-Efficient Mode (default) | ✅ |
-| F2FS / JBD2 / EXT4 / VFS Tuning & Fixes | ✅ |
-| PM Freezer (1s) / Wakeup / Alarmtimer Tuning | ✅ |
-| Upstream MM & Net Backports (vmscan, vmalloc, filemap, THP, compaction, bridge/ipset/cake) | ✅ |
-| **Memory** | |
-| ZRAM LZ4 default + Writeback + Multi-Comp + Memory Tracking | ✅ |
-| DAMON (`VADDR`, `PADDR`, `SYSFS`, `RECLAIM`, `LRU_SORT`) | ✅ |
-| EROFS (`PCPU_KTHREAD` + `PCPU_KTHREAD_HIPRI`) | ✅ |
-| TMPFS XATTR & POSIX ACL | ✅ |
-| **Networking** | |
-| BBRv3 (default) & BBR / CUBIC | ✅ |
-| FQ-PIE (default), PIE, CAKE, FQ-CoDel | ✅ |
-| IPSet, IPv6 NAT, Masquerade & TTL/HL Target | ✅ |
-| Socket Buffer Scaling (`_SK_MEM_PACKETS` 1024) | ✅ |
-| **Advanced** | |
-| DroidSpaces-OSS Container Support | ✅ |
-| USB Arsenal (`CONFIGFS_F_HID`) | ✅ |
-| NTSync (`/dev/ntsync`) | ✅ |
+Release notes take priority over this table — availability may change between builds.
 
-## Features
+| Feature | `gold` (Note 13 5G / 13R Pro) | `iron` (POCO X6 Neo) |
+|---|:---:|:---:|
+| **Root & Security** | | |
+| BakaSU | ✅ | ✅ |
+| Multi-manager KSU (`BakaSU` / `KSUN` / `KSU` / `KowSU`) | ✅ | ✅ |
+| SUSFS (`gki-android15-6.6`) | ✅ | ✅ |
+| ZeroMount | ✅ | ✅ |
+| Baseband-Guard | ✅ | ✅ |
+| **Performance** | | |
+| CASS Scheduler (CFS + RT) | ✅ | ✅ |
+| ADIOS I/O Scheduler (default) | ✅ | ✅ |
+| arm64 vDSO `getrandom()` | ✅ | ✅ |
+| Optimization patches | ✅ | ✅ |
+| **Memory** | | |
+| ZRAM LZ4 (default) | ✅ | ✅ |
+| ZRAM Writeback & Memory Tracking | ✅ | ✅ |
+| TMPFS_XATTR & TMPFS_POSIX_ACL | ✅ | ✅ |
+| DAMON (`VADDR`, `PADDR`, `RECLAIM`, `LRU_SORT`) | ✅ | ✅ |
+| **Networking** | | |
+| BBRv3 (default) | ✅ | ✅ |
+| FQ-PIE (default), PIE & CAKE | ✅ | ✅ |
+| IPSet & IPv6 NAT | ✅ | ✅ |
+| TTL Target | ✅ | ✅ |
+| **Advanced** | | |
+| DroidSpaces-OSS | ✅ | ✅ |
+| USB Arsenal (`CONFIGFS_F_HID`) | ✅ | ✅ |
+| NTSync | ✅ | ✅ |
 
-### Root & Security
+**Legend:** ✅ Available · 🚧 WIP · ❌ Unavailable
 
-- [**BakaSU**](https://github.com/Baka-SU/BakaSU) — KernelSU-based root solution with **Multi-Manager Support** (`BakaSU`, `KernelSU-Next`, `KernelSU`, and `KowSU`).
-- [**SUSFS**](https://gitlab.com/simonpunk/susfs4ksu) — kernel-side root and mount hiding on the `gki-android15-6.6` branch.
-- [**NoMount**](https://github.com/maxsteeel/nomount) — kernel VFS path redirection support without polluting mount tables.
-- [**Baseband-Guard**](https://github.com/vc-teahouse/Baseband-guard) — LSM protection guarding critical partitions from unauthorized writes while keeping kernel/recovery flashing functional.
-- **Hardening** — Clang Control Flow Integrity (`CONFIG_CFI_CLANG`), Shadow Call Stack (`CONFIG_SHADOW_CALL_STACK`), and `CONFIG_MODVERSIONS` enabled.
+## ✨ Features
 
-### Performance & I/O
+### 🔐 Root & Security
 
-- **CASS Scheduler** — Capacity Aware Superset Scheduler (`CONFIG_SCHED_CASS`) for both CFS and RT tasks with `arch_scale_min_freq_capacity()` support, `!SIS_UTIL` scan-update bypass, and `CACHE_HOT_BUDDY` disabled for MT6833's DynamIQ Shared Unit.
-- **ADIOS I/O Scheduler [DEFAULT]** — Adaptive Deadline I/O Scheduler with latency modeling set as the default blk-mq scheduler (`CONFIG_MQ_IOSCHED_DEFAULT_ADIOS`).
-- **arm64 vDSO `getrandom()`** — backported Linux 6.12 `__kernel_getrandom` userspace fast path (`CONFIG_VDSO_GETRANDOM`) using ChaCha20 fast-key-erasure.
-- **Storage & Filesystem Tuning** — JBD2 max commit age raised to 30s and lockless `jbd2_transaction_committed()` backport; F2FS I/O timeout tuned to 6ms, urgent GC sleep to 50ms, `DEF_MIN_FSYNC_BLOCKS` to 20, and `f2fs_merge_page_bio()` UAF fix; ext4 fast-commit/DAX/xattr upstream fixes; VFS cache pressure lowered to 50.
-- **Power & Sleep Tuning** — `WQ_POWER_EFFICIENT_DEFAULT=y`, 1s Android PM freezer timeout, reduced redundant `s2idle_wake()` calls, and tighter alarmtimer wakeup holdoff windows.
-- **Memory Management** — MGLRU capabilities forced on by default, memcg-scoped MGLRU proactive reclaim accounting, `kswapd` `cache_trim_mode` retry on failure, concurrent mmap readahead fix, fewer xarray lookups in `filemap_get_read_batch()`, THP scan/collapse/TLB-batch improvements, proactive compaction watermark tuning, costly-order socket pressure filtering, `vmalloc` ptdump lock fix, and `page_reporting` freezable workqueue fix.
+- [**BakaSU**](https://github.com/Baka-SU/BakaSU) — KernelSU-based root solution operating in kernel mode with **Multi-Manager Support**, working with `BakaSU`, [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next), [KernelSU](https://github.com/tiann/KernelSU), and [KowSU](https://github.com/deepongi-labs/KernelSU-KoWSU).
+- [**SUSFS**](https://gitlab.com/simonpunk/susfs4ksu) — kernel-side hiding using SUSFS (`gki-android15-6.6`): suspicious paths and mounts, kstat spoofing, open redirect, suspicious maps, uname/cmdline spoofing, and AVC/symbol hiding.
+- [**ZeroMount**](https://github.com/Enginex0/zeromount) — VFS path redirection and virtual file injection without polluting mount tables, coexisting with SUSFS and Linux 6.6 `mnt_idmap`.
+- [**Baseband-Guard**](https://github.com/vc-teahouse/Baseband-guard) — LSM-based protection that blocks unauthorized writes to critical partitions and device nodes while keeping boot/recovery flashing working.
 
-### Memory
+### ⚡ Performance
 
-- **ZRAM** — LZ4 default compression (`CONFIG_ZRAM_DEF_COMP_LZ4`) with multi-compression streams, writeback, CMA recompression allocation, and block memory tracking (`CONFIG_ZRAM_MEMORY_TRACKING`), kept modular (`CONFIG_ZRAM=m`) for stock module compatibility.
-- **DAMON** — virtual and physical address monitoring, sysfs interface, DAMON reclaim, and LRU sorting enabled.
-- **EROFS & TMPFS** — EROFS high-priority per-CPU decompression kthreads (`CONFIG_EROFS_FS_PCPU_KTHREAD_HIPRI`), plus `TMPFS_XATTR` and `TMPFS_POSIX_ACL`.
+- **CASS (Capacity Aware Superset Scheduler)** — capacity-aware runqueue selection for both CFS and RT tasks with `arch_scale_min_freq_capacity()` frequency-floor awareness, `!SIS_UTIL` scan-update bypass, and `CACHE_HOT_BUDDY` disabled for MT6833's DynamIQ Shared Unit.
+- **ADIOS I/O scheduler** — Adaptive Deadline I/O Scheduler with learning-based latency modeling, set as the default multi-queue scheduler (`CONFIG_MQ_IOSCHED_DEFAULT_ADIOS`).
+- **arm64 vDSO `getrandom()`** — backported Linux 6.12 userspace ChaCha20 fast-key-erasure RNG (`__kernel_getrandom`) eliminating syscall overhead once the kernel CRNG is ready.
+- **Optimization patches** — curated memory, I/O, filesystem, PM, and networking tuning from Android and upstream Linux.
 
-### Networking
+### 🧠 Memory
 
-- **BBRv3 [DEFAULT]** — BBRv3 TCP congestion control set as default (`CONFIG_DEFAULT_TCP_CONG="bbr"`).
-- **Queue Disciplines** — FQ-PIE set as default (`CONFIG_DEFAULT_FQ_PIE`), with PIE, CAKE, FQ, and FQ-CoDel available.
-- **Packet Filtering & Tuning** — Full IPSet family, IPv6 NAT/Masquerade, IPv4 TTL & IPv6 HL targets, and `_SK_MEM_PACKETS` increased from 256 to 1024.
+- **ZRAM with LZ4 compression** — LZ4 default (`CONFIG_ZRAM_DEF_COMP_LZ4`), multi-compression streams, writeback, CMA recompression allocation, and block memory tracking, kept modular (`CONFIG_ZRAM=m`) for stock module compatibility.
+- **TMPFS_XATTR & TMPFS_POSIX_ACL** — extended attributes and POSIX ACLs for tmpfs.
+- **DAMON** — virtual and physical address monitoring (`DAMON_VADDR`, `DAMON_PADDR`), sysfs interface, DAMON reclaim, and LRU sorting for proactive memory management.
+- **MGLRU & MM Backports** — MGLRU caps forced on by default, memcg-scoped proactive reclaim stats, kswapd `cache_trim_mode` retry on failure, concurrent mmap readahead fix, fewer xarray lookups in `filemap_get_read_batch()`, THP scan/collapse/TLB-batch improvements, proactive compaction watermark tuning, and costly-order socket pressure filtering.
 
-### Advanced
+### 🌐 Networking
 
-- [**DroidSpaces-OSS**](https://github.com/ravindu644/Droidspaces-OSS) — container-ready namespaces (`USER_NS`, `IPC_NS`, `SYSVIPC`, `POSIX_MQUEUE`, `MACVLAN`, `ANDROID_BINDERFS`).
-- [**USB Arsenal**](https://github.com/ravindu644/USB-Arsenal) — ConfigFS USB HID, UAC2, MIDI, and UVC gadget support.
-- **NTSync** — Windows NT synchronization primitive driver (`/dev/ntsync`) for Wine/Proton workloads.
+- **BBRv3 [DEFAULT]** — modern TCP congestion control for high throughput and low latency (`CONFIG_DEFAULT_TCP_CONG="bbr"`).
+- **FQ-PIE [DEFAULT], PIE & CAKE** — queue disciplines for bufferbloat control.
+- **IPSet & IPv6 NAT** — full IPSet family, IPv6 NAT, and Masquerade support.
+- **TTL Target** — IPv4 TTL and IPv6 Hop Limit manipulation (`IP_NF_TARGET_TTL`, `IP6_NF_TARGET_HL`).
+- **Socket tuning** — `_SK_MEM_PACKETS` increased from 256 to 1024.
 
-## Installation
+### 🐧 Advanced
+
+- [**DroidSpaces-OSS**](https://github.com/ravindu644/Droidspaces-OSS) — container support backed by `USER_NS`, `SYSVIPC`, `POSIX_MQUEUE`, `IPC_NS`, `MACVLAN`, and `ANDROID_BINDERFS`.
+- [**USB Arsenal**](https://github.com/ravindu644/USB-Arsenal) — ConfigFS USB gadget HID, UAC2, MIDI, and UVC support.
+- **NTSync** — Windows NT synchronization primitives (`/dev/ntsync`).
+
+## ✅ Recently Landed
+
+- ✅ **ZeroMount VFS Redirection** — replaced NoMount with ZeroMount (`CONFIG_ZEROMOUNT=y`), coexisting cleanly with SUSFS on 6.6.
+- ✅ **CASS CPU Scheduler** — Capacity Aware Superset Scheduler for CFS + RT with `arch_scale_min_freq_capacity()` and DynamIQ `CACHE_HOT_BUDDY` tuning.
+- ✅ **arm64 vDSO `getrandom()`** — backported from Linux 6.12.
+- ✅ **ADIOS I/O Scheduler** — Adaptive Deadline I/O scheduler set as default.
+- ✅ **WQ Power Efficiency** — `CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y` plus PM freezer (1s), s2idle wakeup, and alarmtimer holdoff optimizations.
+- ✅ **ZRAM & DAMON** — LZ4 default, CMA recompression allocation, memory tracking, and DAMON reclaim + LRU sorting.
+
+**Backported Upstream Fixes:**
+
+- **f2fs & ext4** — F2FS `f2fs_merge_page_bio()` UAF fix, urgent GC 50ms sleep, 6ms IO timeout, 20 `min_fsync_blocks`; ext4 fast-commit error propagation, disable DAX on encrypted files, xattr space/cache fixes; JBD2 30s commit age & lockless `jbd2_transaction_committed()`.
+- **mm** — `vmalloc` init_mm lock for ptdump UAF, `page_reporting` freezable workqueue, `percpu-km` bitmap fix, MGLRU/vmscan/filemap/khugepaged/THP/compaction/vmpressure backports.
+- **Network, USB & cgroup** — bridge multicast master VLAN UAF, IP fragment GSO strip, `cls_u32` hash skip, `sch_cake` spurious `WARN_ON` drop, `ipset` `list:set` refcount race, USB `f_ncm` unbind double-free, and `cpuset` DL migration reset fix.
+
+## 📲 Installation
 
 ### Prerequisites
 
 - **Unlocked bootloader**
-- **Backup of your current `boot.img`** (from stock HyperOS or your current custom ROM)
+- **Backup of your current `boot.img`**
 - A supported KernelSU-compatible manager app (`BakaSU` / `KernelSU-Next` / `KernelSU` / `KowSU`)
 
 ### Method 1 — Custom Recovery (`adb sideload` / ZIP flash)
 
-1. Download the `*-AnyKernel3.zip` archive from the [GitHub Actions](https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/actions/workflows/build.yml) run artifacts or [Releases](https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/releases).
-2. Clean up any incompatible previous root setup (e.g. uninstall Magisk or restore clean `boot.img` if switching from LKM).
-3. Flash via custom recovery (`adb sideload <kernel>-AnyKernel3.zip` or Install ZIP).
+1. Download the `*-AnyKernel3.zip` archive from [GitHub Actions](https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/actions/workflows/build.yml) or [Releases](https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/releases).
+2. Clean up any conflicting previous root setup:
+   - **Magisk:** fully uninstall before flashing.
+   - **KSU LKM:** restore your stock `boot.img` before switching.
+3. Boot to recovery and flash via `adb sideload <kernel>-AnyKernel3.zip` (or Install ZIP).
 4. Install your preferred supported KernelSU manager app and reboot.
 
-### Method 2 — Root Manager / Kernel Flasher
+### Method 2 — KernelSU / Kernel Flasher App
 
-If already rooted with BakaSU/KernelSU or using a Kernel Flasher app, flash the `*-AnyKernel3.zip` directly to the active slot and reboot.
+If already rooted with BakaSU, KernelSU, or a compatible fork, flash the **AnyKernel3 ZIP directly from the manager** or a Kernel Flasher app and reboot.
 
-### Method 3 — Manual Boot Image Patching (`magiskboot`)
+### Method 3 — Manual Boot Image Patching
 
 ```bash
-# 1. Unpack your current boot.img
-magiskboot unpack boot.img
+# 1. Unpack current boot image
+./magiskboot unpack boot.img
 
-# 2. Extract Image.gz (or rename/decompress Image.gz from the AnyKernel3 zip to kernel)
+# 2. Extract Image.gz from the AnyKernel3 zip and replace kernel
 cp Image.gz kernel
 
-# 3. Repack boot.img
-magiskboot repack boot.img
+# 3. Repack
+./magiskboot repack boot.img
 
-# 4. Flash the repacked boot image
+# 4. Flash the patched image
 fastboot flash boot new-boot.img
 ```
 
-## Building from Source
+### Method 4 — Wild KSU Manager
+
+1. Open **Wild KSU** → **Install → GKI → Patch boot image**.
+2. Select the **AnyKernel3 ZIP**, then select your stock `boot.img`.
+3. Flash the resulting patched boot image via Kernel Flasher or `fastboot flash boot`.
+
+## 🔧 Building from Source
 
 ```bash
-# 1. Clone the repository with its submodules (BakaSU, Baseband-guard, NoMount, susfs4ksu)
+# 1. Clone the repository with its submodules
 git clone --recurse-submodules https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold.git
 cd gilt_kernel_xiaomi_gold
 
-# 2. Set up the LLVM/Clang build environment
+# 2. Set up the build environment (clang/LLVM with the integrated assembler)
 export ARCH=arm64
 export LLVM=1
 export LLVM_IAS=1
 export CROSS_COMPILE=aarch64-linux-gnu-
 
-# 3. Generate defconfig and build Image.gz + modules
+# 3. Generate defconfig
 make O=out gilt_defconfig LOCALVERSION=""
+
+# 4. Build the kernel and modules
 make O=out -j"$(nproc)" LOCALVERSION="" Image.gz modules
 ```
 
-Output image is generated at `out/arch/arm64/boot/Image.gz`. Every push and workflow dispatch on GitHub Actions also validates Kconfig assertions and checks all exported symbols in `out/Module.symvers` against `android/abi_gki_aarch64.stg`.
+Output kernel image will be at `out/arch/arm64/boot/Image.gz`. Submodules (`BakaSU`, `Baseband-guard`, `susfs4ksu`) must be initialized, so run `git submodule update --init --recursive` if you cloned without `--recurse-submodules`.
 
-## Troubleshooting
+### 🤖 Continuous Integration
+
+The workflow in [build.yml](.github/workflows/build.yml) builds `gilt_defconfig` with LLVM/Clang + `ccache`, verifies required Kconfig symbols, enforces zero CRC drift across exported symbols against `android/abi_gki_aarch64.stg`, and packages a boot-only `*-AnyKernel3.zip` artifact (with an optional `publish_release` toggle to publish to the `latest` GitHub Release).
+
+## 🔍 Troubleshooting
 
 | Issue | Solution |
 |---|---|
 | **Bootloop after flashing** | Boot to recovery or fastboot and restore your backed-up `boot.img`: `fastboot flash boot boot.img` |
-| **Root not detected** | Ensure you are using a supported manager (`BakaSU`, `KernelSU-Next`, `KernelSU`, or `KowSU`) and reboot |
-| **Recovery ADB sideload errors** | Use the latest AnyKernel3 ZIP from CI; it ships a static `arm64` busybox with hardlink fallback |
-| **Module fails to mount** | Ensure your NoMount / SUSFS modules are up to date for GKI 6.6 |
+| **No root access** | Install a supported manager (`BakaSU`, `KernelSU-Next`, `KernelSU`, or `KowSU`) and reboot |
+| **App detects root (Play Integrity)** | Enable DenyList / SUSFS hiding features in your manager and SUSFS module |
+| **Modules do not mount via ZeroMount** | Ensure you have a compatible ZeroMount userspace module installed |
+| **Wi-Fi / BT broken** | Restore your ROM's matching `boot.img` and re-flash only the AnyKernel3 zip; do not flash mismatched `vendor_boot` images |
 
-## Kernel Information
+If none of these work, collect logs (`dmesg`, `logcat`) and open an issue on GitHub.
 
-| Property | Value |
-|---|---|
-| **Devices** | Redmi Note 13 5G / 13R Pro / POCO X6 Neo |
-| **Codenames** | `gold`, `iron`, `gold_in`, `gold_cn`, `iron_gl` |
-| **Base Kernel** | Linux 6.6 (`android15-6.6`) |
-| **Defconfig** | `gilt_defconfig` |
-| **Localversion** | `-android15-8-gilt` |
-| **Architecture** | `arm64` (GKI + `android/abi_gki_aarch64.stg`) |
+## 🛠️ Kernel Information
 
-## Contributing
+| Codename | Device | Kernel | Root Method |
+|---|---|---|---|
+| `gold` | Redmi Note 13 5G / 13R Pro | 6.6.143 | BakaSU (Multi-Manager) |
+| `iron` | POCO X6 Neo | 6.6.143 | BakaSU (Multi-Manager) |
 
-Contributions are welcome via GitHub issues and pull requests:
-- Keep commits small, single-topic, and clean so changes stay easy to forward-port to newer GKI branches.
-- Ensure CI builds pass both `Verify Kernel` Kconfig checks and the zero-drift `android/abi_gki_aarch64.stg` KABI gate.
+Both codenames share the same image, built from `android15-6.6` (`CONFIG_LOCALVERSION="-android15-8-gilt"`).
 
-## Credits
+## 🔗 Useful Links
 
-- **KernelSU / Multi-Manager** — [tiann](https://github.com/tiann/KernelSU), [Baka-SU](https://github.com/Baka-SU/BakaSU), [WildKernels](https://github.com/WildKernels/GKI_KernelSU_SUSFS)
+- [GitHub Actions Builds](https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/actions/workflows/build.yml)
+- [GitHub Releases](https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/releases)
+- [AnyKernel3 — osm0sis](https://github.com/osm0sis/AnyKernel3)
+
+## 🤝 Contributing
+
+Contributions are welcome. Here's how you can help:
+
+- **Bug reports** — open an issue with device model, OS version, logs, and steps to reproduce.
+- **Code contributions** — fork the repo, keep commits small and single-topic so they forward-port cleanly to newer GKI trees, and submit a pull request.
+- **Verification** — ensure `Verify Kernel` and the `android/abi_gki_aarch64.stg` KABI gate pass with zero drifted symbols.
+
+## 🙏 Credits
+
+- **KernelSU** — [tiann](https://github.com/tiann/KernelSU)
+- **BakaSU** — [Baka-SU](https://github.com/Baka-SU/BakaSU)
+- **Multi-Manager Reference** — [WildKernels](https://github.com/WildKernels/GKI_KernelSU_SUSFS)
 - **SUSFS** — [simonpunk](https://gitlab.com/simonpunk/susfs4ksu)
-- **NoMount** — [maxsteeel](https://github.com/maxsteeel/nomount)
-- **Baseband-Guard** — [vc-teahouse](https://github.com/vc-teahouse/Baseband-guard)
+- **Sultan Kernels (CASS & PM tuning)** — [kerneltoast](https://github.com/kerneltoast)
+- **ZeroMount** — [Enginex0](https://github.com/Enginex0/zeromount)
 - **ADIOS I/O Scheduler** — Masahito Suzuki (firelzrd)
-- **Sultan Kernels** — [kerneltoast](https://github.com/kerneltoast)
-- **Origin-Kernel** — [zer0static / samakshkambxj](https://github.com/zer0static/Origin-Kernel) for optimization and README inspiration
-- **AnyKernel3** — [osm0sis](https://github.com/osm0sis/AnyKernel3)
+- **Baseband-Guard** — [vc-teahouse](https://github.com/vc-teahouse/Baseband-guard)
 - **DroidSpaces-OSS & USB Arsenal** — [ravindu644](https://github.com/ravindu644)
+- **AnyKernel3** — [osm0sis](https://github.com/osm0sis/AnyKernel3)
+- **Origin-Kernel (optimizations & README inspiration)** — [zer0static / samakshkambxj](https://github.com/zer0static/Origin-Kernel)
 
-## Disclaimer
+Thanks to all contributors, testers, and the Redmi Note 13 5G / POCO X6 Neo community.
 
-Flashing a custom kernel carries inherent risks, including bootloops or data loss. Always keep a backup of your stock or working `boot.img` before flashing.
+## ⭐ Like My Work?
+
+If you found **Gilt Kernel** useful, consider giving the repo a **star** on GitHub — it helps support the project!
+
+## ⚠️ Disclaimer
+
+Flashing a custom kernel involves inherent risks, including bootloops, data loss, or device failure. Unlocking the bootloader or modifying system software may also affect warranty or service eligibility.
+
+Always back up your data and stock `boot.img` before flashing. Supported `gold` / `iron` codenames share the same image, so do not flash it on any other device.
 
 **Proceed at your own risk.**
