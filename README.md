@@ -17,7 +17,7 @@
 </div>
 
 <p align="center">
-  <img src="./main.png" height="400" alt="Gilt Kernel" />
+  <img src="./main.png?v=2" height="400" alt="Gilt Kernel" />
 </p>
 
 ## 📚 Contents
@@ -25,8 +25,6 @@
 - [About Gilt](#-about-gilt)
 - [Why Gilt Kernel?](#-why-gilt-kernel)
 - [Supported Devices](#-supported-devices)
-- [Feature Availability Matrix](#-feature-availability-matrix)
-- [Features](#-features)
 - [Recently Landed](#-recently-landed)
 - [Installation](#-installation)
 - [Building from Source](#-building-from-source)
