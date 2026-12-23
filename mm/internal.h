@@ -1591,4 +1591,14 @@ static inline bool can_modify_vma_madv(struct vm_area_struct *vma, int behavior)
 }
 
 #endif
+#ifdef CONFIG_MEMCG
+void vmpressure_order(gfp_t gfp, int order, struct mem_cgroup *memcg, bool tree,
+		      unsigned long scanned, unsigned long reclaimed);
+#else
+static inline void vmpressure_order(gfp_t gfp, int order,
+				    struct mem_cgroup *memcg, bool tree,
+				    unsigned long scanned,
+				    unsigned long reclaimed) {}
+#endif
+
 #endif	/* __MM_INTERNAL_H */
