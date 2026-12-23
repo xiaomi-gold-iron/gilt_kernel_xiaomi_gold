@@ -49,7 +49,7 @@ Stock prebuilt GKI images keep conservative defaults and lack modern root, conta
 
 - **Boot-only GKI compatibility** — verified against `android/abi_gki_aarch64.stg` so vendor modules stay intact across Stock HyperOS and AOSP/LineageOS-based ROMs (Android 14–17).
 - **Root & hiding built in** — [BakaSU](https://github.com/Baka-SU/BakaSU) with multi-manager support (`BakaSU`, `KernelSU-Next`, `KernelSU`, `KowSU`), [SUSFS](https://gitlab.com/simonpunk/susfs4ksu), [NoMount](https://github.com/maxsteeel/nomount), and [Baseband-Guard](https://github.com/vc-teahouse/Baseband-guard).
-- **Curated KABI-safe performance** — ADIOS default I/O scheduler, MGLRU forced on, DAMON proactive reclaim & LRU sorting, THP/compaction/vmscan/filemap upstream backports, F2FS/JBD2 tuning, and power-efficient workqueues.
+- **Curated KABI-safe performance** — CASS capacity-aware scheduler, ADIOS default I/O scheduler, arm64 vDSO `getrandom()`, MGLRU forced on, DAMON proactive reclaim & LRU sorting, THP/compaction/vmscan/filemap upstream backports, F2FS/JBD2 tuning, and power-efficient workqueues.
 - **Modern networking & containers** — BBRv3 default TCP congestion control, FQ-PIE/PIE/CAKE qdiscs, IPSet, IPv6 NAT, TTL target, NTSync, USB Arsenal gadget HID support, and DroidSpaces-OSS container support out of the box.
 
 ## Supported Devices
@@ -73,12 +73,14 @@ Stock prebuilt GKI images keep conservative defaults and lack modern root, conta
 | Baseband-Guard | ✅ |
 | Clang CFI & Shadow Call Stack | ✅ |
 | **Performance & I/O** | |
+| CASS Scheduler (CFS + RT + min_freq scale) | ✅ |
 | ADIOS I/O Scheduler (default) | ✅ |
+| arm64 vDSO `getrandom()` (6.12 backport) | ✅ |
 | MGLRU (forced fully enabled) | ✅ |
 | Workqueue Power-Efficient Mode (default) | ✅ |
-| F2FS / JBD2 / VFS Cache Tuning | ✅ |
+| F2FS / JBD2 / EXT4 / VFS Tuning & Fixes | ✅ |
 | PM Freezer (1s) / Wakeup / Alarmtimer Tuning | ✅ |
-| Upstream MM Backports (vmscan, filemap, khugepaged, THP, compaction, vmpressure) | ✅ |
+| Upstream MM & Net Backports (vmscan, vmalloc, filemap, THP, compaction, bridge/ipset/cake) | ✅ |
 | **Memory** | |
 | ZRAM LZ4 default + Writeback + Multi-Comp + Memory Tracking | ✅ |
 | DAMON (`VADDR`, `PADDR`, `SYSFS`, `RECLAIM`, `LRU_SORT`) | ✅ |
@@ -106,14 +108,16 @@ Stock prebuilt GKI images keep conservative defaults and lack modern root, conta
 
 ### Performance & I/O
 
+- **CASS Scheduler** — Capacity Aware Superset Scheduler (`CONFIG_SCHED_CASS`) for both CFS and RT tasks with `arch_scale_min_freq_capacity()` support, `!SIS_UTIL` scan-update bypass, and `CACHE_HOT_BUDDY` disabled for MT6833's DynamIQ Shared Unit.
 - **ADIOS I/O Scheduler [DEFAULT]** — Adaptive Deadline I/O Scheduler with latency modeling set as the default blk-mq scheduler (`CONFIG_MQ_IOSCHED_DEFAULT_ADIOS`).
-- **Storage & Filesystem Tuning** — JBD2 max commit age raised to 30s and lockless `jbd2_transaction_committed()` backport; F2FS I/O timeout tuned to 6ms, urgent GC sleep to 50ms, and `DEF_MIN_FSYNC_BLOCKS` to 20; VFS cache pressure lowered to 50.
+- **arm64 vDSO `getrandom()`** — backported Linux 6.12 `__kernel_getrandom` userspace fast path (`CONFIG_VDSO_GETRANDOM`) using ChaCha20 fast-key-erasure.
+- **Storage & Filesystem Tuning** — JBD2 max commit age raised to 30s and lockless `jbd2_transaction_committed()` backport; F2FS I/O timeout tuned to 6ms, urgent GC sleep to 50ms, `DEF_MIN_FSYNC_BLOCKS` to 20, and `f2fs_merge_page_bio()` UAF fix; ext4 fast-commit/DAX/xattr upstream fixes; VFS cache pressure lowered to 50.
 - **Power & Sleep Tuning** — `WQ_POWER_EFFICIENT_DEFAULT=y`, 1s Android PM freezer timeout, reduced redundant `s2idle_wake()` calls, and tighter alarmtimer wakeup holdoff windows.
-- **Memory Management** — MGLRU capabilities forced on by default, memcg-scoped MGLRU proactive reclaim accounting, `kswapd` `cache_trim_mode` retry on failure, concurrent mmap readahead fix, fewer xarray lookups in `filemap_get_read_batch()`, THP scan/collapse/TLB-batch improvements, proactive compaction watermark tuning, and costly-order socket pressure filtering.
+- **Memory Management** — MGLRU capabilities forced on by default, memcg-scoped MGLRU proactive reclaim accounting, `kswapd` `cache_trim_mode` retry on failure, concurrent mmap readahead fix, fewer xarray lookups in `filemap_get_read_batch()`, THP scan/collapse/TLB-batch improvements, proactive compaction watermark tuning, costly-order socket pressure filtering, `vmalloc` ptdump lock fix, and `page_reporting` freezable workqueue fix.
 
 ### Memory
 
-- **ZRAM** — LZ4 default compression (`CONFIG_ZRAM_DEF_COMP_LZ4`) with multi-compression streams, writeback, and block memory tracking (`CONFIG_ZRAM_MEMORY_TRACKING`), kept modular (`CONFIG_ZRAM=m`) for stock module compatibility.
+- **ZRAM** — LZ4 default compression (`CONFIG_ZRAM_DEF_COMP_LZ4`) with multi-compression streams, writeback, CMA recompression allocation, and block memory tracking (`CONFIG_ZRAM_MEMORY_TRACKING`), kept modular (`CONFIG_ZRAM=m`) for stock module compatibility.
 - **DAMON** — virtual and physical address monitoring, sysfs interface, DAMON reclaim, and LRU sorting enabled.
 - **EROFS & TMPFS** — EROFS high-priority per-CPU decompression kthreads (`CONFIG_EROFS_FS_PCPU_KTHREAD_HIPRI`), plus `TMPFS_XATTR` and `TMPFS_POSIX_ACL`.
 
