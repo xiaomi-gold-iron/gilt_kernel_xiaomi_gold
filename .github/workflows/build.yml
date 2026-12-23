@@ -126,6 +126,7 @@ jobs:
           chmod 755 "$AK/tools/busybox"
           file "$AK/tools/busybox" | grep -q "ARM aarch64"
           # Fall back to recovery's /system/bin/busybox if tmpfs execution is blocked by SELinux
+          # and use hardlinks (without -s) so tmpfs symlink SELinux denials don't abort setup_bb.
           AK="$AK" python3 - <<'PYEOF'
           import os
           from pathlib import Path
@@ -143,8 +144,10 @@ jobs:
               "      fi;\n"
               "    done;\n"
               "  fi;\n"
-              "  $bb chmod -R 755 tools bin;\n"
-              "  $bb --install -s $AKHOME/bin || ui_print \"BB_FAIL: bb=$bb rc=$?\";"
+              "  $bb chmod -R 755 tools bin 2>/dev/null || chmod -R 755 tools bin;\n"
+              "  $bb --install $AKHOME/bin >/dev/null 2>&1 || {\n"
+              "    $bb --install -s $AKHOME/bin >/dev/null 2>&1 || cp -f $bb $AKHOME/bin/ash;\n"
+              "  };"
           )
           assert old in s, "setup_bb block not found"
           p.write_text(s.replace(old, new, 1))
