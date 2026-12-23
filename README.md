@@ -198,8 +198,8 @@ If none of these work, collect logs (`dmesg`, `logcat`) and open an issue on Git
 
 | Codename | Device | Kernel | Root Method |
 |---|---|---|---|
-| `gold` | Redmi Note 13 5G / 13R Pro 5G | 6.6.143 | BakaSU (Multi-Manager) |
-| `iron` | POCO X6 Neo | 6.6.143 | BakaSU (Multi-Manager) |
+| `gold` | Redmi Note 13 5G / 13R Pro 5G | 6.6.165 | BakaSU (Multi-Manager) |
+| `iron` | POCO X6 Neo | 6.6.165 | BakaSU (Multi-Manager) |
 
 Both codenames share the same image, built from `android15-6.6` (`CONFIG_LOCALVERSION="-android15-8-gilt"`).
 

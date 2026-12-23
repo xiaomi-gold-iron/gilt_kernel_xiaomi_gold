@@ -43,6 +43,7 @@
 #include <linux/sched/mm.h>
 #include <asm/tlbflush.h>
 #include <asm/shmparam.h>
+#include <linux/cleanup.h>
 
 #define CREATE_TRACE_POINTS
 #include <trace/events/vmalloc.h>
@@ -131,8 +132,6 @@ static int vmap_try_huge_pmd(pmd_t *pmd, unsigned long addr, unsigned long end,
 			phys_addr_t phys_addr, pgprot_t prot,
 			unsigned int max_page_shift)
 {
-	int ret;
-
 	if (max_page_shift < PMD_SHIFT)
 		return 0;
 
@@ -159,20 +158,13 @@ static int vmap_try_huge_pmd(pmd_t *pmd, unsigned long addr, unsigned long end,
 	 * the range it operates on and cannot reach this page table.
 	 */
 #ifndef CONFIG_ARM64
-	if (!mmap_read_trylock(&init_mm))
-		return 0;
+	scoped_cond_guard(mmap_read_lock_try, return 0, &init_mm)
 #endif
-
-	if (!pmd_free_pte_page(pmd, addr))
-		ret = 0;
-	else
-		ret = pmd_set_huge(pmd, phys_addr, prot);
-
-#ifndef CONFIG_ARM64
-	mmap_read_unlock(&init_mm);
-#endif
-
-	return ret;
+	{
+		if (!pmd_free_pte_page(pmd, addr))
+			return 0;
+		return pmd_set_huge(pmd, phys_addr, prot);
+	}
 }
 
 static int vmap_pmd_range(pud_t *pud, unsigned long addr, unsigned long end,
@@ -204,8 +196,6 @@ static int vmap_try_huge_pud(pud_t *pud, unsigned long addr, unsigned long end,
 			phys_addr_t phys_addr, pgprot_t prot,
 			unsigned int max_page_shift)
 {
-	int ret;
-
 	if (max_page_shift < PUD_SHIFT)
 		return 0;
 
@@ -226,20 +216,13 @@ static int vmap_try_huge_pud(pud_t *pud, unsigned long addr, unsigned long end,
 
 	/* See comment in vmap_try_huge_pmd(). */
 #ifndef CONFIG_ARM64
-	if (!mmap_read_trylock(&init_mm))
-		return 0;
+	scoped_cond_guard(mmap_read_lock_try, return 0, &init_mm)
 #endif
-
-	if (!pud_free_pmd_page(pud, addr))
-		ret = 0;
-	else
-		ret = pud_set_huge(pud, phys_addr, prot);
-
-#ifndef CONFIG_ARM64
-	mmap_read_unlock(&init_mm);
-#endif
-
-	return ret;
+	{
+		if (!pud_free_pmd_page(pud, addr))
+			return 0;
+		return pud_set_huge(pud, phys_addr, prot);
+	}
 }
 
 static int vmap_pud_range(p4d_t *p4d, unsigned long addr, unsigned long end,
@@ -272,8 +255,6 @@ static int vmap_try_huge_p4d(p4d_t *p4d, unsigned long addr, unsigned long end,
 			phys_addr_t phys_addr, pgprot_t prot,
 			unsigned int max_page_shift)
 {
-	int ret;
-
 	if (max_page_shift < P4D_SHIFT)
 		return 0;
 
@@ -294,20 +275,13 @@ static int vmap_try_huge_p4d(p4d_t *p4d, unsigned long addr, unsigned long end,
 
 	/* See comment in vmap_try_huge_pmd(). */
 #ifndef CONFIG_ARM64
-	if (!mmap_read_trylock(&init_mm))
-		return 0;
+	scoped_cond_guard(mmap_read_lock_try, return 0, &init_mm)
 #endif
-
-	if (!p4d_free_pud_page(p4d, addr))
-		ret = 0;
-	else
-		ret = p4d_set_huge(p4d, phys_addr, prot);
-
-#ifndef CONFIG_ARM64
-	mmap_read_unlock(&init_mm);
-#endif
-
-	return ret;
+	{
+		if (!p4d_free_pud_page(p4d, addr))
+			return 0;
+		return p4d_set_huge(p4d, phys_addr, prot);
+	}
 }
 
 static int vmap_p4d_range(pgd_t *pgd, unsigned long addr, unsigned long end,
@@ -1714,7 +1688,7 @@ retry:
 	BUG_ON(va->va_start < vstart);
 	BUG_ON(va->va_end > vend);
 
-	ret = kasan_populate_vmalloc(addr, size);
+	ret = kasan_populate_vmalloc(addr, size, gfp_mask);
 	if (ret) {
 		free_vmap_area(va);
 		return ERR_PTR(ret);
@@ -4252,7 +4226,7 @@ retry:
 
 	/* populate the kasan shadow space */
 	for (area = 0; area < nr_vms; area++) {
-		if (kasan_populate_vmalloc(vas[area]->va_start, sizes[area]))
+		if (kasan_populate_vmalloc(vas[area]->va_start, sizes[area], GFP_KERNEL))
 			goto err_free_shadow;
 	}
 
