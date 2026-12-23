@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           for sym in CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_KSU_MULTI_MANAGER_SUPPORT=y \
-                     CONFIG_NOMOUNT=y CONFIG_BBG=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y \
+                     CONFIG_BBG=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y \
                      CONFIG_SCHED_CASS=y CONFIG_VDSO_GETRANDOM=y \
                      CONFIG_MQ_IOSCHED_ADIOS=y CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y \
                      CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y CONFIG_DAMON_PADDR=y \
