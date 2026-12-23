@@ -114,6 +114,7 @@ jobs:
           PYEOF
 
       - name: Package Gilt AnyKernel3 zip
+        id: pkg
         run: |
           set -euo pipefail
           AK="$RUNNER_TEMP/AnyKernel3"
@@ -125,9 +126,10 @@ jobs:
           chmod 755 "$AK/tools/busybox"
           file "$AK/tools/busybox" | grep -q "ARM aarch64"
           # Fall back to recovery's /system/bin/busybox if tmpfs execution is blocked by SELinux
-          python3 - <<PYEOF
+          AK="$AK" python3 - <<'PYEOF'
+          import os
           from pathlib import Path
-          p = Path("$AK/META-INF/com/google/android/update-binary")
+          p = Path(os.environ["AK"]) / "META-INF/com/google/android/update-binary"
           s = p.read_text()
           old = "  bb=$AKHOME/tools/busybox;\n  chmod 755 $bb;\n  $bb chmod -R 755 tools bin;\n  $bb --install -s bin;"
           new = (
@@ -145,9 +147,11 @@ jobs:
           cp out/arch/arm64/boot/Image.gz "$AK/Image.gz"
           cp .github/workflows/anykernel.sh "$AK/anykernel.sh"
           chmod 755 "$AK/anykernel.sh"
+          krel="$(cat out/include/config/kernel.release)"
+          zip_base="${krel}-AnyKernel3"
+          echo "zip_base=$zip_base" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/ak3_out"
-          short_sha="${GITHUB_SHA::7}"
-          (cd "$AK" && zip -r9 "$RUNNER_TEMP/ak3_out/Gilt-gold-$short_sha.zip" . -x '*.git*')
+          (cd "$AK" && zip -r9 "$RUNNER_TEMP/ak3_out/${zip_base}.zip" . -x '*.git*')
 
       - name: Publish Gilt AnyKernel3 zip to Release
         if: ${{ inputs.publish_release == true }}
@@ -157,11 +161,12 @@ jobs:
           name: Gilt Kernel CI (latest)
           prerelease: true
           make_latest: true
-          files: ${{ runner.temp }}/ak3_out/*.zip
+          files: ${{ runner.temp }}/ak3_out/${{ steps.pkg.outputs.zip_base }}.zip
 
       - name: Upload Gilt AnyKernel3 zip
         uses: actions/upload-artifact@v7
         with:
-          name: Gilt-gold-AnyKernel3
-          path: ${{ runner.temp }}/ak3_out/*.zip
+          name: ${{ steps.pkg.outputs.zip_base }}
+          path: ${{ runner.temp }}/AnyKernel3
+          include-hidden-files: true
           retention-days: 14
