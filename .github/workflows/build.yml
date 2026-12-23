@@ -2,6 +2,12 @@ name: Build Gilt
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish to release'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -118,6 +124,24 @@ jobs:
           curl -fsSL "https://raw.githubusercontent.com/xiaomi-gold-iron/android_device_xiaomi_gold/seventeen/recovery/busybox" -o "$AK/tools/busybox"
           chmod 755 "$AK/tools/busybox"
           file "$AK/tools/busybox" | grep -q "ARM aarch64"
+          # Fall back to recovery's /system/bin/busybox if tmpfs execution is blocked by SELinux
+          python3 - <<PYEOF
+          from pathlib import Path
+          p = Path("$AK/META-INF/com/google/android/update-binary")
+          s = p.read_text()
+          old = "  bb=$AKHOME/tools/busybox;\n  chmod 755 $bb;\n  $bb chmod -R 755 tools bin;\n  $bb --install -s bin;"
+          new = (
+              "  bb=$AKHOME/tools/busybox;\n"
+              "  chmod 755 $bb;\n"
+              "  if ! $bb >/dev/null 2>&1; then\n"
+              "    bb=\"$(command -v busybox)\";\n"
+              "  fi;\n"
+              "  $bb chmod -R 755 tools bin;\n"
+              "  $bb --install -s $AKHOME/bin;"
+          )
+          assert old in s, "setup_bb block not found"
+          p.write_text(s.replace(old, new, 1))
+          PYEOF
           cp out/arch/arm64/boot/Image.gz "$AK/Image.gz"
           cp .github/workflows/anykernel.sh "$AK/anykernel.sh"
           chmod 755 "$AK/anykernel.sh"
@@ -126,17 +150,14 @@ jobs:
           (cd "$AK" && zip -r9 "$RUNNER_TEMP/ak3_out/Gilt-gold-$short_sha.zip" . -x '*.git*')
 
       - name: Publish Gilt AnyKernel3 zip to Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          short_sha="${GITHUB_SHA::7}"
-          zip_path="$RUNNER_TEMP/ak3_out/Gilt-gold-$short_sha.zip"
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest "$zip_path" --clobber
-          else
-            gh release create latest "$zip_path" --title "Gilt Kernel CI (latest)" --notes "Latest CI build for Redmi Note 13 5G (gold)." --prerelease
-          fi
+        if: ${{ inputs.publish_release == true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Gilt Kernel CI (latest)
+          prerelease: true
+          make_latest: true
+          files: ${{ runner.temp }}/ak3_out/*.zip
 
       - name: Upload Gilt AnyKernel3 zip
         uses: actions/upload-artifact@v7
