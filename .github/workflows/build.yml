@@ -76,7 +76,11 @@ jobs:
           set -euo pipefail
           for sym in CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_KSU_MULTI_MANAGER_SUPPORT=y \
                      CONFIG_NOMOUNT=y CONFIG_BBG=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y \
-                     CONFIG_MODVERSIONS=y CONFIG_CFI_CLANG=y CONFIG_SHADOW_CALL_STACK=y; do
+                     CONFIG_MQ_IOSCHED_ADIOS=y CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y \
+                     CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y CONFIG_DAMON_PADDR=y \
+                     CONFIG_DAMON_RECLAIM=y CONFIG_DAMON_LRU_SORT=y CONFIG_ZRAM_DEF_COMP_LZ4=y \
+                     CONFIG_NET_SCH_FQ_PIE=y CONFIG_MODVERSIONS=y CONFIG_CFI_CLANG=y \
+                     CONFIG_SHADOW_CALL_STACK=y; do
             grep -qx "$sym" out/.config || { echo "ERROR: missing $sym in out/.config" >&2; exit 1; }
           done
           echo "Kernel release: $(cat out/include/config/kernel.release)"
