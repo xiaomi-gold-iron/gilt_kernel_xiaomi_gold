@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-gilt
@@ -114,12 +114,29 @@ jobs:
           rm -rf "$AK"
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK"
           rm -rf "$AK/.git" "$AK/.github" "$AK/README.md" "$AK/modules" "$AK/ramdisk"
+          # Replace 32-bit AK3 busybox with static arm64 busybox for 64-bit-only recovery
+          curl -fsSL "https://raw.githubusercontent.com/xiaomi-gold-iron/android_device_xiaomi_gold/seventeen/recovery/busybox" -o "$AK/tools/busybox"
+          chmod 755 "$AK/tools/busybox"
+          file "$AK/tools/busybox" | grep -q "ARM aarch64"
           cp out/arch/arm64/boot/Image.gz "$AK/Image.gz"
           cp .github/workflows/anykernel.sh "$AK/anykernel.sh"
           chmod 755 "$AK/anykernel.sh"
           mkdir -p "$RUNNER_TEMP/ak3_out"
           short_sha="${GITHUB_SHA::7}"
           (cd "$AK" && zip -r9 "$RUNNER_TEMP/ak3_out/Gilt-gold-$short_sha.zip" . -x '*.git*')
+
+      - name: Publish Gilt AnyKernel3 zip to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          short_sha="${GITHUB_SHA::7}"
+          zip_path="$RUNNER_TEMP/ak3_out/Gilt-gold-$short_sha.zip"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest "$zip_path" --clobber
+          else
+            gh release create latest "$zip_path" --title "Gilt Kernel CI (latest)" --notes "Latest CI build for Redmi Note 13 5G (gold)." --prerelease
+          fi
 
       - name: Upload Gilt AnyKernel3 zip
         uses: actions/upload-artifact@v7
