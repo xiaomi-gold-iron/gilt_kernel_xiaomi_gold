@@ -67,12 +67,14 @@ struct memory_group {
 
 enum memory_block_state {
 	/* These states are exposed to userspace as text strings in sysfs */
-	MEM_ONLINE		= (1<<0), /* exposed to userspace */
-	MEM_GOING_OFFLINE	= (1<<1), /* exposed to userspace */
-	MEM_OFFLINE		= (1<<2), /* exposed to userspace */
-	MEM_GOING_ONLINE	= (1<<3),
-	MEM_CANCEL_ONLINE	= (1<<4),
-	MEM_CANCEL_OFFLINE	= (1<<5),
+	MEM_ONLINE,		/* exposed to userspace */
+	MEM_GOING_OFFLINE,	/* exposed to userspace */
+	MEM_OFFLINE,		/* exposed to userspace */
+	MEM_GOING_ONLINE,
+	MEM_CANCEL_ONLINE,
+	MEM_CANCEL_OFFLINE,
+	MEM_PREPARE_ONLINE,
+	MEM_FINISH_OFFLINE,
 };
 
 struct memory_block {
@@ -101,6 +103,13 @@ unsigned long memory_block_size_bytes(void);
 int set_memory_block_size_order(unsigned int order);
 
 struct memory_notify {
+	/*
+	 * The altmap_start_pfn and altmap_nr_pages fields are designated for
+	 * specifying the altmap range and are exclusively intended for use in
+	 * MEM_PREPARE_ONLINE/MEM_FINISH_OFFLINE notifiers.
+	 */
+	unsigned long altmap_start_pfn;
+	unsigned long altmap_nr_pages;
 	unsigned long start_pfn;
 	unsigned long nr_pages;
 	int status_change_nid_normal;
@@ -117,6 +126,7 @@ struct mem_section;
 #define DEFAULT_CALLBACK_PRI	0
 #define SLAB_CALLBACK_PRI	1
 #define HMAT_CALLBACK_PRI	2
+#define CXL_CALLBACK_PRI	5
 #define MM_COMPUTE_BATCH_PRI	10
 #define CPUSET_CALLBACK_PRI	10
 #define MEMTIER_HOTPLUG_PRI	100

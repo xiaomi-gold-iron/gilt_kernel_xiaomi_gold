@@ -4,7 +4,7 @@
  * Author: Hugues Fruchet <hugues.fruchet@st.com> for STMicroelectronics.
  */
 
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
 #include "delta.h"
 #include "delta-mjpeg.h"
 

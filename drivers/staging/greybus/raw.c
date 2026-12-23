@@ -30,10 +30,13 @@ struct gb_raw {
 struct raw_data {
 	struct list_head entry;
 	u32 len;
-	u8 data[];
+	u8 data[] __counted_by(len);
 };
 
-static struct class *raw_class;
+static const struct class raw_class = {
+	.name = "gb_raw",
+};
+
 static int raw_major;
 static const struct file_operations raw_fops;
 static DEFINE_IDA(minors);
@@ -71,7 +74,7 @@ static int receive_data(struct gb_raw *raw, u32 len, u8 *data)
 		goto exit;
 	}
 
-	raw_data = kmalloc(sizeof(*raw_data) + len, GFP_KERNEL);
+	raw_data = kmalloc(struct_size(raw_data, data, len), GFP_KERNEL);
 	if (!raw_data) {
 		retval = -ENOMEM;
 		goto exit;
@@ -150,7 +153,7 @@ static void raw_dev_release(struct device *dev)
 {
 	struct gb_raw *raw = container_of(dev, struct gb_raw, dev);
 
-	ida_simple_remove(&minors, MINOR(raw->dev.devt));
+	ida_free(&minors, MINOR(raw->dev.devt));
 
 	kfree(raw);
 }
@@ -171,19 +174,19 @@ static int gb_raw_probe(struct gb_bundle *bundle,
 	if (cport_desc->protocol_id != GREYBUS_PROTOCOL_RAW)
 		return -ENODEV;
 
-	minor = ida_simple_get(&minors, 0, 0, GFP_KERNEL);
+	minor = ida_alloc(&minors, GFP_KERNEL);
 	if (minor < 0)
 		return minor;
 
 	raw = kzalloc(sizeof(*raw), GFP_KERNEL);
 	if (!raw) {
-		ida_simple_remove(&minors, minor);
+		ida_free(&minors, minor);
 		return -ENOMEM;
 	}
 
 	device_initialize(&raw->dev);
 	raw->dev.devt = MKDEV(raw_major, minor);
-	raw->dev.class = raw_class;
+	raw->dev.class = &raw_class;
 	raw->dev.parent = &bundle->dev;
 	raw->dev.release = raw_dev_release;
 	retval = dev_set_name(&raw->dev, "gb!raw%d", minor);
@@ -358,11 +361,9 @@ static int raw_init(void)
 	dev_t dev;
 	int retval;
 
-	raw_class = class_create("gb_raw");
-	if (IS_ERR(raw_class)) {
-		retval = PTR_ERR(raw_class);
+	retval = class_register(&raw_class);
+	if (retval)
 		goto error_class;
-	}
 
 	retval = alloc_chrdev_region(&dev, 0, NUM_MINORS, "gb_raw");
 	if (retval < 0)
@@ -379,7 +380,7 @@ static int raw_init(void)
 error_gb:
 	unregister_chrdev_region(dev, NUM_MINORS);
 error_chrdev:
-	class_destroy(raw_class);
+	class_unregister(&raw_class);
 error_class:
 	return retval;
 }
@@ -389,9 +390,10 @@ static void __exit raw_exit(void)
 {
 	greybus_deregister(&gb_raw_driver);
 	unregister_chrdev_region(MKDEV(raw_major, 0), NUM_MINORS);
-	class_destroy(raw_class);
+	class_unregister(&raw_class);
 	ida_destroy(&minors);
 }
 module_exit(raw_exit);
 
+MODULE_DESCRIPTION("Greybus driver for the Raw protocol");
 MODULE_LICENSE("GPL v2");

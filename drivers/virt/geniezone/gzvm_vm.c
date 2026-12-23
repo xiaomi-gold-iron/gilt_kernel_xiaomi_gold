@@ -448,7 +448,6 @@ static int gzvm_vm_release(struct inode *inode, struct file *filp)
 static const struct file_operations gzvm_vm_fops = {
 	.release        = gzvm_vm_release,
 	.unlocked_ioctl = gzvm_vm_ioctl,
-	.llseek		= noop_llseek,
 };
 
 /**
@@ -556,13 +555,11 @@ static ssize_t shared_mem_read(struct file *file, char __user *buf, size_t len,
 static const struct file_operations hyp_mem_fops = {
 	.open = simple_open,
 	.read = hyp_mem_read,
-	.llseek = no_llseek,
 };
 
 static const struct file_operations shared_mem_fops = {
 	.open = simple_open,
 	.read = shared_mem_read,
-	.llseek = no_llseek,
 };
 
 static int gzvm_create_vm_debugfs(struct gzvm *vm)

@@ -5,5 +5,4 @@ tee-objs += tee_shm.o
 tee-objs += tee_shm_pool.o
 obj-$(CONFIG_OPTEE) += optee/
 obj-$(CONFIG_AMDTEE) += amdtee/
-
-include $(srctree)/drivers/tee/Makefile.mtk
+obj-$(CONFIG_ARM_TSTEE) += tstee/

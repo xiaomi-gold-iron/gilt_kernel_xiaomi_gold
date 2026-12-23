@@ -1517,7 +1517,7 @@ int nfp_tunnel_config_start(struct nfp_app *app)
 		return err;
 
 	priv->tun.neigh_wq = alloc_workqueue("nfp-flower-neigh",
-					     WQ_HIGHPRI, 0);
+					     WQ_HIGHPRI | WQ_PERCPU, 0);
 	if (!priv->tun.neigh_wq) {
 		err = -ENOMEM;
 		goto err_free_macs;

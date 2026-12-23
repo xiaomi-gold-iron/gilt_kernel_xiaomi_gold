@@ -153,5 +153,3 @@ config ARM_SUN8I_A33_MBUS_DEVFREQ
 source "drivers/devfreq/event/Kconfig"
 
 endif # PM_DEVFREQ
-
-source "drivers/devfreq/Kconfig.mtk"

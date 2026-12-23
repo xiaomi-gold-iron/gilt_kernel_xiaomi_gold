@@ -4,6 +4,7 @@ menu "Android"
 config ANDROID_BINDER_IPC
 	bool "Android Binder IPC Driver"
 	depends on MMU
+	depends on NET
 	default n
 	help
 	  Binder is used in Android for both communication between processes,
@@ -27,7 +28,7 @@ config ANDROID_BINDERFS
 
 config ANDROID_BINDER_DEVICES
 	string "Android Binder devices"
-	depends on ANDROID_BINDER_IPC
+	depends on ANDROID_BINDER_IPC || ANDROID_BINDER_IPC_RUST
 	default "binder,hwbinder,vndbinder"
 	help
 	  Default value for the binder.devices parameter.
@@ -36,6 +37,8 @@ config ANDROID_BINDER_DEVICES
 	  that specifies the names of the binder device nodes that will be
 	  created. Each binder device has its own context manager, and is
 	  therefore logically separated from the other devices.
+
+source "drivers/android/binder/Kconfig"
 
 config ANDROID_BINDER_IPC_SELFTEST
 	bool "Android Binder IPC Driver Selftest"
@@ -46,17 +49,6 @@ config ANDROID_BINDER_IPC_SELFTEST
 	  Binder selftest checks the allocation and free of binder buffers
 	  exhaustively with combinations of various buffer sizes and
 	  alignments.
-
-config ANDROID_DEBUG_SYMBOLS
-	bool "Android Debug Symbols"
-	help
-	  Enables export of debug symbols that are useful for offline debugging
-	  of a kernel. These symbols would be used in vendor modules to find
-	  addresses of the core kernel symbols for vendor extensions.
-
-	  This driver is statically compiled into kernel and maintains all the
-	  required symbol addresses for vendor modules and provides necessary
-	  interface vendor modules.
 
 config ANDROID_VENDOR_HOOKS
 	bool "Android Vendor Hooks"
@@ -113,9 +105,9 @@ config ANDROID_VENDOR_OEM_DATA
 
 	  If even slightly unsure, say Y.
 
-config ANDROID_WRAPFD
+config ANDROID_WRAPFD_LEGACY
 	bool "WrapFD Driver"
-	depends on MMU
+	depends on MMU && !ANDROID_WRAPFD
 	help
 	  Enable WrapFD driver to control ability to map a file
 
@@ -126,7 +118,7 @@ config ANDROID_WRAPFD
 config ANDROID_WRAPFD_KUNIT_TEST
 	tristate "KUnit test for wrapfd driver" if !KUNIT_ALL_TESTS
 	depends on KUNIT
-	depends on ANDROID_WRAPFD
+	depends on ANDROID_WRAPFD || ANDROID_WRAPFD_LEGACY
 	default KUNIT_ALL_TESTS
 	help
 	  This builds the wrapfd driver unit test.
@@ -135,5 +127,16 @@ config ANDROID_WRAPFD_KUNIT_TEST
 	  to the KUnit documentation in Documentation/dev-tools/kunit/.
 
 	  If unsure, say N.
+
+config GUEST_DMA_PROXY
+	tristate "Guest DMA-Buf Proxy Driver"
+	select DMA_SHARED_BUFFER
+	help
+	  This driver provides an ioctl interface for guest userspace to convert
+	  hypervisor-injected physical address ranges (e.g., from host shared memory)
+	  into standard dma-buf file descriptors.
+	  Say Y or M here if building a kernel for Microdroid or guest pVMs.
+
+source "drivers/android/wrapfd/Kconfig"
 
 endmenu

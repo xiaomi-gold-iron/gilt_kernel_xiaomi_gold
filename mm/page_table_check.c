@@ -68,7 +68,7 @@ static void page_table_check_clear(unsigned long pfn, unsigned long pgcnt)
 	bool anon;
 
 	if (!pfn_valid(pfn) || is_zero_pfn(pfn) ||
-	    is_huge_zero_page(compound_head(pfn_to_page(pfn))))
+	    is_huge_zero_folio(pfn_folio(pfn)))
 		return;
 
 	page = pfn_to_page(pfn);
@@ -109,7 +109,7 @@ static void page_table_check_set(unsigned long pfn, unsigned long pgcnt,
 	bool anon;
 
 	if (!pfn_valid(pfn) || is_zero_pfn(pfn) ||
-	    is_huge_zero_page(compound_head(pfn_to_page(pfn))))
+	    is_huge_zero_folio(pfn_folio(pfn)))
 		return;
 
 	page = pfn_to_page(pfn);
@@ -180,7 +180,7 @@ static inline bool page_table_check_huge_zero_pmd(pmd_t pmd)
 	if (!pfn_valid(pfn))
 		return false;
 
-	return is_huge_zero_page(pfn_to_page(pfn));
+	return is_huge_zero_folio(page_folio(pfn_to_page(pfn)));
 }
 
 void __page_table_check_pmd_clear(struct mm_struct *mm, pmd_t pmd)
@@ -241,10 +241,14 @@ EXPORT_SYMBOL(__page_table_check_ptes_set);
 
 static inline void page_table_check_pmd_flags(pmd_t pmd)
 {
-	if (pmd_present(pmd) && pmd_uffd_wp(pmd))
-		WARN_ON_ONCE(pmd_write(pmd));
-	else if (is_swap_pmd(pmd) && pmd_swp_uffd_wp(pmd))
-		WARN_ON_ONCE(swap_cached_writable(pmd_to_swp_entry(pmd)));
+	if (pmd_present(pmd)) {
+		if (pmd_uffd_wp(pmd))
+			WARN_ON_ONCE(pmd_write(pmd));
+	} else if (pmd_swp_uffd_wp(pmd)) {
+		swp_entry_t entry = pmd_to_swp_entry(pmd);
+
+		WARN_ON_ONCE(swap_cached_writable(entry));
+	}
 }
 
 void __page_table_check_pmd_set(struct mm_struct *mm, pmd_t *pmdp, pmd_t pmd)

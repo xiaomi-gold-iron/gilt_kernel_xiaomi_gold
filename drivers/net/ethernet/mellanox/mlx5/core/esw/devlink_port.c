@@ -12,8 +12,10 @@ mlx5_esw_rep_vnic_reporter_diagnose(struct devlink_health_reporter *reporter,
 {
 	struct mlx5_vport *vport = devlink_health_reporter_priv(reporter);
 
-	return mlx5_reporter_vnic_diagnose_counters(vport->dev, fmsg,
-						    vport->vport, true);
+	mlx5_reporter_vnic_diagnose_counters(vport->dev, fmsg, vport->vport,
+					     true);
+
+	return 0;
 }
 
 static const
@@ -118,6 +120,8 @@ static const struct devlink_port_ops mlx5_esw_pf_vf_dl_port_ops = {
 	.port_fn_ipsec_packet_get = mlx5_devlink_port_fn_ipsec_packet_get,
 	.port_fn_ipsec_packet_set = mlx5_devlink_port_fn_ipsec_packet_set,
 #endif /* CONFIG_XFRM_OFFLOAD */
+	.port_fn_max_io_eqs_get = mlx5_devlink_port_fn_max_io_eqs_get,
+	.port_fn_max_io_eqs_set = mlx5_devlink_port_fn_max_io_eqs_set,
 };
 
 static void mlx5_esw_offloads_sf_devlink_port_attrs_set(struct mlx5_eswitch *esw,
@@ -163,6 +167,8 @@ static const struct devlink_port_ops mlx5_esw_dl_sf_port_ops = {
 	.port_fn_state_get = mlx5_devlink_sf_port_fn_state_get,
 	.port_fn_state_set = mlx5_devlink_sf_port_fn_state_set,
 #endif
+	.port_fn_max_io_eqs_get = mlx5_devlink_port_fn_max_io_eqs_get,
+	.port_fn_max_io_eqs_set = mlx5_devlink_port_fn_max_io_eqs_set,
 };
 
 int mlx5_esw_offloads_devlink_port_register(struct mlx5_eswitch *esw, struct mlx5_vport *vport)
@@ -198,12 +204,12 @@ int mlx5_esw_offloads_devlink_port_register(struct mlx5_eswitch *esw, struct mlx
 		goto rate_err;
 
 	reporter = devl_port_health_reporter_create(
-		&dl_port->dl_port, &mlx5_esw_rep_vnic_reporter_ops, 0,
-		vport);
+		&dl_port->dl_port, &mlx5_esw_rep_vnic_reporter_ops,
+		0, vport);
 	if (IS_ERR(reporter))
 		mlx5_core_err(dev,
-			      "Failed to create vnic health reporter for vport %d: %pe\n",
-			      vport_num, reporter);
+			      "Failed to create vnic health reporter for vport %d: %ld\n",
+			      vport_num, PTR_ERR(reporter));
 	else
 		dl_port->vnic_reporter = reporter;
 

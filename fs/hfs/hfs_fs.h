@@ -208,8 +208,8 @@ extern const struct address_space_operations hfs_aops;
 extern const struct address_space_operations hfs_btree_aops;
 
 int hfs_write_begin(struct file *file, struct address_space *mapping,
-		loff_t pos, unsigned int len, struct page **pagep,
-		void **fsdata);
+		    loff_t pos, unsigned int len, struct folio **foliop,
+		    void **fsdata);
 extern struct inode *hfs_new_inode(struct inode *dir, const struct qstr *name,
 				   umode_t mode);
 extern void hfs_inode_write_fork(struct inode *inode, struct hfs_extent *ext,
@@ -226,7 +226,7 @@ extern void hfs_evict_inode(struct inode *inode);
 extern void hfs_delete_inode(struct inode *inode);
 
 /* attr.c */
-extern const struct xattr_handler *hfs_xattr_handlers[];
+extern const struct xattr_handler * const hfs_xattr_handlers[];
 
 /* mdb.c */
 extern int hfs_mdb_get(struct super_block *sb);

@@ -9,5 +9,4 @@ obj-$(CONFIG_SND_SOC_MT8186) += mt8186/
 obj-$(CONFIG_SND_SOC_MT8188) += mt8188/
 obj-$(CONFIG_SND_SOC_MT8192) += mt8192/
 obj-$(CONFIG_SND_SOC_MT8195) += mt8195/
-
-include $(srctree)/sound/soc/mediatek/Makefile.mtk
+obj-$(CONFIG_SND_SOC_MT8365) += mt8365/

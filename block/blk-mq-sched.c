@@ -324,8 +324,6 @@ void blk_mq_sched_dispatch_requests(struct blk_mq_hw_ctx *hctx)
 	if (unlikely(blk_mq_hctx_stopped(hctx) || blk_queue_quiesced(q)))
 		return;
 
-	hctx->run++;
-
 	/*
 	 * A return of -EAGAIN is an indication that hctx->dispatch is not
 	 * empty and we must run again in order to avoid starving flushes.
@@ -446,26 +444,27 @@ static int blk_mq_init_sched_shared_tags(struct request_queue *queue)
 int blk_mq_init_sched(struct request_queue *q, struct elevator_type *e)
 {
 	unsigned int flags = q->tag_set->flags;
-	unsigned int memflags;
 	struct blk_mq_hw_ctx *hctx;
 	struct elevator_queue *eq;
 	unsigned long i;
 	int ret;
 
-	/*
-	 * Default to double of smaller one between hw queue_depth and 128,
-	 * since we don't split into sync/async like the old code did.
-	 * Additionally, this is a per-hw queue depth.
-	 */
-	q->nr_requests = 2 * min_t(unsigned int, q->tag_set->queue_depth,
-				   BLKDEV_DEFAULT_RQ);
+	q->nr_requests = min(q->tag_set->queue_depth, BLKDEV_DEFAULT_RQ);
+	if (!blk_use_zwor(q)) {
+		/*
+		 * Default to double of smaller one between hw queue_depth and
+		 * 128, since we don't split into sync/async like the old code
+		 * did. Additionally, this is a per-hw queue depth. Only double
+		 * the queue depth if ZWOR is not supported because otherwise a
+		 * deadlock might occur.
+		 */
+		q->nr_requests *= 2;
+	}
 
 	if (blk_mq_is_shared_tags(flags)) {
 		ret = blk_mq_init_sched_shared_tags(q);
-		if (ret) {
-			q->nr_requests = q->tag_set->queue_depth;
+		if (ret)
 			return ret;
-		}
 	}
 
 	queue_for_each_hw_ctx(q, hctx, i) {
@@ -478,9 +477,9 @@ int blk_mq_init_sched(struct request_queue *q, struct elevator_type *e)
 	if (ret)
 		goto err_free_map_and_rqs;
 
-	memflags = blk_debugfs_lock(q);
+	mutex_lock(&q->debugfs_mutex);
 	blk_mq_debugfs_register_sched(q);
-	blk_debugfs_unlock(q, memflags);
+	mutex_unlock(&q->debugfs_mutex);
 
 	queue_for_each_hw_ctx(q, hctx, i) {
 		if (e->ops.init_hctx) {
@@ -493,9 +492,9 @@ int blk_mq_init_sched(struct request_queue *q, struct elevator_type *e)
 				return ret;
 			}
 		}
-		memflags = blk_debugfs_lock(q);
+		mutex_lock(&q->debugfs_mutex);
 		blk_mq_debugfs_register_sched_hctx(q, hctx);
-		blk_debugfs_unlock(q, memflags);
+		mutex_unlock(&q->debugfs_mutex);
 	}
 
 	return 0;
@@ -536,9 +535,9 @@ void blk_mq_exit_sched(struct request_queue *q, struct elevator_queue *e)
 	unsigned int flags = 0;
 
 	queue_for_each_hw_ctx(q, hctx, i) {
-		blk_debugfs_lock_nomemsave(q);
+		mutex_lock(&q->debugfs_mutex);
 		blk_mq_debugfs_unregister_sched_hctx(hctx);
-		blk_debugfs_unlock_nomemrestore(q);
+		mutex_unlock(&q->debugfs_mutex);
 
 		if (e->type->ops.exit_hctx && hctx->sched_data) {
 			e->type->ops.exit_hctx(hctx, i);
@@ -547,9 +546,9 @@ void blk_mq_exit_sched(struct request_queue *q, struct elevator_queue *e)
 		flags = hctx->flags;
 	}
 
-	blk_debugfs_lock_nomemsave(q);
+	mutex_lock(&q->debugfs_mutex);
 	blk_mq_debugfs_unregister_sched(q);
-	blk_debugfs_unlock_nomemrestore(q);
+	mutex_unlock(&q->debugfs_mutex);
 
 	if (e->type->ops.exit_sched)
 		e->type->ops.exit_sched(e);

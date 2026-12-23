@@ -23,7 +23,6 @@
 #include "../../block/blk.h"
 
 #include <trace/events/block.h>
-#include <trace/hooks/blk.h>
 
 #include "trace_output.h"
 
@@ -404,9 +403,9 @@ int blk_trace_remove(struct request_queue *q)
 {
 	int ret;
 
-	blk_debugfs_lock_nomemsave(q);
+	mutex_lock(&q->debugfs_mutex);
 	ret = __blk_trace_remove(q);
-	blk_debugfs_unlock_nomemrestore(q);
+	mutex_unlock(&q->debugfs_mutex);
 
 	return ret;
 }
@@ -525,8 +524,7 @@ static int do_blk_trace_setup(struct request_queue *q, char *name, dev_t dev,
 	if (!buts->buf_size || !buts->buf_nr)
 		return -EINVAL;
 
-	strncpy(buts->name, name, BLKTRACE_BDEV_SIZE);
-	buts->name[BLKTRACE_BDEV_SIZE - 1] = '\0';
+	strscpy_pad(buts->name, name, BLKTRACE_BDEV_SIZE);
 
 	/*
 	 * some device names have larger paths - convert the slashes
@@ -645,11 +643,10 @@ int blk_trace_setup(struct request_queue *q, char *name, dev_t dev,
 		    char __user *arg)
 {
 	int ret;
-	unsigned int memflags;
 
-	memflags = blk_debugfs_lock(q);
+	mutex_lock(&q->debugfs_mutex);
 	ret = __blk_trace_setup(q, name, dev, bdev, arg);
-	blk_debugfs_unlock(q, memflags);
+	mutex_unlock(&q->debugfs_mutex);
 
 	return ret;
 }
@@ -708,9 +705,9 @@ int blk_trace_startstop(struct request_queue *q, int start)
 {
 	int ret;
 
-	blk_debugfs_lock_nomemsave(q);
+	mutex_lock(&q->debugfs_mutex);
 	ret = __blk_trace_startstop(q, start);
-	blk_debugfs_unlock_nomemrestore(q);
+	mutex_unlock(&q->debugfs_mutex);
 
 	return ret;
 }
@@ -733,10 +730,9 @@ int blk_trace_ioctl(struct block_device *bdev, unsigned cmd, char __user *arg)
 {
 	struct request_queue *q = bdev_get_queue(bdev);
 	int ret, start = 0;
-	unsigned int memflags;
 	char b[BDEVNAME_SIZE];
 
-	memflags = blk_debugfs_lock(q);
+	mutex_lock(&q->debugfs_mutex);
 
 	switch (cmd) {
 	case BLKTRACESETUP:
@@ -763,7 +759,7 @@ int blk_trace_ioctl(struct block_device *bdev, unsigned cmd, char __user *arg)
 		break;
 	}
 
-	blk_debugfs_unlock(q, memflags);
+	mutex_unlock(&q->debugfs_mutex);
 	return ret;
 }
 
@@ -1772,7 +1768,7 @@ static ssize_t sysfs_blk_trace_attr_show(struct device *dev,
 	struct blk_trace *bt;
 	ssize_t ret = -ENXIO;
 
-	blk_debugfs_lock_nomemsave(q);
+	mutex_lock(&q->debugfs_mutex);
 
 	bt = rcu_dereference_protected(q->blk_trace,
 				       lockdep_is_held(&q->debugfs_mutex));
@@ -1793,7 +1789,7 @@ static ssize_t sysfs_blk_trace_attr_show(struct device *dev,
 		ret = sprintf(buf, "%llu\n", bt->end_lba);
 
 out_unlock_bdev:
-	blk_debugfs_unlock_nomemrestore(q);
+	mutex_unlock(&q->debugfs_mutex);
 	return ret;
 }
 
@@ -1805,7 +1801,6 @@ static ssize_t sysfs_blk_trace_attr_store(struct device *dev,
 	struct request_queue *q = bdev_get_queue(bdev);
 	struct blk_trace *bt;
 	u64 value;
-	unsigned int memflags;
 	ssize_t ret = -EINVAL;
 
 	if (count == 0)
@@ -1824,7 +1819,7 @@ static ssize_t sysfs_blk_trace_attr_store(struct device *dev,
 			goto out;
 	}
 
-	memflags = blk_debugfs_lock(q);
+	mutex_lock(&q->debugfs_mutex);
 
 	bt = rcu_dereference_protected(q->blk_trace,
 				       lockdep_is_held(&q->debugfs_mutex));
@@ -1859,7 +1854,7 @@ static ssize_t sysfs_blk_trace_attr_store(struct device *dev,
 	}
 
 out_unlock_bdev:
-	blk_debugfs_unlock(q, memflags);
+	mutex_unlock(&q->debugfs_mutex);
 out:
 	return ret ? ret : count;
 }
@@ -1901,6 +1896,29 @@ void blk_fill_rwbs(char *rwbs, blk_opf_t opf)
 	case REQ_OP_READ:
 		rwbs[i++] = 'R';
 		break;
+	case REQ_OP_ZONE_APPEND:
+		rwbs[i++] = 'Z';
+		rwbs[i++] = 'A';
+		break;
+	case REQ_OP_ZONE_RESET:
+	case REQ_OP_ZONE_RESET_ALL:
+		rwbs[i++] = 'Z';
+		rwbs[i++] = 'R';
+		if ((opf & REQ_OP_MASK) == REQ_OP_ZONE_RESET_ALL)
+			rwbs[i++] = 'A';
+		break;
+	case REQ_OP_ZONE_FINISH:
+		rwbs[i++] = 'Z';
+		rwbs[i++] = 'F';
+		break;
+	case REQ_OP_ZONE_OPEN:
+		rwbs[i++] = 'Z';
+		rwbs[i++] = 'O';
+		break;
+	case REQ_OP_ZONE_CLOSE:
+		rwbs[i++] = 'Z';
+		rwbs[i++] = 'C';
+		break;
 	default:
 		rwbs[i++] = 'N';
 	}
@@ -1913,9 +1931,12 @@ void blk_fill_rwbs(char *rwbs, blk_opf_t opf)
 		rwbs[i++] = 'S';
 	if (opf & REQ_META)
 		rwbs[i++] = 'M';
+	if (opf & REQ_ATOMIC)
+		rwbs[i++] = 'U';
+
+	WARN_ON_ONCE(i >= RWBS_LEN);
 
 	rwbs[i] = '\0';
-	trace_android_vh_blk_fill_rwbs(rwbs, opf);
 }
 EXPORT_SYMBOL_GPL(blk_fill_rwbs);
 

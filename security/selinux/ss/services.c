@@ -48,6 +48,7 @@
 #include <linux/audit.h>
 #include <linux/vmalloc.h>
 #include <linux/lsm_hooks.h>
+#include <linux/parser.h>
 #include <net/netlabel.h>
 
 #include "flask.h"
@@ -69,13 +70,6 @@
 #include "ima.h"
 
 #include <trace/hooks/selinux.h>
-
-#ifdef CONFIG_KSU_SUSFS
-extern bool susfs_is_current_ksu_domain(void);
-extern bool susfs_is_sus_type_rcu(u32 sid);
-extern void susfs_spoof_avd_allowed_rcu(u32 s_type, u32 t_type, u32 c_type, u32 *avd_allowed);
-extern struct selinux_state selinux_state;
-#endif // #ifdef CONFIG_KSU_SUSFS
 
 struct selinux_policy_convert_data {
 	struct convert_context_args args;
@@ -642,8 +636,7 @@ static void context_struct_compute_av(struct policydb *policydb,
 	}
 
 	if (unlikely(!tclass || tclass > policydb->p_classes.nprim)) {
-		if (printk_ratelimit())
-			pr_warn("SELinux:  Invalid class %hu\n", tclass);
+		pr_warn_ratelimited("SELinux:  Invalid class %u\n", tclass);
 		return;
 	}
 
@@ -1335,8 +1328,19 @@ static int security_sid_to_context_core(u32 sid, char **scontext,
 	if (!selinux_initialized()) {
 		if (sid <= SECINITSID_NUM) {
 			char *scontextp;
-			const char *s = initial_sid_to_string[sid];
+			const char *s;
 
+			/*
+			 * Before the policy is loaded, translate
+			 * SECINITSID_INIT to "kernel", because systemd and
+			 * libselinux < 2.6 take a getcon_raw() result that is
+			 * both non-null and not "kernel" to mean that a policy
+			 * is already loaded.
+			 */
+			if (sid == SECINITSID_INIT)
+				sid = SECINITSID_KERNEL;
+
+			s = initial_sid_to_string[sid];
 			if (!s)
 				return -EINVAL;
 			*scontext_len = strlen(s) + 1;
@@ -1807,22 +1811,9 @@ retry:
 			newcontext.role = OBJECT_R_VAL;
 	}
 
-	/* Set the type to default values. */
-	if (cladatum && cladatum->default_type == DEFAULT_SOURCE) {
-		newcontext.type = scontext->type;
-	} else if (cladatum && cladatum->default_type == DEFAULT_TARGET) {
-		newcontext.type = tcontext->type;
-	} else {
-		if ((tclass == policydb->process_class) || sock) {
-			/* Use the type of process. */
-			newcontext.type = scontext->type;
-		} else {
-			/* Use the type of the related object. */
-			newcontext.type = tcontext->type;
-		}
-	}
-
-	/* Look for a type transition/member/change rule. */
+	/* Set the type.
+	 * Look for a type transition/member/change rule.
+	 */
 	avkey.source_type = scontext->type;
 	avkey.target_type = tcontext->type;
 	avkey.target_class = tclass;
@@ -1840,9 +1831,24 @@ retry:
 		}
 	}
 
+	/* If a permanent rule is found, use the type from
+	 * the type transition/member/change rule. Otherwise,
+	 * set the type to its default values.
+	 */
 	if (avnode) {
-		/* Use the type from the type transition/member/change rule. */
 		newcontext.type = avnode->datum.u.data;
+	} else if (cladatum && cladatum->default_type == DEFAULT_SOURCE) {
+		newcontext.type = scontext->type;
+	} else if (cladatum && cladatum->default_type == DEFAULT_TARGET) {
+		newcontext.type = tcontext->type;
+	} else {
+		if ((tclass == policydb->process_class) || sock) {
+			/* Use the type of process. */
+			newcontext.type = scontext->type;
+		} else {
+			/* Use the type of the related object. */
+			newcontext.type = tcontext->type;
+		}
 	}
 
 	/* if we have a objname this is a file trans check so check those rules */
@@ -1881,11 +1887,17 @@ retry:
 			goto out_unlock;
 	}
 	/* Obtain the sid for the context. */
-	rc = sidtab_context_to_sid(sidtab, &newcontext, out_sid);
-	if (rc == -ESTALE) {
-		rcu_read_unlock();
-		context_destroy(&newcontext);
-		goto retry;
+	if (context_cmp(scontext, &newcontext))
+		*out_sid = ssid;
+	else if (context_cmp(tcontext, &newcontext))
+		*out_sid = tsid;
+	else {
+		rc = sidtab_context_to_sid(sidtab, &newcontext, out_sid);
+		if (rc == -ESTALE) {
+			rcu_read_unlock();
+			context_destroy(&newcontext);
+			goto retry;
+		}
 	}
 out_unlock:
 	rcu_read_unlock();
@@ -2125,13 +2137,31 @@ static void security_load_policycaps(struct selinux_policy *policy)
 		WRITE_ONCE(selinux_state.policycap[i],
 			ebitmap_get_bit(&p->policycaps, i));
 
+	WRITE_ONCE(selinux_memfd_class_policycap, ebitmap_get_bit(&p->policycaps,
+								  POLICYDB_CAP_MEMFD_CLASS));
+
+	WRITE_ONCE(selinux_seclabel_wildcard_policycap,
+		   ebitmap_get_bit(&p->policycaps,
+				   POLICYDB_CAP_GENFS_SECLABEL_WILDCARD));
+
 	for (i = 0; i < ARRAY_SIZE(selinux_policycap_names); i++)
 		pr_info("SELinux:  policy capability %s=%d\n",
 			selinux_policycap_names[i],
 			ebitmap_get_bit(&p->policycaps, i));
 
+	pr_info("SELinux: policy capability %s=%d\n",
+		POLICYDB_CAP_MEMFD_CLASS_NAME,
+		ebitmap_get_bit(&p->policycaps, POLICYDB_CAP_MEMFD_CLASS));
+
+	pr_info("SELinux: policy capability %s=%d\n",
+		POLICYDB_CAP_GENFS_SECLABEL_WILDCARD_NAME,
+		ebitmap_get_bit(&p->policycaps,
+				POLICYDB_CAP_GENFS_SECLABEL_WILDCARD));
+
 	ebitmap_for_each_positive_bit(&p->policycaps, node, i) {
-		if (i >= ARRAY_SIZE(selinux_policycap_names))
+		if (i >= ARRAY_SIZE(selinux_policycap_names) &&
+		    i != POLICYDB_CAP_MEMFD_CLASS &&
+		    i != POLICYDB_CAP_GENFS_SECLABEL_WILDCARD)
 			pr_info("SELinux:  unknown policy capability %u\n",
 				i);
 	}
@@ -2206,23 +2236,11 @@ void selinux_policy_commit(struct selinux_load_state *load_state)
 			pr_info("SELinux: Enabling MLS support...\n");
 	}
 
-#ifdef CONFIG_KSU_SUSFS
-	if (susfs_is_current_ksu_domain()) {
-		if (oldpolicy) {
-			newpolicy->latest_granting = oldpolicy->latest_granting;
-			goto bypass_orig;
-		}
-	}
-#endif // #ifdef CONFIG_KSU_SUSFS
-
 	/* Set latest granting seqno for new policy. */
 	if (oldpolicy)
 		newpolicy->latest_granting = oldpolicy->latest_granting + 1;
 	else
 		newpolicy->latest_granting = 1;
-#ifdef CONFIG_KSU_SUSFS
-bypass_orig:
-#endif // #ifdef CONFIG_KSU_SUSFS
 	seqno = newpolicy->latest_granting;
 
 	/* Install the new policy. */
@@ -2857,6 +2875,7 @@ static inline int __security_genfs_sid(struct selinux_policy *policy,
 	struct genfs *genfs;
 	struct ocontext *c;
 	int cmp = 0;
+	bool wildcard;
 
 	while (path[0] == '/' && path[1] == '/')
 		path++;
@@ -2873,11 +2892,20 @@ static inline int __security_genfs_sid(struct selinux_policy *policy,
 	if (!genfs || cmp)
 		return -ENOENT;
 
+	wildcard = ebitmap_get_bit(&policy->policydb.policycaps,
+				   POLICYDB_CAP_GENFS_SECLABEL_WILDCARD);
 	for (c = genfs->head; c; c = c->next) {
-		size_t len = strlen(c->u.name);
-		if ((!c->v.sclass || sclass == c->v.sclass) &&
-		    (strncmp(c->u.name, path, len) == 0))
-			break;
+		if (!c->v.sclass || sclass == c->v.sclass) {
+			if (wildcard) {
+				if (match_wildcard(c->u.name, path))
+					break;
+			} else {
+				size_t len = strlen(c->u.name);
+
+				if ((strncmp(c->u.name, path, len)) == 0)
+					break;
+			}
+		}
 	}
 
 	if (!c)
@@ -3096,18 +3124,8 @@ int security_set_bools(u32 len, int *values)
 	/* Re-evaluate the conditional rules in the copy */
 	evaluate_cond_nodes(&newpolicy->policydb);
 
-#ifdef CONFIG_KSU_SUSFS
-	if (susfs_is_current_ksu_domain()) {
-		newpolicy->latest_granting = oldpolicy->latest_granting;
-		goto bypass_orig;
-	}
-#endif // #ifdef CONFIG_KSU_SUSFS
-
 	/* Set latest granting seqno for new policy */
 	newpolicy->latest_granting = oldpolicy->latest_granting + 1;
-#ifdef CONFIG_KSU_SUSFS
-bypass_orig:
-#endif // #ifdef CONFIG_KSU_SUSFS
 	seqno = newpolicy->latest_granting;
 
 	/* Install the new policy */
@@ -4053,245 +4071,3 @@ int security_read_state_kernel(void **data, size_t *len)
 	}
 	return err;
 }
-
-#ifdef CONFIG_KSU_SUSFS
-static int susfs_string_to_context_struct(struct policydb *pol,
-				    struct sidtab *sidtabp,
-				    char *scontext,
-				    struct context *ctx,
-				    u32 def_sid)
-{
-	struct role_datum *role;
-	struct type_datum *typdatum;
-	struct user_datum *usrdatum;
-	char *scontextp, *p, oldc;
-	int rc = 0;
-
-	context_init(ctx);
-
-	/* Parse the security context. */
-
-	rc = -EINVAL;
-	scontextp = scontext;
-
-	/* Extract the user. */
-	p = scontextp;
-	while (*p && *p != ':')
-		p++;
-
-	if (*p == 0)
-		goto out;
-
-	*p++ = 0;
-
-	usrdatum = symtab_search(&pol->p_users, scontextp);
-	if (!usrdatum)
-		goto out;
-
-	ctx->user = usrdatum->value;
-
-	/* Extract role. */
-	scontextp = p;
-	while (*p && *p != ':')
-		p++;
-
-	if (*p == 0)
-		goto out;
-
-	*p++ = 0;
-
-	role = symtab_search(&pol->p_roles, scontextp);
-	if (!role)
-		goto out;
-	ctx->role = role->value;
-
-	/* Extract type. */
-	scontextp = p;
-	while (*p && *p != ':')
-		p++;
-	oldc = *p;
-	*p++ = 0;
-
-	typdatum = symtab_search(&pol->p_types, scontextp);
-	if (typdatum && !typdatum->attribute) {
-		if (likely(susfs_is_sus_type_rcu(typdatum->value)))
-			goto out;
-		goto orig_flow;
-	}
-
-	goto out;
-
-orig_flow:
-	ctx->type = typdatum->value;
-
-	rc = mls_context_to_sid(pol, oldc, p, ctx, sidtabp, def_sid);
-	if (rc)
-		goto out;
-
-	/* Check the validity of the new context. */
-	rc = -EINVAL;
-	if (!policydb_context_isvalid(pol, ctx))
-		goto out;
-	rc = 0;
-out:
-	if (rc)
-		context_destroy(ctx);
-	return rc;
-}
-
-static int susfs_security_context_to_sid_core(const char *scontext, u32 scontext_len,
-					u32 *sid, u32 def_sid, gfp_t gfp_flags,
-					int force)
-{
-	struct selinux_policy *policy;
-	struct policydb *policydb;
-	struct sidtab *sidtab;
-	char *scontext2, *str = NULL;
-	struct context context;
-	int rc = 0;
-
-	/* An empty security context is never valid. */
-	if (!scontext_len)
-		return -EINVAL;
-
-	/* Copy the string to allow changes and ensure a NUL terminator */
-	scontext2 = kmemdup_nul(scontext, scontext_len, gfp_flags);
-	if (!scontext2)
-		return -ENOMEM;
-
-	if (!selinux_initialized()) {
-		u32 i;
-
-		for (i = 1; i < SECINITSID_NUM; i++) {
-			const char *s = initial_sid_to_string[i];
-
-			if (s && !strcmp(s, scontext2)) {
-				*sid = i;
-				goto out;
-			}
-		}
-		*sid = SECINITSID_KERNEL;
-		goto out;
-	}
-	*sid = SECSID_NULL;
-
-	if (force) {
-		/* Save another copy for storing in uninterpreted form */
-		rc = -ENOMEM;
-		str = kstrdup(scontext2, gfp_flags);
-		if (!str)
-			goto out;
-	}
-retry:
-	rcu_read_lock();
-	policy = rcu_dereference(selinux_state.policy);
-	policydb = &policy->policydb;
-	sidtab = policy->sidtab;
-	rc = susfs_string_to_context_struct(policydb, sidtab, scontext2,
-				      &context, def_sid);
-	if (rc == -EINVAL && force) {
-		context.str = str;
-		context.len = strlen(str) + 1;
-		str = NULL;
-	} else if (rc)
-		goto out_unlock;
-	rc = sidtab_context_to_sid(sidtab, &context, sid);
-	if (rc == -ESTALE) {
-		rcu_read_unlock();
-		if (context.str) {
-			str = context.str;
-			context.str = NULL;
-		}
-		context_destroy(&context);
-		goto retry;
-	}
-	context_destroy(&context);
-out_unlock:
-	rcu_read_unlock();
-out:
-	kfree(scontext2);
-	kfree(str);
-	return rc;
-}
-
-int susfs_security_context_to_sid(const char *scontext, u32 scontext_len, u32 *sid,
-			    gfp_t gfp)
-{
-	return susfs_security_context_to_sid_core(scontext, scontext_len,
-					    sid, SECSID_NULL, gfp, 0);
-}
-
-int susfs_security_context_str_to_sid(const char *scontext, u32 *sid, gfp_t gfp)
-{
-	return susfs_security_context_to_sid(scontext, strlen(scontext),
-				       sid, gfp);
-}
-
-int susfs_security_context_to_sid_default(const char *scontext, u32 scontext_len,
-				    u32 *sid, u32 def_sid, gfp_t gfp_flags)
-{
-	return susfs_security_context_to_sid_core(scontext, scontext_len,
-					    sid, def_sid, gfp_flags, 1);
-}
-
-int susfs_security_context_to_sid_force(const char *scontext, u32 scontext_len,
-				  u32 *sid)
-{
-	return susfs_security_context_to_sid_core(scontext, scontext_len,
-					    sid, SECSID_NULL, GFP_KERNEL, 1);
-}
-
-void susfs_security_compute_av_user(u32 ssid,
-			      u32 tsid,
-			      u16 tclass,
-			      struct av_decision *avd)
-{
-	struct selinux_policy *policy;
-	struct policydb *policydb;
-	struct sidtab *sidtab;
-	struct context *scontext = NULL, *tcontext = NULL;
-
-	rcu_read_lock();
-	policy = rcu_dereference(selinux_state.policy);
-	avd_init(policy, avd);
-	if (!selinux_initialized())
-		goto allow;
-
-	policydb = &policy->policydb;
-	sidtab = policy->sidtab;
-
-	scontext = sidtab_search(sidtab, ssid);
-	if (!scontext) {
-		pr_err("SELinux: %s:  unrecognized SID %d\n",
-		       __func__, ssid);
-		goto out;
-	}
-
-	/* permissive domain? */
-	if (ebitmap_get_bit(&policydb->permissive_map, scontext->type))
-		avd->flags |= AVD_FLAGS_PERMISSIVE;
-
-	tcontext = sidtab_search(sidtab, tsid);
-	if (!tcontext) {
-		pr_err("SELinux: %s:  unrecognized SID %d\n",
-		       __func__, tsid);
-		goto out;
-	}
-
-	if (unlikely(!tclass)) {
-		if (policydb->allow_unknown)
-			goto allow;
-		goto out;
-	}
-
-	context_struct_compute_av(policydb, scontext, tcontext, tclass, avd,
-				  NULL);
-	susfs_spoof_avd_allowed_rcu(scontext->type, tcontext->type, tclass, &avd->allowed);
- out:
-	rcu_read_unlock();
-	return;
-allow:
-	avd->allowed = 0xffffffff;
-	goto out;
-}
-#endif // #ifdef CONFIG_KSU_SUSFS

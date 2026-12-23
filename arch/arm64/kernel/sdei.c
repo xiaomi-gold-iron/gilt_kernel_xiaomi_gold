@@ -216,13 +216,11 @@ out_err:
  */
 static bool sdei_nested_exception_ok(unsigned long esr)
 {
-	unsigned long fsc_type = esr & ESR_ELx_FSC_TYPE;
-
 	switch (ESR_ELx_EC(esr)) {
 	case ESR_ELx_EC_DABT_CUR:
-		return fsc_type == ESR_ELx_FSC_FAULT ||
-		       fsc_type == ESR_ELx_FSC_PERM ||
-		       fsc_type == ESR_ELx_FSC_ACCESS;
+		return esr_fsc_is_translation_fault(esr) ||
+		       esr_fsc_is_permission_fault(esr) ||
+		       esr_fsc_is_access_flag_fault(esr);
 	case ESR_ELx_EC_BRK64:
 		return true;
 	default:

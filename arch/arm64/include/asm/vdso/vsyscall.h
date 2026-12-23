@@ -30,11 +30,11 @@ struct vdso_data *__arm64_get_k_vdso_data(void)
 #define __arch_get_k_vdso_data __arm64_get_k_vdso_data
 
 static __always_inline
-struct vdso_rng_data *__arm64_get_k_vdso_rng_data(void)
+struct vdso_rng_data *__arm64_get_k_vdso_rnd_data(void)
 {
 	return (void *)vdso_data + __VDSO_RND_DATA_OFFSET;
 }
-#define __arch_get_k_vdso_rng_data __arm64_get_k_vdso_rng_data
+#define __arch_get_k_vdso_rng_data __arm64_get_k_vdso_rnd_data
 
 static __always_inline
 void __arm64_update_vsyscall(struct vdso_data *vdata, struct timekeeper *tk)

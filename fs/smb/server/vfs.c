@@ -65,6 +65,30 @@ int ksmbd_vfs_lock_parent(struct dentry *parent, struct dentry *child)
 	return 0;
 }
 
+/*
+ * ANDROID: vfs_path_parent_lookup() keeps its KMI signature (with the
+ * @type argument) on this branch, so do the LAST_NORM check that upstream
+ * commit f2f1dddccae5 ("vfs: make LAST_XXX private to fs/namei.c") moved
+ * into vfs_path_parent_lookup() here instead.
+ */
+static int ksmbd_vfs_path_parent_lookup(struct filename *filename,
+					unsigned int flags,
+					struct path *parent,
+					struct qstr *last,
+					const struct path *root)
+{
+	int type, err;
+
+	err = vfs_path_parent_lookup(filename, flags, parent, last, &type, root);
+	if (err)
+		return err;
+	if (unlikely(type != LAST_NORM)) {
+		path_put(parent);
+		return -EINVAL;
+	}
+	return 0;
+}
+
 static int ksmbd_vfs_path_lookup_locked(struct ksmbd_share_config *share_conf,
 					char *pathname, unsigned int flags,
 					struct path *parent_path,
@@ -87,9 +111,9 @@ static int ksmbd_vfs_path_lookup_locked(struct ksmbd_share_config *share_conf,
 	if (IS_ERR(filename))
 		return PTR_ERR(filename);
 
-	err = vfs_path_parent_lookup(filename, flags,
-				     parent_path, &last,
-				     root_share_path);
+	err = ksmbd_vfs_path_parent_lookup(filename, flags,
+					   parent_path, &last,
+					   root_share_path);
 	if (err) {
 		putname(filename);
 		return err;
@@ -334,18 +358,18 @@ static int check_lock_range(struct file *filp, loff_t start, loff_t end,
 		return 0;
 
 	spin_lock(&ctx->flc_lock);
-	list_for_each_entry(flock, &ctx->flc_posix, fl_list) {
+	for_each_file_lock(flock, &ctx->flc_posix) {
 		/* check conflict locks */
 		if (flock->fl_end >= start && end >= flock->fl_start) {
-			if (flock->fl_type == F_RDLCK) {
+			if (lock_is_read(flock)) {
 				if (type == WRITE) {
 					pr_err("not allow write by shared lock\n");
 					error = 1;
 					goto out;
 				}
-			} else if (flock->fl_type == F_WRLCK) {
+			} else if (lock_is_write(flock)) {
 				/* check owner in lock */
-				if (flock->fl_file != filp) {
+				if (flock->c.flc_file != filp) {
 					error = 1;
 					pr_err("not allow rw access by exclusive lock from other opens\n");
 					goto out;
@@ -452,7 +476,7 @@ static int ksmbd_vfs_stream_write(struct ksmbd_file *fp, char *buf, loff_t *pos,
 	size = max_t(size_t, v_len, write_end);
 
 	if (v_len < size) {
-		wbuf = kvzalloc(size, GFP_KERNEL);
+		wbuf = kvzalloc(size, KSMBD_DEFAULT_GFP);
 		if (!wbuf) {
 			err = -ENOMEM;
 			goto out_revert;
@@ -522,7 +546,7 @@ int ksmbd_vfs_stream_truncate(struct ksmbd_file *fp, loff_t newsize)
 
 	new_buf = stream_buf;
 	if (newsize > v_len) {
-		new_buf = kvzalloc(newsize, GFP_KERNEL);
+		new_buf = kvzalloc(newsize, KSMBD_DEFAULT_GFP);
 		if (!new_buf) {
 			err = -ENOMEM;
 			goto out;
@@ -768,8 +792,9 @@ int ksmbd_vfs_rename(struct ksmbd_work *work, const struct path *old_path,
 	to = getname_kernel(newname);
 
 retry:
-	err = vfs_path_parent_lookup(to, lookup_flags | LOOKUP_BENEATH,
-				     &new_path, &new_last, &share_conf->vfs_path);
+	err = ksmbd_vfs_path_parent_lookup(to, lookup_flags | LOOKUP_BENEATH,
+					   &new_path, &new_last,
+					   &share_conf->vfs_path);
 	if (err)
 		goto out1;
 
@@ -783,6 +808,10 @@ retry:
 		goto out2;
 
 	trap = lock_rename_child(old_child, new_path.dentry);
+	if (IS_ERR(trap)) {
+		err = PTR_ERR(trap);
+		goto out_drop_write;
+	}
 
 	old_parent = dget(old_child->d_parent);
 	if (d_unhashed(old_child)) {
@@ -856,6 +885,7 @@ out4:
 out3:
 	dput(old_parent);
 	unlock_rename(old_parent, new_path.dentry);
+out_drop_write:
 	mnt_drop_write(old_path->mnt);
 out2:
 	path_put(&new_path);
@@ -928,7 +958,7 @@ ssize_t ksmbd_vfs_listxattr(struct dentry *dentry, char **list)
 	if (size <= 0)
 		return size;
 
-	vlist = kvzalloc(size, GFP_KERNEL);
+	vlist = kvzalloc(size, KSMBD_DEFAULT_GFP);
 	if (!vlist)
 		return -ENOMEM;
 
@@ -970,7 +1000,7 @@ ssize_t ksmbd_vfs_getxattr(struct mnt_idmap *idmap,
 	if (xattr_len < 0)
 		return xattr_len;
 
-	buf = kmalloc(xattr_len + 1, GFP_KERNEL);
+	buf = kmalloc(xattr_len + 1, KSMBD_DEFAULT_GFP);
 	if (!buf)
 		return -ENOMEM;
 
@@ -1337,8 +1367,10 @@ int ksmbd_vfs_kern_path_locked(struct ksmbd_work *work, char *name,
 					   path);
 	if (!err)
 		return 0;
+	if (err != -ENOENT)
+		return err;
 
-	if (caseless && err == -ENOENT) {
+	if (caseless) {
 		char *filepath;
 		size_t path_len, remain_len;
 
@@ -1369,7 +1401,7 @@ int ksmbd_vfs_kern_path_locked(struct ksmbd_work *work, char *name,
 			err = vfs_path_lookup(share_conf->vfs_path.dentry,
 					      share_conf->vfs_path.mnt,
 					      filepath,
-					      flags | LOOKUP_BENEATH,
+					      flags,
 					      path);
 			if (!is_last)
 				next[0] = '/';
@@ -1421,8 +1453,8 @@ struct dentry *ksmbd_vfs_kern_path_create(struct ksmbd_work *work,
 					  struct path *path)
 {
 	struct ksmbd_share_config *share_conf = work->tcon->share_conf;
-	struct filename *filename;
 	struct qstr last;
+	struct filename *filename;
 	struct dentry *dent;
 	int err;
 
@@ -1431,8 +1463,8 @@ struct dentry *ksmbd_vfs_kern_path_create(struct ksmbd_work *work,
 	if (IS_ERR(filename))
 		return ERR_CAST(filename);
 
-	err = vfs_path_parent_lookup(filename, flags | LOOKUP_BENEATH,
-				     path, &last, &share_conf->vfs_path);
+	err = ksmbd_vfs_path_parent_lookup(filename, flags | LOOKUP_BENEATH,
+					   path, &last, &share_conf->vfs_path);
 	if (err) {
 		putname(filename);
 		return ERR_PTR(err);
@@ -1544,7 +1576,7 @@ static struct xattr_smb_acl *ksmbd_vfs_make_xattr_posix_acl(struct mnt_idmap *id
 
 	smb_acl = kzalloc(sizeof(struct xattr_smb_acl) +
 			  sizeof(struct xattr_acl_entry) * posix_acls->a_count,
-			  GFP_KERNEL);
+			  KSMBD_DEFAULT_GFP);
 	if (!smb_acl)
 		goto out;
 
@@ -1909,7 +1941,7 @@ int ksmbd_vfs_xattr_stream_name(char *stream_name, char **xattr_stream_name,
 	else
 		type = ":$DATA";
 
-	buf = kasprintf(GFP_KERNEL, "%s%s%s",
+	buf = kasprintf(KSMBD_DEFAULT_GFP, "%s%s%s",
 			XATTR_NAME_STREAM, stream_name,	type);
 	if (!buf)
 		return -ENOMEM;
@@ -1994,13 +2026,13 @@ int ksmbd_vfs_copy_file_ranges(struct ksmbd_work *work,
 
 void ksmbd_vfs_posix_lock_wait(struct file_lock *flock)
 {
-	wait_event(flock->fl_wait, !flock->fl_blocker);
+	wait_event(flock->c.flc_wait, !flock->c.flc_blocker);
 }
 
 int ksmbd_vfs_posix_lock_wait_timeout(struct file_lock *flock, long timeout)
 {
-	return wait_event_interruptible_timeout(flock->fl_wait,
-						!flock->fl_blocker,
+	return wait_event_interruptible_timeout(flock->c.flc_wait,
+						!flock->c.flc_blocker,
 						timeout);
 }
 
@@ -2038,7 +2070,7 @@ int ksmbd_vfs_set_init_posix_acl(struct mnt_idmap *idmap,
 		acl_state.group.allow;
 	acl_state.mask.allow = 0x07;
 
-	acls = posix_acl_alloc(6, GFP_KERNEL);
+	acls = posix_acl_alloc(6, KSMBD_DEFAULT_GFP);
 	if (!acls) {
 		free_acl_state(&acl_state);
 		return -ENOMEM;

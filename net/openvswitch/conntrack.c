@@ -1624,7 +1624,7 @@ static int ovs_ct_limit_init(struct net *net, struct ovs_net *ovs_net)
 	for (i = 0; i < CT_LIMIT_HASH_BUCKETS; i++)
 		INIT_HLIST_HEAD(&info->limits[i]);
 
-	info->data = nf_conncount_init(net, NFPROTO_INET, sizeof(u32));
+	info->data = nf_conncount_init(net, sizeof(u32));
 
 	if (IS_ERR(info->data)) {
 		err = PTR_ERR(info->data);
@@ -1655,7 +1655,7 @@ static void ovs_ct_limit_exit_finish(struct net *net, void *data)
 	if (!info)
 		return;
 
-	nf_conncount_destroy(net, NFPROTO_INET, info->data);
+	nf_conncount_destroy(net, info->data);
 	for (i = 0; i < CT_LIMIT_HASH_BUCKETS; ++i) {
 		struct hlist_head *head = &info->limits[i];
 		struct ovs_ct_limit *ct_limit;

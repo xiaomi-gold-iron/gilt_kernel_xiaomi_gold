@@ -108,7 +108,7 @@ static inline void skel_free(const void *p)
  * The loader program will perform probe_read_kernel() from maps.rodata.initial_value.
  * skel_finalize_map_data() sets skel->rodata to point to actual value in a bpf map and
  * does maps.rodata.initial_value = ~0ULL to signal skel_free_map_data() that kvfree
- * is not nessary.
+ * is not necessary.
  *
  * For user space:
  * skel_prep_map_data() mmaps anon memory into skel->rodata that can be accessed directly.
@@ -126,8 +126,10 @@ static inline void skel_free_map_data(void *p, __u64 addr, size_t val_sz, __u32 
 {
 	if (addr != ~0ULL)
 		kvfree(p);
-	/* When addr == ~0ULL the 'p' points to
-	 * ((struct bpf_array *)map)->value. See skel_finalize_map_data.
+	/*
+	 * When addr == ~0ULL the init buffer has already been released.
+	 * For skel_finalize_map_data(), 'p' points to
+	 * ((struct bpf_array *)map)->value.
 	 */
 }
 
@@ -165,6 +167,16 @@ static inline void *skel_finalize_map_data(__u64 *init_val, size_t val_sz, __u32
 out:
 	bpf_map_put(map);
 	return addr;
+}
+
+static inline int skel_protect_map_data(void *p, __u64 *init_val, size_t val_sz, __u32 max_entries)
+{
+	(void)val_sz;
+	(void)max_entries;
+
+	kvfree(p);
+	*init_val = ~0ULL;
+	return 0;
 }
 
 #else
@@ -218,6 +230,17 @@ static inline void *skel_finalize_map_data(__u64 *init_val, size_t val_sz, __u32
 	if (addr == (void *) -1)
 		return NULL;
 	return addr;
+}
+
+static inline int skel_protect_map_data(void *p, __u64 *init_val, size_t val_sz, __u32 max_entries)
+{
+	size_t mmap_sz = skel_map_mmap_sz(val_sz, max_entries);
+
+	(void)init_val;
+
+	if (mprotect(p, mmap_sz, PROT_READ))
+		return -errno;
+	return 0;
 }
 #endif
 

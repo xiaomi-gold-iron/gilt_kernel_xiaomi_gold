@@ -51,17 +51,20 @@ static void enter_vmid_context(struct kvm_s2_mmu *mmu,
 		dsb(ish);
 
 	/*
-	 * If we're already in the desired context, then there's nothing
-	 * to do.
+	 * If we're already in the desired context, then there's nothing to do.
 	 */
 	if (vcpu) {
-		/* We're in guest context */
+		/*
+		 * We're in guest context. However, for this to work, this needs
+		 * to be called from within __kvm_vcpu_run(), which ensures that
+		 * __hyp_running_vcpu is set to the current guest vcpu.
+		 */
 		if (mmu == vcpu->arch.hw_mmu || WARN_ON(mmu != host_s2_mmu))
 			return;
 
 		cxt->mmu = vcpu->arch.hw_mmu;
 	} else {
-		/* We're in host context */
+		/* We're in host context. */
 		if (mmu == host_s2_mmu)
 			return;
 
@@ -140,8 +143,6 @@ static void exit_vmid_context(struct tlb_inv_context *cxt)
 
 		write_sysreg_el1(cxt->tcr, SYS_TCR);
 	}
-
-	cxt->mmu = NULL;
 }
 
 void __kvm_tlb_flush_vmid_ipa(struct kvm_s2_mmu *mmu,
@@ -220,7 +221,8 @@ void __kvm_tlb_flush_vmid_range(struct kvm_s2_mmu *mmu,
 	/* Switch to requested VMID */
 	enter_vmid_context(mmu, &cxt, false);
 
-	__flush_s2_tlb_range_op(ipas2e1is, start, pages, stride, 0);
+	__flush_s2_tlb_range_op(ipas2e1is, start, pages, stride,
+				TLBI_TTL_UNKNOWN);
 
 	dsb(ish);
 	__tlbi(vmalle1is);

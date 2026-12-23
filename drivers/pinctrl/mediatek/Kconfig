@@ -263,6 +263,4 @@ config PINCTRL_MT6397
 	default MFD_MT6397
 	select PINCTRL_MTK
 
-source "drivers/pinctrl/mediatek/Kconfig.mtk"
-
 endmenu

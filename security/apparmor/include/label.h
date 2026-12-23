@@ -33,7 +33,7 @@ struct aa_ns;
 		for (i = 0; i <= (N); i++)				\
 			(V)[i] = NULL;					\
 	} else								\
-		(V) = kcalloc((N) + 1, sizeof(struct aa_ ## T *), (GFP)); \
+		(V) = kzalloc_objs(struct aa_ ## T *, (N) + 1, (GFP));	\
 	(V) ? 0 : -ENOMEM;						\
 })
 

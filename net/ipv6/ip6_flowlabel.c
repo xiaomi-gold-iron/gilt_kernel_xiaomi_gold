@@ -463,22 +463,6 @@ done:
 	return NULL;
 }
 
-static bool fl_sock_at_lease_limit(const struct sock *sk)
-{
-	const struct ipv6_pinfo *np = inet6_sk(sk);
-	const struct ipv6_fl_socklist *sfl;
-	int count = 0;
-
-	rcu_read_lock();
-	for_each_sk_fl_rcu(np, sfl) {
-		if (++count >= FL_MAX_PER_SOCK)
-			break;
-	}
-	rcu_read_unlock();
-
-	return count >= FL_MAX_PER_SOCK;
-}
-
 static int mem_check(struct sock *sk)
 {
 	struct ipv6_pinfo *np = inet6_sk(sk);
@@ -524,7 +508,7 @@ int ipv6_flowlabel_opt_get(struct sock *sk, struct in6_flowlabel_req *freq,
 		return 0;
 	}
 
-	if (np->repflow) {
+	if (inet6_test_bit(REPFLOW, sk)) {
 		freq->flr_label = np->flow_label;
 		return 0;
 	}
@@ -562,10 +546,10 @@ static int ipv6_flowlabel_put(struct sock *sk, struct in6_flowlabel_req *freq)
 	if (freq->flr_flags & IPV6_FL_F_REFLECT) {
 		if (sk->sk_protocol != IPPROTO_TCP)
 			return -ENOPROTOOPT;
-		if (!np->repflow)
+		if (!inet6_test_bit(REPFLOW, sk))
 			return -ESRCH;
 		np->flow_label = 0;
-		np->repflow = 0;
+		inet6_clear_bit(REPFLOW, sk);
 		return 0;
 	}
 
@@ -637,7 +621,7 @@ static int ipv6_flowlabel_get(struct sock *sk, struct in6_flowlabel_req *freq,
 
 		if (sk->sk_protocol != IPPROTO_TCP)
 			return -ENOPROTOOPT;
-		np->repflow = 1;
+		inet6_set_bit(REPFLOW, sk);
 		return 0;
 	}
 
@@ -688,10 +672,6 @@ recheck:
 
 			err = -ENOMEM;
 			if (!sfl1)
-				goto release;
-			err = -ENOBUFS;
-			if (fl_sock_at_lease_limit(sk) &&
-			    !capable(CAP_NET_ADMIN))
 				goto release;
 			if (fl->linger > fl1->linger)
 				fl1->linger = fl->linger;

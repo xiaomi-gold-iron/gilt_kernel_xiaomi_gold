@@ -20,9 +20,6 @@
 #include <linux/swap.h>
 #include <linux/printk.h>
 #include <linux/vmpressure.h>
-#include <trace/hooks/mm.h>
-
-#include "internal.h"
 
 /*
  * The window size (vmpressure_win) is the number of scanned pages before
@@ -172,7 +169,7 @@ static bool vmpressure_event(struct vmpressure *vmpr,
 			continue;
 		if (level < ev->level)
 			continue;
-		eventfd_signal(ev->efd, 1);
+		eventfd_signal(ev->efd);
 		ret = true;
 	}
 	mutex_unlock(&vmpr->events_lock);
@@ -239,8 +236,8 @@ static void vmpressure_work_fn(struct work_struct *work)
  *
  * This function does not return any value.
  */
-void vmpressure_order(gfp_t gfp, int order, struct mem_cgroup *memcg, bool tree,
-		      unsigned long scanned, unsigned long reclaimed)
+void vmpressure(gfp_t gfp, struct mem_cgroup *memcg, bool tree,
+		unsigned long scanned, unsigned long reclaimed)
 {
 	struct vmpressure *vmpr;
 
@@ -248,12 +245,11 @@ void vmpressure_order(gfp_t gfp, int order, struct mem_cgroup *memcg, bool tree,
 		return;
 
 	/*
-	 * Only two combinations have a consumer:
-	 *   cgroup v2 + tree=false -> in-kernel socket pressure
-	 *   cgroup v1 + tree=true  -> userspace eventfds (memory.pressure_level)
-	 * Skip the other two: nothing consumes the result.
+	 * The in-kernel users only care about the reclaim efficiency
+	 * for this @memcg rather than the whole subtree, and there
+	 * isn't and won't be any in-kernel user in a legacy cgroup.
 	 */
-	if (cgroup_subsys_on_dfl(memory_cgrp_subsys) == tree)
+	if (!cgroup_subsys_on_dfl(memory_cgrp_subsys) && !tree)
 		return;
 
 	vmpr = memcg_to_vmpressure(memcg);
@@ -294,7 +290,6 @@ void vmpressure_order(gfp_t gfp, int order, struct mem_cgroup *memcg, bool tree,
 		schedule_work(&vmpr->work);
 	} else {
 		enum vmpressure_levels level;
-		unsigned int hook_level;
 
 		/* For now, no users for root-level efficiency */
 		if (!memcg || mem_cgroup_is_root(memcg))
@@ -312,16 +307,7 @@ void vmpressure_order(gfp_t gfp, int order, struct mem_cgroup *memcg, bool tree,
 
 		level = vmpressure_calc_level(scanned, reclaimed);
 
-		hook_level = (unsigned int)level;
-		trace_android_vh_vmpressure_calc_level(memcg, scanned,
-			reclaimed, &hook_level);
-		level = (enum vmpressure_levels)hook_level;
-
-		/*
-		 * Once we go above COSTLY_ORDER, reclaim relies heavily on
-		 * compaction to make progress, so avoid throttling sockets.
-		 */
-		if (level > VMPRESSURE_LOW && order <= PAGE_ALLOC_COSTLY_ORDER) {
+		if (level > VMPRESSURE_LOW) {
 			/*
 			 * Let the socket buffer allocator know that
 			 * we are having trouble reclaiming LRU pages.
@@ -330,7 +316,7 @@ void vmpressure_order(gfp_t gfp, int order, struct mem_cgroup *memcg, bool tree,
 			 * asserted for a second in which subsequent
 			 * pressure events can occur.
 			 */
-			WRITE_ONCE(memcg->socket_pressure, jiffies + HZ);
+			mem_cgroup_set_socket_pressure(memcg);
 		}
 	}
 }
@@ -346,12 +332,6 @@ void vmpressure_order(gfp_t gfp, int order, struct mem_cgroup *memcg, bool tree,
  *
  * This function does not return any value.
  */
-void vmpressure(gfp_t gfp, struct mem_cgroup *memcg, bool tree,
-		unsigned long scanned, unsigned long reclaimed)
-{
-	vmpressure_order(gfp, 0, memcg, tree, scanned, reclaimed);
-}
-
 void vmpressure_prio(gfp_t gfp, struct mem_cgroup *memcg, int prio)
 {
 	/*

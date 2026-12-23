@@ -427,7 +427,7 @@ bool sctp_auth_verify_cookie_params(const struct sctp_endpoint *ep,
 	for (i = 0; i < n_hmacs; i++) {
 		u16 hmac_id = ntohs(hmacs->hmac_ids[i]);
 
-		if (hmac_id >= SCTP_AUTH_NUM_HMACS ||
+		if (hmac_id > SCTP_AUTH_HMAC_ID_MAX ||
 		    !sctp_hmac_list[hmac_id].hmac_name)
 			return false;
 		if (hmac_id == SCTP_AUTH_HMAC_ID_SHA1)

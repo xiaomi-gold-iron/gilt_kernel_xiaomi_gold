@@ -19,11 +19,11 @@
 #include <linux/init.h>
 #include <linux/sched/signal.h>
 #include <linux/uaccess.h>
+#include <linux/unaligned.h>
 
 #include <asm/cp15.h>
 #include <asm/system_info.h>
 #include <asm/system_misc.h>
-#include <asm/unaligned.h>
 #include <asm/opcodes.h>
 
 #include "fault.h"

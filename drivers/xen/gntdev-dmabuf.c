@@ -361,7 +361,6 @@ static int dmabuf_exp_from_pages(struct gntdev_dmabuf_export_args *args)
 	DEFINE_DMA_BUF_EXPORT_INFO(exp_info);
 	struct gntdev_dmabuf *gntdev_dmabuf __free(kfree) = NULL;
 	CLASS(get_unused_fd, ret)(O_CLOEXEC);
-	int fd;
 
 	if (ret < 0)
 		return ret;
@@ -402,9 +401,7 @@ static int dmabuf_exp_from_pages(struct gntdev_dmabuf_export_args *args)
 	list_add(&gntdev_dmabuf->next, &args->dmabuf_priv->exp_list);
 	mutex_unlock(&args->dmabuf_priv->lock);
 
-	fd = ret;
-	ret = -EBADF;
-	fd_install(fd, no_free_ptr(gntdev_dmabuf)->dmabuf->file);
+	fd_install(take_fd(ret), no_free_ptr(gntdev_dmabuf)->dmabuf->file);
 	return 0;
 }
 

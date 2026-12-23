@@ -407,10 +407,18 @@ static struct mount *next_candidate(struct mount *m, struct mount *victim)
  * Would propagate_umount() pull out a mount of the chain of candidates that
  * starts at @c, and does that mount have references beyond its own?
  *
+ * This mirrors how trim_one(), trim_ancestors() and handle_locked() handle a
+ * synchronous umount:
+ *
+ * - single victim
+ * - without children
+ * - with MNT_LOCKED already cleared on every candidate by propagate_mount_unlock()
+ *
  * A copy of the victim gets unmounted when each of its children is
  * the next candidate in the chain or its overmount, unless the next
  * unmount candidate is not its overmount and some unmount candidate further
- * down has a child outside the chain.
+ * down has a child outside the chain.  Keep this in sync with
+ * Documentation/filesystems/propagate_umount.txt.
  */
 static bool chain_busy(struct mount *c, struct mount *victim)
 {
@@ -521,7 +529,7 @@ static void umount_one(struct mount *mnt, struct list_head *to_umount)
 	mnt->mnt.mnt_flags |= MNT_UMOUNT;
 	list_del_init(&mnt->mnt_child);
 	list_del_init(&mnt->mnt_umounting);
-	list_move_tail(&mnt->mnt_list, to_umount);
+	move_from_ns(mnt, to_umount);
 }
 
 /*

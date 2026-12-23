@@ -14,24 +14,26 @@
  *   01: The page is owned by the page-table owner, but is shared
  *       with another entity.
  *   10: The page is shared with, but not owned by the page-table owner.
- *   11: This is an MMIO page that is mapped in the host IOMMU.
+ *   11: The page is tainted by host, and can't transition.
  */
 enum pkvm_page_state {
 	PKVM_PAGE_OWNED			= 0ULL,
 	PKVM_PAGE_SHARED_OWNED		= BIT(0),
 	PKVM_PAGE_SHARED_BORROWED	= BIT(1),
-	PKVM_PAGE_MMIO_DMA		= BIT(0) | BIT(1),
+	PKVM_PAGE_TAINTED		= BIT(0) | BIT(1),
 
 	/* Special non-meta state that only applies to host pages. Will not go in PTE SW bits. */
 	PKVM_MODULE_OWNED_PAGE		= BIT(2),
 	PKVM_NOPAGE			= BIT(3),
+	PKVM_MODULE_SHARED_OWNED_PAGE	= BIT(4),
 
 	/*
 	 * Meta-states which aren't encoded directly in the PTE's SW bits (or
 	 * the hyp_vmemmap entry for the host)
 	 */
-	PKVM_PAGE_RESTRICTED_PROT	= BIT(4),
-	PKVM_MMIO			= BIT(5),
+	PKVM_PAGE_RESTRICTED_PROT	= BIT(5),
+	PKVM_MMIO			= BIT(6),
+	PKVM_ACCEPT_MODULE_OWNED	= BIT(7),
 };
 #define PKVM_PAGE_META_STATES_MASK	(~(BIT(0) | BIT(1)))
 
@@ -56,6 +58,8 @@ struct hyp_page {
 
 	/* Host (non-meta) state. Guarded by the host stage-2 lock. */
 	enum pkvm_page_state host_state : 8;
+
+	u32 host_share_guest_count;
 };
 
 extern u64 __hyp_vmemmap;

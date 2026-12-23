@@ -14,10 +14,7 @@
 
 #undef PAGE_SIZE
 #undef PAGE_MASK
-/* 6.1 backport: upstream uses CONFIG_PAGE_SHIFT, a generic Kconfig symbol
- * that only exists in newer kernels; 6.1 arm64 provides PAGE_SHIFT from
- * asm/page.h (backed by CONFIG_ARM64_PAGE_SHIFT), which is equivalent. */
-#define PAGE_SIZE (1UL << PAGE_SHIFT)
+#define PAGE_SIZE (1UL << CONFIG_PAGE_SHIFT)
 #define PAGE_MASK (~(PAGE_SIZE - 1))
 
 #define MEMCPY_AND_ZERO_SRC(type, dst, src, len) do {				\
@@ -83,15 +80,7 @@ __cvdso_getrandom_data(const struct vdso_rng_data *rng_info, void *buffer, size_
 		struct vgetrandom_opaque_params *params = opaque_state;
 		params->size_of_opaque_state = sizeof(*state);
 		params->mmap_prot = PROT_READ | PROT_WRITE;
-		/*
-		 * Upstream uses MAP_DROPPABLE | MAP_ANONYMOUS here, but
-		 * MAP_DROPPABLE does not exist on 6.1, so report plain
-		 * anonymous memory. This is strictly safe: without
-		 * droppable pages the state can never be zeroed under
-		 * memory pressure, and the straddle/generation checks
-		 * below remain valid.
-		 */
-		params->mmap_flags = MAP_ANONYMOUS;
+		params->mmap_flags = MAP_DROPPABLE | MAP_ANONYMOUS;
 		for (size_t i = 0; i < ARRAY_SIZE(params->reserved); ++i)
 			params->reserved[i] = 0;
 		return 0;

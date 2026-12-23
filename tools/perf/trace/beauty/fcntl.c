@@ -7,7 +7,7 @@
 
 #include "trace/beauty/beauty.h"
 #include <linux/kernel.h>
-#include <uapi/linux/fcntl.h>
+#include <linux/fcntl.h>
 
 #ifndef F_GET_RW_HINT
 #define F_GET_RW_HINT		(F_LINUX_SPECIFIC_BASE + 11)

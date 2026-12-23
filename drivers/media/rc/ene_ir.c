@@ -451,9 +451,6 @@ select_timeout:
 		dev->rdev->max_timeout = 200000;
 	}
 
-	if (dev->hw_learning_and_tx_capable)
-		dev->rdev->tx_resolution = sample_period;
-
 	if (dev->rdev->timeout > dev->rdev->max_timeout)
 		dev->rdev->timeout = dev->rdev->max_timeout;
 	if (dev->rdev->timeout < dev->rdev->min_timeout)
@@ -1115,7 +1112,6 @@ static void ene_remove(struct pnp_dev *pnp_dev)
 	free_irq(dev->irq, dev);
 	timer_delete_sync(&dev->tx_sim_timer);
 	release_region(dev->hw_io, ENE_IO_SIZE);
-	/* ANDROID: rc_unregister_device() also frees dev->rdev in this tree */
 	kfree(dev);
 }
 

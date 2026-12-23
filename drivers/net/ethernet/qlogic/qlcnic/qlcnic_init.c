@@ -6,7 +6,7 @@
 
 #include "qlcnic.h"
 #include "qlcnic_hw.h"
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
 
 struct crb_addr_pair {
 	u32 addr;

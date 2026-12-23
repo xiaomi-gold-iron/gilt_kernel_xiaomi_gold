@@ -19,6 +19,7 @@
 #include <nvhe/mm.h>
 #include <nvhe/pkvm.h>
 #include <nvhe/serial.h>
+#include <nvhe/trace.h>
 #include <nvhe/trap_handler.h>
 
 unsigned long hyp_nr_cpus;
@@ -30,11 +31,13 @@ phys_addr_t pvmfw_size;
 			 (unsigned long)__per_cpu_start)
 
 u64 hyp_lm_size_mb;
+u64 kvm_ffa_spm_nr_pages = KVM_FFA_SPM_HANDLE_NR_PAGES;
 
 static void *vmemmap_base;
 static void *vm_table_base;
 static void *hyp_pgt_base;
 static void *host_s2_pgt_base;
+static void *selftest_base;
 static void *ffa_proxy_pages;
 static struct kvm_pgtable_mm_ops pkvm_pgtable_mm_ops;
 static struct hyp_pool hpool;
@@ -44,6 +47,11 @@ static int divide_memory_pool(void *virt, unsigned long size)
 	unsigned long nr_pages;
 
 	hyp_early_alloc_init(virt, size);
+
+	nr_pages = pkvm_selftest_pages();
+	selftest_base = hyp_early_alloc_contig(nr_pages);
+	if (nr_pages && !selftest_base)
+		return -ENOMEM;
 
 	nr_pages = hyp_vmemmap_pages(sizeof(struct hyp_page));
 	vmemmap_base = hyp_early_alloc_contig(nr_pages);
@@ -70,17 +78,27 @@ static int divide_memory_pool(void *virt, unsigned long size)
 	if (!ffa_proxy_pages)
 		return -ENOMEM;
 
+	hyp_ppages = hyp_early_alloc_contig(1);
+	if (!hyp_ppages)
+		return -ENOMEM;
+
 	return 0;
 }
 
-static int create_hyp_host_fp_mappings(void)
+static int pkvm_create_host_sve_mappings(void)
 {
 	void *start, *end;
 	int ret, i;
 
+	if (!system_supports_sve())
+		return 0;
+
 	for (i = 0; i < hyp_nr_cpus; i++) {
-		start = (void *)kern_hyp_va(kvm_arm_hyp_host_fp_state[i]);
-		end = start + PAGE_ALIGN(pkvm_host_fp_state_size());
+		struct kvm_host_data *host_data = per_cpu_ptr(&kvm_host_data, i);
+		struct cpu_sve_state *sve_state = host_data->sve_state;
+
+		start = kern_hyp_va(sve_state);
+		end = start + PAGE_ALIGN(pkvm_host_sve_state_size());
 		ret = pkvm_create_mappings(start, end, PAGE_HYP);
 		if (ret)
 			return ret;
@@ -151,7 +169,9 @@ static int recreate_hyp_mappings(phys_addr_t phys, unsigned long size,
 			return ret;
 	}
 
-	create_hyp_host_fp_mappings();
+	ret = pkvm_create_host_sve_mappings();
+	if (ret)
+		return ret;
 
 	/*
 	 * Map the pvmfw section RO in the hypervisor, but transfer the
@@ -200,16 +220,6 @@ static void hpool_put_page(void *addr)
 	hyp_put_page(&hpool, addr);
 }
 
-u64 hpool_get_free_pages(void)
-{
-	return hyp_pool_free_pages(&hpool);
-}
-
-u64 hpool_get_min_free_pages(void)
-{
-	return hyp_pool_min_free_pages(&hpool);
-}
-
 static int fix_host_ownership_walker(const struct kvm_pgtable_visit_ctx *ctx,
 				     enum kvm_pgtable_walk_flags visit)
 {
@@ -219,7 +229,7 @@ static int fix_host_ownership_walker(const struct kvm_pgtable_visit_ctx *ctx,
 	if (!kvm_pte_valid(ctx->old))
 		return 0;
 
-	if (ctx->level != (KVM_PGTABLE_MAX_LEVELS - 1))
+	if (ctx->level != KVM_PGTABLE_LAST_LEVEL)
 		return -EINVAL;
 
 	phys = kvm_pte_to_phys(ctx->old);
@@ -333,11 +343,24 @@ static int unmap_protected_regions(void)
 
 	for (i = 0; i < pkvm_moveable_regs_nr; i++) {
 		reg = &pkvm_moveable_regs[i];
-		if (reg->type != PKVM_MREG_PROTECTED_RANGE)
-			continue;
 
-		ret = host_stage2_set_owner_locked(reg->start, reg->size,
-						   PKVM_ID_PROTECTED);
+		switch (reg->type) {
+		case PKVM_MREG_PROTECTED_RANGE:
+			ret = host_stage2_set_owner_locked(
+				reg->start, reg->size, PKVM_ID_PROTECTED);
+			break;
+		case PKVM_MREG_EMULATE_MMIO:
+			ret = ___pkvm_host_donate_hyp_prot(
+				reg->start >> PAGE_SHIFT,
+				reg->size >> PAGE_SHIFT, true, PAGE_HYP_DEVICE);
+
+			if (reg->cb)
+				reg->cb = kern_hyp_va(reg->cb);
+			break;
+		default:
+			continue;
+		}
+
 		if (ret)
 			return ret;
 	}
@@ -347,8 +370,7 @@ static int unmap_protected_regions(void)
 
 void __noreturn __pkvm_init_finalise(void)
 {
-	struct kvm_host_data *host_data = this_cpu_ptr(&kvm_host_data);
-	struct kvm_cpu_context *host_ctxt = &host_data->host_ctxt;
+	struct kvm_cpu_context *host_ctxt = host_data_ptr(host_ctxt);
 	unsigned long nr_pages, reserved_pages, pfn;
 	int ret;
 
@@ -386,6 +408,8 @@ void __noreturn __pkvm_init_finalise(void)
 	if (ret)
 		goto out;
 
+	hyp_ftrace_setup_core();
+
 	ret = fix_host_ownership();
 	if (ret)
 		goto out;
@@ -407,6 +431,8 @@ void __noreturn __pkvm_init_finalise(void)
 		goto out;
 
 	pkvm_hyp_vm_table_init(vm_table_base);
+
+	pkvm_ownership_selftest(selftest_base);
 out:
 	/*
 	 * We tail-called to here from handle___pkvm_init() and will not return,

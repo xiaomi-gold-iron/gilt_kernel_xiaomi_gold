@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 
 #include "blk-rq-qos.h"
-#include "blk.h"
+#include <trace/hooks/blk.h>
 
 /*
  * Increment 'v', if 'v' is below 'below'. Returns true if we succeeded,
@@ -263,7 +263,7 @@ void rq_qos_wait(struct rq_wait *rqw, void *private_data,
 	has_sleeper = !prepare_to_wait_exclusive(&rqw->wait, &data.wq,
 						 TASK_UNINTERRUPTIBLE);
 	do {
-		/* The memory barrier in set_task_state saves us here. */
+		/* The memory barrier in set_current_state saves us here. */
 		if (data.got_token)
 			break;
 		if (!has_sleeper && acquire_inflight_cb(rqw, private_data)) {
@@ -278,6 +278,7 @@ void rq_qos_wait(struct rq_wait *rqw, void *private_data,
 				cleanup_cb(rqw, private_data);
 			return;
 		}
+		trace_android_rvh_rq_qos_wait(NULL);
 		io_schedule();
 		has_sleeper = true;
 		set_current_state(TASK_UNINTERRUPTIBLE);
@@ -300,7 +301,6 @@ int rq_qos_add(struct rq_qos *rqos, struct gendisk *disk, enum rq_qos_id id,
 		const struct rq_qos_ops *ops)
 {
 	struct request_queue *q = disk->queue;
-	unsigned int memflags;
 
 	lockdep_assert_held(&q->rq_qos_mutex);
 
@@ -322,9 +322,9 @@ int rq_qos_add(struct rq_qos *rqos, struct gendisk *disk, enum rq_qos_id id,
 	blk_mq_unfreeze_queue(q);
 
 	if (rqos->ops->debugfs_attrs) {
-		memflags = blk_debugfs_lock(q);
+		mutex_lock(&q->debugfs_mutex);
 		blk_mq_debugfs_register_rqos(rqos);
-		blk_debugfs_unlock(q, memflags);
+		mutex_unlock(&q->debugfs_mutex);
 	}
 
 	return 0;
@@ -349,7 +349,7 @@ void rq_qos_del(struct rq_qos *rqos)
 	}
 	blk_mq_unfreeze_queue(q);
 
-	blk_debugfs_lock_nomemsave(q);
+	mutex_lock(&q->debugfs_mutex);
 	blk_mq_debugfs_unregister_rqos(rqos);
-	blk_debugfs_unlock_nomemrestore(q);
+	mutex_unlock(&q->debugfs_mutex);
 }

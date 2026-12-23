@@ -5,6 +5,7 @@
  * Copyright (C) 2026, Google LLC.
  * Author: Suren Baghdasaryan <surenb@google.com>
  */
+#include <kunit/device.h>
 #include <kunit/test.h>
 
 #include <linux/atomic.h>
@@ -16,7 +17,6 @@
 #include <linux/jiffies.h>
 #include <linux/kthread.h>
 #include <linux/mman.h>
-#include <linux/platform_device.h>
 #include <linux/scatterlist.h>
 #include <linux/slab.h>
 #include <linux/vmalloc.h>
@@ -194,23 +194,19 @@ static void wrapfd_suite_exit(struct kunit_suite *suite)
 
 static int wrapfd_test_init(struct kunit *test)
 {
-	struct platform_device *pdev1;
-	struct platform_device *pdev2;
 	struct device *dev1;
+	struct device *dev2;
 
 	if (!test_data.dmabuf)
 		kunit_skip(test, "DMA-BUF was not created");
 
-	pdev1 = platform_device_register_simple("mock_device1",
-						PLATFORM_DEVID_NONE, NULL, 0);
-	KUNIT_ASSERT_NOT_ERR_OR_NULL(test, pdev1);
-	dev1 = &pdev1->dev;
+	dev1 = kunit_device_register(test, "mock_device1");
+	KUNIT_ASSERT_NOT_ERR_OR_NULL(test, dev1);
 	test_data.mock_dev1 = dev1;
 
-	pdev2 = platform_device_register_simple("mock_device2",
-						PLATFORM_DEVID_NONE, NULL, 0);
-	KUNIT_ASSERT_NOT_ERR_OR_NULL(test, pdev2);
-	test_data.mock_dev2 = &pdev2->dev;
+	dev2 = kunit_device_register(test, "mock_device2");
+	KUNIT_ASSERT_NOT_ERR_OR_NULL(test, dev2);
+	test_data.mock_dev2 = dev2;
 
 	if (!test_data.emptied) {
 		KUNIT_ASSERT_EQ(test, wrapfd_acquire_ownership(test_data.empty_file, dev1), 0);
@@ -225,13 +221,11 @@ static int wrapfd_test_init(struct kunit *test)
 static void wrapfd_test_exit(struct kunit *test)
 {
 	if (test_data.mock_dev2) {
-		platform_device_unregister(
-			to_platform_device(test_data.mock_dev2));
+		kunit_device_unregister(test, test_data.mock_dev2);
 		test_data.mock_dev2 = NULL;
 	}
 	if (test_data.mock_dev1) {
-		platform_device_unregister(
-			to_platform_device(test_data.mock_dev1));
+		kunit_device_unregister(test, test_data.mock_dev1);
 		test_data.mock_dev1 = NULL;
 	}
 }
@@ -857,5 +851,4 @@ kunit_test_suites(&wrapfd_test_module);
 MODULE_DESCRIPTION("KUnit test for the wrapfd driver");
 MODULE_IMPORT_NS(DMA_BUF);
 MODULE_IMPORT_NS(EXPORTED_FOR_KUNIT_TESTING);
-MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 MODULE_LICENSE("GPL");

@@ -2100,7 +2100,7 @@ static int cdnsp_gadget_suspend(struct cdns *cdns, bool do_wakeup)
 	return 0;
 }
 
-static int cdnsp_gadget_resume(struct cdns *cdns, bool hibernated)
+static int cdnsp_gadget_resume(struct cdns *cdns, bool lost_power)
 {
 	struct cdnsp_device *pdev = cdns->gadget_dev;
 	enum usb_device_speed max_speed;
@@ -2114,7 +2114,7 @@ static int cdnsp_gadget_resume(struct cdns *cdns, bool hibernated)
 
 	spin_lock_irqsave(&pdev->lock, flags);
 	val = readl(&pdev->port3x_regs->mode_2);
-	context_lost = !!(val & CFG_3XPORT_U1_PIPE_CLK_GATE_EN) || hibernated;
+	context_lost = !!(val & CFG_3XPORT_U1_PIPE_CLK_GATE_EN) || lost_power;
 
 	if (context_lost) {
 		cdnsp_halt(pdev);

@@ -805,7 +805,7 @@ static irqreturn_t sht15_interrupt_fired(int irq, void *d)
 	disable_irq_nosync(irq);
 	atomic_inc(&data->interrupt_handled);
 	/* Then schedule a reading work struct */
-	if (READ_ONCE(data->state) != SHT15_READING_NOTHING)
+	if (data->state != SHT15_READING_NOTHING)
 		schedule_work(&data->read_work);
 	return IRQ_HANDLED;
 }
@@ -979,10 +979,8 @@ static int sht15_probe(struct platform_device *pdev)
 
 	ret = request_irq(gpiod_to_irq(data->data), sht15_interrupt_fired,
 			  IRQF_TRIGGER_FALLING, "sht15 data", data);
-	if (ret) {
-		dev_err(&pdev->dev, "failed to get irq for data line\n");
+	if (ret)
 		goto err_release_reg;
-	}
 	disable_irq_nosync(gpiod_to_irq(data->data));
 	ret = sht15_connection_reset(data);
 	if (ret)
@@ -1008,9 +1006,7 @@ static int sht15_probe(struct platform_device *pdev)
 err_release_sysfs_group:
 	sysfs_remove_group(&pdev->dev.kobj, &sht15_attr_group);
 err_free_irq:
-	WRITE_ONCE(data->state, SHT15_READING_NOTHING);
-	disable_irq(gpiod_to_irq(data->data));
-	cancel_work_sync(&data->read_work);
+	disable_work_sync(&data->read_work);
 	free_irq(gpiod_to_irq(data->data), data);
 err_release_reg:
 	if (!IS_ERR(data->reg)) {
@@ -1021,7 +1017,7 @@ err_release_reg:
 	return ret;
 }
 
-static int sht15_remove(struct platform_device *pdev)
+static void sht15_remove(struct platform_device *pdev)
 {
 	struct sht15_data *data = platform_get_drvdata(pdev);
 	int ret;
@@ -1029,9 +1025,7 @@ static int sht15_remove(struct platform_device *pdev)
 	hwmon_device_unregister(data->hwmon_dev);
 	sysfs_remove_group(&pdev->dev.kobj, &sht15_attr_group);
 
-	WRITE_ONCE(data->state, SHT15_READING_NOTHING);
-	disable_irq(gpiod_to_irq(data->data));
-	cancel_work_sync(&data->read_work);
+	disable_work_sync(&data->read_work);
 	free_irq(gpiod_to_irq(data->data), data);
 
 	ret = sht15_soft_reset(data);
@@ -1043,8 +1037,6 @@ static int sht15_remove(struct platform_device *pdev)
 		cancel_work_sync(&data->update_supply_work);
 		regulator_disable(data->reg);
 	}
-
-	return 0;
 }
 
 static const struct platform_device_id sht15_device_ids[] = {

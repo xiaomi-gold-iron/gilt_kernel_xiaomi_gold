@@ -294,7 +294,7 @@ static void playback_work(struct work_struct *work)
 			 * frames <= buffer_size, so copy at most one
 			 * buffer and send silence for the rest.
 			 */
-			unsigned int copy_frames = min_t(unsigned int, frames,
+			unsigned int copy_frames = min(frames,
 				ua->playback.substream->runtime->buffer_size);
 
 			do_period_elapsed |= copy_playback_data(&ua->playback,

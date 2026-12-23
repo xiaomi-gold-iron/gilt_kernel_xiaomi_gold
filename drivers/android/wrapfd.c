@@ -377,7 +377,7 @@ static int prepare_read_reqs(struct wrap_io_ctx *io_ctx)
 	nr_reqs = DIV_ROUND_UP(remaining_len, len_per_req);
 
 	/* nr_reqs could be large, so use kvcalloc() just in case. */
-	reqs = kvcalloc(nr_reqs, sizeof(*reqs), GFP_KERNEL);
+	reqs = kvzalloc_objs(*reqs, nr_reqs);
 	if (!reqs)
 		return -ENOMEM;
 
@@ -804,7 +804,7 @@ static struct wrap_content *alloc_dmabuf_content(struct dma_buf *dmabuf,
 {
 	struct wrap_content_dmabuf *dmabuf_content;
 
-	dmabuf_content = kmalloc(sizeof(*dmabuf_content), GFP_KERNEL);
+	dmabuf_content = kmalloc_obj(*dmabuf_content);
 	if (!dmabuf_content)
 		return ERR_PTR(-ENOMEM);
 
@@ -964,7 +964,7 @@ static struct wrap_ctx *create_wrap_ctx(void)
 {
 	struct wrap_ctx *ctx;
 
-	ctx = kzalloc(sizeof(*ctx), GFP_KERNEL);
+	ctx = kzalloc_obj(*ctx);
 	if (!ctx)
 		return NULL;
 
@@ -1178,7 +1178,7 @@ static inline int publish_wrap(struct wrap_ctx *ctx,
 	flags = attrs.writable ? O_RDWR : O_RDONLY;
 
 	if (ctx->make_inode)
-		file = anon_inode_getfile_secure("[wrapfd]", &wrap_fops, ctx, flags, NULL);
+		file = anon_inode_create_getfile("[wrapfd]", &wrap_fops, ctx, flags, NULL);
 	else
 		file = anon_inode_getfile("[wrapfd]", &wrap_fops, ctx, flags);
 	if (IS_ERR(file)) {
@@ -1436,7 +1436,7 @@ unlock:
 		goto err;
 
 	/* If we reached here then ctx->map_count has been incremented */
-	mapping = kzalloc(sizeof(*mapping), GFP_KERNEL);
+	mapping = kzalloc_obj(*mapping);
 	if (!mapping) {
 		ret = -ENOMEM;
 		goto err_dec;
@@ -1918,7 +1918,7 @@ static int wrap_file_repopulate(struct wrapfd_repopulate *wrapfd_repopulate)
 		return -EBADF;
 
 	f = fdget(wrapfd_repopulate->wrapfd);
-	file = f.file;
+	file = fd_file(f);
 	if (!is_wrapfd_file(file)) {
 		ret = -EBADF;
 		goto put_file;
@@ -2307,7 +2307,7 @@ int wrapfd_add_listener(struct file *file, struct device *dev,
 
 	ctx = file->private_data;
 
-	listener = kzalloc(sizeof(*listener), GFP_KERNEL);
+	listener = kzalloc_obj(*listener);
 	if (!listener)
 		return -ENOMEM;
 
@@ -2501,14 +2501,14 @@ static __s64 add_monitor(struct file_monitor *file_mon, struct wrapfd_add_monito
 		return -EINVAL;
 
 	f = fdget(monitor->fd);
-	file = f.file;
+	file = fd_file(f);
 	if (!is_wrapfd_file(file)) {
 		fdput(f);
 		return -EBADF;
 	}
 
 	ctx = file->private_data;
-	tmp = kzalloc(sizeof(*tmp), GFP_KERNEL);
+	tmp = kzalloc_obj(*tmp);
 
 	wrap_ctx_lock(ctx);
 	spin_lock(&file_mon->event_lock);
@@ -2560,7 +2560,7 @@ static long wrapfd_dev_add_monitor(struct file *file, unsigned long arg)
 	if (IS_ERR(arr))
 		return PTR_ERR(arr);
 
-	results = kcalloc(monitors->len, sizeof(*results), GFP_KERNEL);
+	results = kzalloc_objs(*results, monitors->len);
 	if (!results) {
 		ret = -ENOMEM;
 		goto free_arr;
@@ -2676,7 +2676,7 @@ static long wrapfd_dev_del_monitor(struct file *file, unsigned long arg)
 	if (IS_ERR(arr))
 		return PTR_ERR(arr);
 
-	results = kcalloc(monitors->len, sizeof(*results), GFP_KERNEL);
+	results = kzalloc_objs(*results, monitors->len);
 	if (!results) {
 		ret = -ENOMEM;
 		goto free_arr;
@@ -2741,7 +2741,7 @@ static long wrapfd_dev_query_events(struct file *file, unsigned long arg)
 	if (!events.arr || !events.len || events.len > WRAPFD_MAX_NR_EVENTS)
 		return -EINVAL;
 
-	arr = kcalloc(events.len, sizeof(*arr), GFP_KERNEL);
+	arr = kzalloc_objs(*arr, events.len);
 	if (!arr)
 		return -ENOMEM;
 
@@ -2782,7 +2782,7 @@ static int wrapfd_dev_open(struct inode *ignored, struct file *file)
 {
 	struct file_monitor *file_mon;
 
-	file_mon = kmalloc(sizeof(*file_mon), GFP_KERNEL);
+	file_mon = kmalloc_obj(*file_mon);
 	if (!file_mon)
 		return -ENOMEM;
 

@@ -275,11 +275,13 @@ void free_swap_slot(swp_entry_t entry)
 	struct swap_slots_cache *cache;
 	bool bypass = false;
 
-	cache = raw_cpu_ptr(&swp_slots);
-	trace_android_vh_alloc_swap_slot_cache(cache);
-	trace_android_rvh_alloc_swap_slot_cache(cache, &entry, &bypass);
+	/* Large folio swap slot is not covered. */
+	zswap_invalidate(entry);
+
+	trace_android_vh_free_swap_slot_bypass(&entry, &bypass);
 	if (bypass)
 		goto direct_free;
+	cache = raw_cpu_ptr(&swp_slots);
 	if (likely(use_swap_slot_cache && cache->slots_ret)) {
 		spin_lock_irq(&cache->free_lock);
 		/* Swap slots cache may be deactivated before acquiring lock */

@@ -53,9 +53,9 @@ static atomic_t rds_tcp_unloading = ATOMIC_INIT(0);
 
 static struct kmem_cache *rds_tcp_conn_slab;
 
-static int rds_tcp_sndbuf_handler(struct ctl_table *ctl, int write,
+static int rds_tcp_sndbuf_handler(const struct ctl_table *ctl, int write,
 				  void *buffer, size_t *lenp, loff_t *fpos);
-static int rds_tcp_rcvbuf_handler(struct ctl_table *ctl, int write,
+static int rds_tcp_rcvbuf_handler(const struct ctl_table *ctl, int write,
 				  void *buffer, size_t *lenp, loff_t *fpos);
 
 static int rds_tcp_min_sndbuf = SOCK_MIN_SNDBUF;
@@ -80,7 +80,6 @@ static struct ctl_table rds_tcp_sysctl_table[] = {
 		.proc_handler   = rds_tcp_rcvbuf_handler,
 		.extra1		= &rds_tcp_min_rcvbuf,
 	},
-	{ }
 };
 
 u32 rds_tcp_write_seq(struct rds_tcp_connection *tc)
@@ -761,7 +760,7 @@ static void rds_tcp_sysctl_reset(struct net *net)
 }
 
 static int rds_tcp_skbuf_handler(struct rds_tcp_net *rtn,
-				 struct ctl_table *ctl, int write,
+				 const struct ctl_table *ctl, int write,
 				 void *buffer, size_t *lenp, loff_t *fpos)
 {
 	int err;
@@ -782,7 +781,7 @@ static int rds_tcp_skbuf_handler(struct rds_tcp_net *rtn,
 	return 0;
 }
 
-static int rds_tcp_sndbuf_handler(struct ctl_table *ctl, int write,
+static int rds_tcp_sndbuf_handler(const struct ctl_table *ctl, int write,
 				  void *buffer, size_t *lenp, loff_t *fpos)
 {
 	struct rds_tcp_net *rtn = container_of(ctl->data, struct rds_tcp_net,
@@ -791,7 +790,7 @@ static int rds_tcp_sndbuf_handler(struct ctl_table *ctl, int write,
 	return rds_tcp_skbuf_handler(rtn, ctl, write, buffer, lenp, fpos);
 }
 
-static int rds_tcp_rcvbuf_handler(struct ctl_table *ctl, int write,
+static int rds_tcp_rcvbuf_handler(const struct ctl_table *ctl, int write,
 				  void *buffer, size_t *lenp, loff_t *fpos)
 {
 	struct rds_tcp_net *rtn = container_of(ctl->data, struct rds_tcp_net,

@@ -47,6 +47,7 @@
 #include <linux/mutex.h>
 #include <linux/gfp.h>
 #include <linux/pid.h>
+#include <linux/overflow.h>
 
 #include <linux/audit.h>
 
@@ -57,9 +58,6 @@
 #include <linux/freezer.h>
 #include <linux/pid_namespace.h>
 #include <net/netns/generic.h>
-#include <net/ip.h>
-#include <net/ipv6.h>
-#include <linux/overflow.h>
 
 #include "audit.h"
 
@@ -1619,7 +1617,7 @@ static void audit_log_multicast(int group, const char *op, int err)
 	cred = current_cred();
 	tty = audit_get_tty();
 	audit_log_format(ab, "pid=%u uid=%u auid=%u tty=%s ses=%u",
-			 task_pid_nr(current),
+			 task_tgid_nr(current),
 			 from_kuid(&init_user_ns, cred->uid),
 			 from_kuid(&init_user_ns, audit_get_loginuid(current)),
 			 tty ? tty_name(tty) : "(none)",
@@ -1700,9 +1698,7 @@ static int __init audit_init(void)
 	if (audit_initialized == AUDIT_DISABLED)
 		return 0;
 
-	audit_buffer_cache = kmem_cache_create("audit_buffer",
-					       sizeof(struct audit_buffer),
-					       0, SLAB_PANIC, NULL);
+	audit_buffer_cache = KMEM_CACHE(audit_buffer, SLAB_PANIC);
 
 	skb_queue_head_init(&audit_queue);
 	skb_queue_head_init(&audit_retry_queue);
@@ -1715,7 +1711,7 @@ static int __init audit_init(void)
 	audit_cmd_mutex.owner = NULL;
 
 	pr_info("initializing netlink subsys (%s)\n",
-		audit_default ? "enabled" : "disabled");
+		str_enabled_disabled(audit_default));
 	register_pernet_subsys(&audit_net_ops);
 
 	audit_initialized = AUDIT_INITIALIZED;
@@ -1989,7 +1985,7 @@ static void audit_log_vformat(struct audit_buffer *ab, const char *fmt,
 		 * here and AUDIT_BUFSIZ is at least 1024, then we can
 		 * log everything that printk could have logged. */
 		avail = audit_expand(ab,
-			max_t(unsigned, AUDIT_BUFSIZ, 1+len-avail));
+			max_t(unsigned int, AUDIT_BUFSIZ, 1+len-avail));
 		if (!avail)
 			goto out_va_end;
 		len = vsnprintf(skb_tail_pointer(skb), avail, fmt, args2);
@@ -2319,68 +2315,6 @@ void audit_log_path_denied(int type, const char *operation)
 	audit_log_format(ab, " res=0");
 	audit_log_end(ab);
 }
-
-int audit_log_nf_skb(struct audit_buffer *ab,
-		     const struct sk_buff *skb, u8 nfproto)
-{
-	/* find the IP protocol in the case of NFPROTO_BRIDGE */
-	if (nfproto == NFPROTO_BRIDGE) {
-		switch (eth_hdr(skb)->h_proto) {
-		case htons(ETH_P_IP):
-			nfproto = NFPROTO_IPV4;
-			break;
-		case htons(ETH_P_IPV6):
-			nfproto = NFPROTO_IPV6;
-			break;
-		default:
-			goto unknown_proto;
-		}
-	}
-
-	switch (nfproto) {
-	case NFPROTO_IPV4: {
-		struct iphdr iph;
-		const struct iphdr *ih;
-
-		ih = skb_header_pointer(skb, skb_network_offset(skb),
-					sizeof(iph), &iph);
-		if (!ih)
-			return -ENOMEM;
-
-		audit_log_format(ab, " saddr=%pI4 daddr=%pI4 proto=%hhu",
-				 &ih->saddr, &ih->daddr, ih->protocol);
-		break;
-	}
-	case NFPROTO_IPV6: {
-		struct ipv6hdr iph;
-		const struct ipv6hdr *ih;
-		u8 nexthdr;
-		__be16 frag_off;
-
-		ih = skb_header_pointer(skb, skb_network_offset(skb),
-					sizeof(iph), &iph);
-		if (!ih)
-			return -ENOMEM;
-
-		nexthdr = ih->nexthdr;
-		ipv6_skip_exthdr(skb, skb_network_offset(skb) + sizeof(iph),
-				 &nexthdr, &frag_off);
-
-		audit_log_format(ab, " saddr=%pI6c daddr=%pI6c proto=%hhu",
-				 &ih->saddr, &ih->daddr, nexthdr);
-		break;
-	}
-	default:
-		goto unknown_proto;
-	}
-
-	return 0;
-
-unknown_proto:
-	audit_log_format(ab, " saddr=? daddr=? proto=?");
-	return -EPFNOSUPPORT;
-}
-EXPORT_SYMBOL(audit_log_nf_skb);
 
 /* global counter which is incremented every time something logs in */
 static atomic_t session_id = ATOMIC_INIT(0);

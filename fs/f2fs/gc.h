@@ -10,7 +10,7 @@
 						 * whether IO subsystem is idle
 						 * or not
 						 */
-#define DEF_GC_THREAD_URGENT_SLEEP_TIME	50	/* 50 ms */
+#define DEF_GC_THREAD_URGENT_SLEEP_TIME	500	/* 500 ms */
 #define DEF_GC_THREAD_MIN_SLEEP_TIME	30000	/* milliseconds */
 #define DEF_GC_THREAD_MAX_SLEEP_TIME	60000
 #define DEF_GC_THREAD_NOGC_SLEEP_TIME	300000	/* wait 5 min */
@@ -44,6 +44,8 @@
 #define DEF_MAX_VICTIM_SEARCH 4096 /* covers 8GB */
 
 #define NR_GC_CHECKPOINT_SECS (3)	/* data/node/dentry sections */
+
+
 
 struct gc_inode_list {
 	struct list_head ilist;

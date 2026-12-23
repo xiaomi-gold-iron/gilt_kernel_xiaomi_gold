@@ -14,6 +14,7 @@
  *	     tighter packing. Prefetchable range support.
  */
 
+#include <linux/bitops.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
@@ -21,6 +22,8 @@
 #include <linux/errno.h>
 #include <linux/ioport.h>
 #include <linux/cache.h>
+#include <linux/limits.h>
+#include <linux/sizes.h>
 #include <linux/slab.h>
 #include <linux/acpi.h>
 #include "pci.h"
@@ -955,7 +958,7 @@ static inline resource_size_t calculate_mem_align(resource_size_t *aligns,
 	for (order = 0; order <= max_order; order++) {
 		resource_size_t align1 = 1;
 
-		align1 <<= (order + 20);
+		align1 <<= order + __ffs(SZ_1M);
 
 		if (!align)
 			min_align = align1;
@@ -965,6 +968,67 @@ static inline resource_size_t calculate_mem_align(resource_size_t *aligns,
 	}
 
 	return min_align;
+}
+
+/**
+ * pbus_upstream_space_available - Check no upstream resource limits allocation
+ * @bus:	The bus
+ * @mask:	Mask the resource flag, then compare it with type
+ * @type:	The type of resource from bridge
+ * @size:	The size required from the bridge window
+ * @align:	Required alignment for the resource
+ *
+ * Checks that @size can fit inside the upstream bridge resources that are
+ * already assigned.
+ *
+ * Return: %true if enough space is available on all assigned upstream
+ * resources.
+ */
+static bool pbus_upstream_space_available(struct pci_bus *bus, unsigned long mask,
+					  unsigned long type, resource_size_t size,
+					  resource_size_t align)
+{
+	struct resource_constraint constraint = {
+		.max = RESOURCE_SIZE_MAX,
+		.align = align,
+	};
+	struct pci_bus *downstream = bus;
+	struct resource *r;
+
+	while ((bus = bus->parent)) {
+		if (pci_is_root_bus(bus))
+			break;
+
+		pci_bus_for_each_resource(bus, r) {
+			if (!r || !r->parent || (r->flags & mask) != type)
+				continue;
+
+			if (resource_size(r) >= size) {
+				struct resource gap = {};
+
+				if (find_resource_space(r, &gap, size, &constraint) == 0) {
+					gap.flags = type;
+					pci_dbg(bus->self,
+						"Assigned bridge window %pR to %pR free space at %pR\n",
+						r, &bus->busn_res, &gap);
+					return true;
+				}
+			}
+
+			if (bus->self) {
+				pci_info(bus->self,
+					 "Assigned bridge window %pR to %pR cannot fit 0x%llx required for %s bridging to %pR\n",
+					 r, &bus->busn_res,
+					 (unsigned long long)size,
+					 pci_name(downstream->self),
+					 &downstream->busn_res);
+			}
+
+			return false;
+		}
+	}
+
+	return true;
 }
 
 /**
@@ -993,7 +1057,7 @@ static int pbus_size_mem(struct pci_bus *bus, unsigned long mask,
 			 struct list_head *realloc_head)
 {
 	struct pci_dev *dev;
-	resource_size_t min_align, align, size, size0, size1;
+	resource_size_t min_align, win_align, align, size, size0, size1;
 	resource_size_t aligns[24]; /* Alignments from 1MB to 8TB */
 	int order, max_order;
 	struct resource *b_res = find_bus_resource_of_type(bus,
@@ -1045,7 +1109,7 @@ static int pbus_size_mem(struct pci_bus *bus, unsigned long mask,
 			 * resources.
 			 */
 			align = pci_resource_alignment(dev, r);
-			order = __ffs(align) - 20;
+			order = __ffs(align) - __ffs(SZ_1M);
 			if (order < 0)
 				order = 0;
 			if (order >= ARRAY_SIZE(aligns)) {
@@ -1072,10 +1136,22 @@ static int pbus_size_mem(struct pci_bus *bus, unsigned long mask,
 		}
 	}
 
+	win_align = window_alignment(bus, b_res->flags);
 	min_align = calculate_mem_align(aligns, max_order);
-	min_align = max(min_align, window_alignment(bus, b_res->flags));
+	min_align = max(min_align, win_align);
 	size0 = calculate_memsize(size, min_size, 0, 0, resource_size(b_res), min_align);
 	add_align = max(min_align, add_align);
+
+	if (bus->self && size0 &&
+	    !pbus_upstream_space_available(bus, mask | IORESOURCE_PREFETCH, type,
+					   size0, add_align)) {
+		min_align = 1ULL << (max_order + __ffs(SZ_1M));
+		min_align = max(min_align, win_align);
+		size0 = calculate_memsize(size, min_size, 0, 0, resource_size(b_res), win_align);
+		pci_info(bus->self, "bridge window %pR to %pR requires relaxed alignment rules\n",
+			 b_res, &bus->busn_res);
+	}
+
 	size1 = (!realloc_head || (realloc_head && !add_size && !children_add_size)) ? size0 :
 		calculate_memsize(size, min_size, add_size, children_add_size,
 				resource_size(b_res), add_align);
@@ -1805,7 +1881,7 @@ static void remove_dev_resources(struct pci_dev *dev, struct resource *io,
 			 * Make sure prefetchable memory is reduced from
 			 * the correct resource. Specifically we put 32-bit
 			 * prefetchable memory in non-prefetchable window
-			 * if there is an 64-bit prefetchable window.
+			 * if there is a 64-bit prefetchable window.
 			 *
 			 * See comments in __pci_bus_size_bridges() for
 			 * more information.
@@ -2134,7 +2210,7 @@ dump:
 	pci_bus_dump_resources(bus);
 }
 
-void __init pci_assign_unassigned_resources(void)
+void pci_assign_unassigned_resources(void)
 {
 	struct pci_bus *root_bus;
 
@@ -2221,15 +2297,17 @@ enable_all:
 }
 EXPORT_SYMBOL_GPL(pci_assign_unassigned_bridge_resources);
 
-static int pci_reassign_bridge_resources(struct pci_dev *bridge, unsigned long type,
-					 struct list_head *saved)
+int pci_reassign_bridge_resources(struct pci_dev *bridge, unsigned long type)
 {
 	struct pci_dev_resource *dev_res;
 	struct pci_dev *next;
+	LIST_HEAD(saved);
 	LIST_HEAD(added);
 	LIST_HEAD(failed);
 	unsigned int i;
 	int ret;
+
+	down_read(&pci_bus_sem);
 
 	/* Walk to the root hub, releasing bridge BARs when possible */
 	next = bridge;
@@ -2247,9 +2325,9 @@ static int pci_reassign_bridge_resources(struct pci_dev *bridge, unsigned long t
 			if (res->child)
 				continue;
 
-			ret = add_to_list(saved, bridge, res, 0, 0);
+			ret = add_to_list(&saved, bridge, res, 0, 0);
 			if (ret)
-				return ret;
+				goto cleanup;
 
 			pci_info(bridge, "%s %pR: releasing\n", res_name, res);
 
@@ -2265,144 +2343,62 @@ static int pci_reassign_bridge_resources(struct pci_dev *bridge, unsigned long t
 		next = bridge->bus ? bridge->bus->self : NULL;
 	} while (next);
 
-	if (list_empty(saved))
+	if (list_empty(&saved)) {
+		up_read(&pci_bus_sem);
 		return -ENOENT;
+	}
 
 	__pci_bus_size_bridges(bridge->subordinate, &added);
 	__pci_bridge_assign_resources(bridge, &added, &failed);
 	BUG_ON(!list_empty(&added));
 
 	if (!list_empty(&failed)) {
-		free_list(&failed);
-		return -ENOSPC;
+		ret = -ENOSPC;
+		goto cleanup;
 	}
 
-	list_for_each_entry(dev_res, saved, list) {
+	list_for_each_entry(dev_res, &saved, list) {
 		/* Skip the bridge we just assigned resources for */
 		if (bridge == dev_res->dev)
-			continue;
-
-		if (!dev_res->dev->subordinate)
 			continue;
 
 		bridge = dev_res->dev;
 		pci_setup_bridge(bridge->subordinate);
 	}
 
-	return 0;
-}
-
-/* Keep the resize follow-up compatible with the 6.12 resource helpers. */
-#define pbus_reassign_bridge_resources(bus, res, saved) \
-	pci_reassign_bridge_resources((bus)->self, (res)->flags, (saved))
-#define resource_assigned(res) ((res)->parent != NULL)
-
-int pci_do_resource_release_and_resize(struct pci_dev *pdev, int resno, int size,
-				       int exclude_bars)
-{
-	struct resource *res = pdev->resource + resno;
-	unsigned long flags = res->flags;
-	struct pci_dev_resource *dev_res;
-	struct pci_bus *bus = pdev->bus;
-	struct pci_dev *bridge = pci_upstream_bridge(pdev);
-	struct resource *b_win, *r;
-	LIST_HEAD(saved);
-	unsigned int i;
-	int old, ret;
-
-	b_win = res->parent;
-
-	old = pci_rebar_get_current_size(pdev, resno);
-	if (old < 0)
-		return old;
-
-	ret = pci_rebar_set_size(pdev, resno, size);
-	if (ret)
-		return ret;
-
-	down_read(&pci_bus_sem);
-
-	pci_dev_for_each_resource(pdev, r, i) {
-		if (i >= PCI_BRIDGE_RESOURCES)
-			break;
-
-		if (exclude_bars & BIT(i))
-			continue;
-
-		if (!pci_resource_len(pdev, i))
-			continue;
-
-		if (b_win ? r->parent != b_win : r->flags != flags)
-			continue;
-
-		ret = add_to_list(&saved, pdev, r, 0, 0);
-		if (ret)
-			goto restore;
-		pci_release_resource(pdev, i);
-	}
-
-	res->end = res->start + pci_rebar_size_to_bytes(size) - 1;
-
-	if (bridge) {
-		ret = pbus_reassign_bridge_resources(bus, res, &saved);
-		if (ret)
-			goto restore;
-	} else {
-		/* No bridge window to adjust; let the core reassign the bus. */
-		pci_bus_assign_resources(bus);
-
-		list_for_each_entry(dev_res, &saved, list) {
-			if (!resource_assigned(dev_res->res)) {
-				ret = -ENOSPC;
-				goto restore;
-			}
-		}
-	}
-
-out:
-	up_read(&pci_bus_sem);
 	free_list(&saved);
-	return ret;
+	up_read(&pci_bus_sem);
+	return 0;
 
-restore:
-	/*
-	 * Revert to the old configuration.
-	 *
-	 * BAR Size must be restored first because it affects the read-only
-	 * bits in BAR (the old address might not be restorable otherwise
-	 * due to low address bits).
-	 */
-	pci_rebar_set_size(pdev, resno, old);
+cleanup:
+	/* Restore size and flags */
+	list_for_each_entry(dev_res, &failed, list) {
+		struct resource *res = dev_res->res;
 
+		res->start = dev_res->start;
+		res->end = dev_res->end;
+		res->flags = dev_res->flags;
+	}
+	free_list(&failed);
+
+	/* Revert to the old configuration */
 	list_for_each_entry(dev_res, &saved, list) {
 		struct resource *res = dev_res->res;
-		struct pci_dev *dev = dev_res->dev;
 
-		i = res - dev->resource;
-
-		if (resource_assigned(res)) {
-			release_child_resources(res);
-			pci_release_resource(dev, i);
-		}
+		bridge = dev_res->dev;
+		i = res - bridge->resource;
 
 		res->start = dev_res->start;
 		res->end = dev_res->end;
 		res->flags = dev_res->flags;
 
-		if (pci_claim_resource(dev, i))
-			continue;
-
-		if (i < PCI_BRIDGE_RESOURCES) {
-			const char *res_name = pci_resource_name(dev, i);
-
-			pci_update_resource(dev, i);
-			pci_info(dev, "%s %pR: old value restored\n",
-				 res_name, res);
-		}
-		if (dev->subordinate)
-			pci_setup_bridge(dev->subordinate);
+		pci_claim_resource(bridge, i);
+		pci_setup_bridge(bridge->subordinate);
 	}
-	goto out;
+	free_list(&saved);
+	up_read(&pci_bus_sem);
+
+	return ret;
 }
 
 void pci_assign_unassigned_bus_resources(struct pci_bus *bus)

@@ -27,6 +27,10 @@ DECLARE_HOOK(android_vh_try_fixup_sea,
 		 bool *can_fixup),
 	TP_ARGS(addr, esr, regs, can_fixup));
 
+DECLARE_HOOK(android_vh_kernel_nofault,
+	TP_PROTO(bool *use_nofault),
+	TP_ARGS(use_nofault));
+
 DECLARE_HOOK(android_vh_arm64_user_fault_lock_vma,
 	TP_PROTO(unsigned long addr, unsigned int mm_flags, bool *bypass),
 	TP_ARGS(addr, mm_flags, bypass));

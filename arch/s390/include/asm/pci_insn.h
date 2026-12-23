@@ -19,8 +19,8 @@
 /* PCI instruction condition codes */
 #define ZPCI_CC_OK				0
 #define ZPCI_CC_ERR				1
-#define ZPCI_CC_BUSY			2
-#define ZPCI_CC_INVAL_HANDLE		3
+#define ZPCI_CC_BUSY				2
+#define ZPCI_CC_INVAL_HANDLE			3
 
 /* Load/Store address space identifiers */
 #define ZPCI_PCIAS_MEMIO_0			0

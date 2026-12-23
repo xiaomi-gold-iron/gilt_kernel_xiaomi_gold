@@ -104,11 +104,11 @@ static int parse_veto_list(struct ksmbd_share_config *share,
 		if (!sz)
 			break;
 
-		p = kzalloc(sizeof(struct ksmbd_veto_pattern), GFP_KERNEL);
+		p = kzalloc(sizeof(struct ksmbd_veto_pattern), KSMBD_DEFAULT_GFP);
 		if (!p)
 			return -ENOMEM;
 
-		p->pattern = kstrndup(veto_list, sz, GFP_KERNEL);
+		p->pattern = kstrndup(veto_list, sz, KSMBD_DEFAULT_GFP);
 		if (!p->pattern) {
 			kfree(p);
 			return -ENOMEM;
@@ -135,7 +135,7 @@ static int share_config_resolve_path(struct ksmbd_share_config *share)
 	if (ret)
 		return ret;
 
-	buf = kmalloc(PATH_MAX, GFP_KERNEL);
+	buf = kmalloc(PATH_MAX, KSMBD_DEFAULT_GFP);
 	if (!buf) {
 		ret = -ENOMEM;
 		goto out;
@@ -147,7 +147,7 @@ static int share_config_resolve_path(struct ksmbd_share_config *share)
 		goto out_buf;
 	}
 
-	path = kstrdup(path, GFP_KERNEL);
+	path = kstrdup(path, KSMBD_DEFAULT_GFP);
 	if (!path) {
 		ret = -ENOMEM;
 		goto out_buf;
@@ -192,14 +192,14 @@ static struct ksmbd_share_config *share_config_request(struct ksmbd_work *work,
 			goto out;
 	}
 
-	share = kzalloc(sizeof(struct ksmbd_share_config), GFP_KERNEL);
+	share = kzalloc(sizeof(struct ksmbd_share_config), KSMBD_DEFAULT_GFP);
 	if (!share)
 		goto out;
 
 	share->flags = resp->flags;
 	atomic_set(&share->refcount, 1);
 	INIT_LIST_HEAD(&share->veto_list);
-	share->name = kstrdup(name, GFP_KERNEL);
+	share->name = kstrdup(name, KSMBD_DEFAULT_GFP);
 	if (!share->name) {
 		kill_share(share);
 		share = NULL;
@@ -221,7 +221,7 @@ static struct ksmbd_share_config *share_config_request(struct ksmbd_work *work,
 			} else {
 				share->path = kstrndup(
 					ksmbd_share_config_path(resp),
-					path_len, GFP_KERNEL);
+					path_len, KSMBD_DEFAULT_GFP);
 				if (!share->path)
 					ret = -ENOMEM;
 				else

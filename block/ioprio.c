@@ -66,10 +66,6 @@ int ioprio_check_cap(int ioprio)
 	return 0;
 }
 
-#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
-extern bool susfs_is_priority_uid_filtered(uid_t uid);
-#endif // #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
-
 SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
 {
 	struct task_struct *p, *g;
@@ -117,15 +113,8 @@ SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
 			if (!who)
 				user = current_user();
 			else
-#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
-			{
-				if (current_uid().val >= 10000 && susfs_is_priority_uid_filtered(uid.val))
-					break;
 				user = find_user(uid);
-			}
-#else
-				user = find_user(uid);
-#endif // #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
+
 			if (!user)
 				break;
 
@@ -149,32 +138,6 @@ out:
 	rcu_read_unlock();
 	return ret;
 }
-
-/*
- * If the task has set an I/O priority, use that. Otherwise, return
- * the default I/O priority.
- *
- * Expected to be called for current task or with task_lock() held to keep
- * io_context stable.
- */
-int __get_task_ioprio(struct task_struct *p)
-{
-	struct io_context *ioc = p->io_context;
-	int prio;
-
-	if (p != current)
-		lockdep_assert_held(&p->alloc_lock);
-	if (ioc)
-		prio = ioc->ioprio;
-	else
-		prio = IOPRIO_DEFAULT;
-
-	if (IOPRIO_PRIO_CLASS(prio) == IOPRIO_CLASS_NONE)
-		prio = IOPRIO_PRIO_VALUE(task_nice_ioclass(p),
-					 task_nice_ioprio(p));
-	return prio;
-}
-EXPORT_SYMBOL_GPL(__get_task_ioprio);
 
 static int get_task_ioprio(struct task_struct *p)
 {
@@ -260,15 +223,8 @@ SYSCALL_DEFINE2(ioprio_get, int, which, int, who)
 			if (!who)
 				user = current_user();
 			else
-#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
-			{
-				if (current_uid().val >= 10000 && susfs_is_priority_uid_filtered(uid.val))
-					break;
 				user = find_user(uid);
-			}
-#else
-				user = find_user(uid);
-#endif // #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
+
 			if (!user)
 				break;
 

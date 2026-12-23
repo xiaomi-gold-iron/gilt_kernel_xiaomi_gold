@@ -30,7 +30,8 @@
 #include <sound/control.h>
 #include <sound/jack.h>
 #include <drm/drm_edid.h>
-#include <drm/intel_lpe_audio.h>
+#include <drm/drm_eld.h>
+#include <drm/intel/intel_lpe_audio.h>
 #include "intel_hdmi_audio.h"
 
 #define INTEL_HDMI_AUDIO_SUSPEND_DELAY_MS  5000
@@ -479,7 +480,7 @@ static void had_build_channel_allocation_map(struct snd_intelhad *intelhaddata)
 	intelhaddata->chmap->chmap = NULL;
 
 	/* info->chmap must be zero-terminated; allocate a spare terminator entry */
-	chmap = kcalloc(2, sizeof(*chmap), GFP_KERNEL);
+	chmap = kzalloc_objs(*chmap, 2);
 	if (!chmap)
 		return;
 

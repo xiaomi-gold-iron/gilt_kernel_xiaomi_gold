@@ -165,7 +165,7 @@ static inline struct io_wq_acct *io_get_acct(struct io_wq *wq, bool bound)
 static inline struct io_wq_acct *io_work_get_acct(struct io_wq *wq,
 						  struct io_wq_work *work)
 {
-	return io_get_acct(wq, !(work->flags & IO_WQ_WORK_UNBOUND));
+	return io_get_acct(wq, !(atomic_read(&work->flags) & IO_WQ_WORK_UNBOUND));
 }
 
 static inline struct io_wq_acct *io_wq_get_acct(struct io_worker *worker)
@@ -460,7 +460,7 @@ static void __io_worker_idle(struct io_wq *wq, struct io_worker *worker)
 
 static inline unsigned int io_get_work_hash(struct io_wq_work *work)
 {
-	return work->flags >> IO_WQ_HASH_SHIFT;
+	return atomic_read(&work->flags) >> IO_WQ_HASH_SHIFT;
 }
 
 static bool io_wait_on_hash(struct io_wq *wq, unsigned int hash)
@@ -614,9 +614,10 @@ static void io_worker_handle_work(struct io_wq_acct *acct,
 			 * don't sleep for ever. If that was before this work
 			 * became the current one, the signal is gone.
 			 */
-			if (unlikely(do_kill) && (work->flags & IO_WQ_WORK_UNBOUND))
-				work->flags |= IO_WQ_WORK_CANCEL;
-			else if (unlikely(do_kill))
+			if (do_kill &&
+			    (atomic_read(&work->flags) & IO_WQ_WORK_UNBOUND))
+				atomic_or(IO_WQ_WORK_CANCEL, &work->flags);
+			else if (do_kill)
 				set_notify_signal(current);
 			wq->do_work(work);
 			io_assign_current_work(worker, NULL);
@@ -662,9 +663,10 @@ static void io_worker_handle_work(struct io_wq_acct *acct,
  * ->nr_running as well and check again. Returns false if the worker has to
  * stay.
  */
-static bool io_worker_retire(struct io_wq *wq, struct io_wq_acct *acct,
-			     struct io_worker *worker)
+static bool io_worker_retire(struct io_wq_acct *acct, struct io_worker *worker)
 {
+	struct io_wq *wq = worker->wq;
+
 	/* turns io_wq_dec_running() and the scheduler hooks into no-ops */
 	clear_bit(IO_WORKER_F_UP, &worker->flags);
 	atomic_dec(&acct->nr_running);
@@ -754,7 +756,7 @@ static int io_wq_worker(void *data)
 				hlist_nulls_del_init_rcu(&worker->nulls_node);
 			raw_spin_unlock(&wq->lock);
 			__set_current_state(TASK_RUNNING);
-			if (io_worker_retire(wq, acct, worker))
+			if (io_worker_retire(acct, worker))
 				break;
 			last_timeout = false;
 			continue;
@@ -1012,7 +1014,7 @@ static void io_run_cancel(struct io_wq_work *work, struct io_wq *wq)
 	do {
 		struct io_wq_work *linked;
 
-		work->flags |= IO_WQ_WORK_CANCEL;
+		atomic_or(IO_WQ_WORK_CANCEL, &work->flags);
 		wq->do_work(work);
 		if (wq->put_work(work, &linked))
 			wq->free_work(work);
@@ -1049,7 +1051,7 @@ static bool io_wq_work_match_item(struct io_wq_work *work, void *data)
 void io_wq_enqueue(struct io_wq *wq, struct io_wq_work *work)
 {
 	struct io_wq_acct *acct = io_work_get_acct(wq, work);
-	unsigned long work_flags = work->flags;
+	unsigned int work_flags = atomic_read(&work->flags);
 	struct io_cb_cancel_data match = {
 		.fn		= io_wq_work_match_item,
 		.data		= work,
@@ -1062,7 +1064,7 @@ void io_wq_enqueue(struct io_wq *wq, struct io_wq_work *work)
 	 * been marked as one that should not get executed, cancel it here.
 	 */
 	if (test_bit(IO_WQ_BIT_EXIT, &wq->state) ||
-	    (work->flags & IO_WQ_WORK_CANCEL)) {
+	    (work_flags & IO_WQ_WORK_CANCEL)) {
 		io_run_cancel(work, wq);
 		return;
 	}
@@ -1105,7 +1107,7 @@ void io_wq_hash_work(struct io_wq_work *work, void *val)
 	unsigned int bit;
 
 	bit = hash_ptr(val, IO_WQ_HASH_ORDER);
-	work->flags |= (IO_WQ_WORK_HASHED | (bit << IO_WQ_HASH_SHIFT));
+	atomic_or(IO_WQ_WORK_HASHED | (bit << IO_WQ_HASH_SHIFT), &work->flags);
 }
 
 static bool __io_wq_worker_cancel(struct io_worker *worker,
@@ -1113,7 +1115,7 @@ static bool __io_wq_worker_cancel(struct io_worker *worker,
 				  struct io_wq_work *work)
 {
 	if (work && match->fn(work, match->data)) {
-		work->flags |= IO_WQ_WORK_CANCEL;
+		atomic_or(IO_WQ_WORK_CANCEL, &work->flags);
 		__set_notify_signal(worker->task);
 		return true;
 	}
@@ -1142,7 +1144,7 @@ static bool io_wq_worker_cancel(struct io_worker *worker, void *data)
 		if (match->nr_running && !match->cancel_all)
 			break;
 		if (match->fn(work, match->data)) {
-			work->flags |= IO_WQ_WORK_CANCEL;
+			atomic_or(IO_WQ_WORK_CANCEL, &work->flags);
 			match->nr_running++;
 		}
 	}

@@ -182,11 +182,11 @@ static void enter_exception64(struct kvm_vcpu *vcpu, unsigned long target_mode,
 
 	*vcpu_pc(vcpu) = vbar + offset;
 
+	old = *vcpu_cpsr(vcpu);
 	kvm = vcpu_get_kvm(vcpu);
 	has_mte = kvm && kvm_has_mte(kvm);
 	vcpu_put_kvm(vcpu, kvm);
 
-	old = *vcpu_cpsr(vcpu);
 	new = get_except64_cpsr(old, has_mte, sctlr, target_mode);
 	*vcpu_cpsr(vcpu) = new;
 	__vcpu_write_spsr(vcpu, target_mode, old);

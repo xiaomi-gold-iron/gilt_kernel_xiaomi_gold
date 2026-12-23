@@ -51,7 +51,6 @@ struct aa_sk_ctx {
 	struct aa_label *peer;
 };
 
-#define SOCK_ctx(X) SOCK_INODE(X)->i_security
 static inline struct aa_sk_ctx *aa_sock(const struct sock *sk)
 {
 	return sk->sk_security + apparmor_blob_sizes.lbs_sock;

@@ -113,7 +113,7 @@ const struct nla_policy tipc_nl_node_policy[TIPC_NLA_NODE_MAX + 1] = {
 };
 
 /* Properties valid for media, bearer and link */
-static struct netlink_range_validation tipc_nl_mtu_range = {
+static const struct netlink_range_validation tipc_nl_mtu_range = {
 	.max = U16_MAX,
 };
 

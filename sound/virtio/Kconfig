@@ -8,5 +8,3 @@ config SND_VIRTIO
 	select SND_JACK
 	help
           This is the virtual sound driver for virtio. Say Y or M.
-
-source "sound/virtio/Kconfig.mtk"

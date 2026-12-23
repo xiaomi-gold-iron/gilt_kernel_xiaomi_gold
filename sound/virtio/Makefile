@@ -2,7 +2,7 @@
 
 obj-$(CONFIG_SND_VIRTIO) += virtio_snd.o
 
-virtio_snd-objs := \
+virtio_snd-y := \
 	virtio_card.o \
 	virtio_chmap.o \
 	virtio_ctl_msg.o \
@@ -12,5 +12,3 @@ virtio_snd-objs := \
 	virtio_pcm_msg.o \
 	virtio_pcm_ops.o
 
-
-include $(srctree)/sound/virtio/Makefile.mtk

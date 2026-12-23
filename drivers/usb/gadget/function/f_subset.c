@@ -364,7 +364,7 @@ geth_bind(struct usb_configuration *c, struct usb_function *f)
 	 */
 
 	gether_opts->bind_count++;
-	no_free_ptr(net);
+	retain_and_null_ptr(net);
 
 	DBG(cdev, "CDC Subset: IN/%s OUT/%s\n",
 			geth->port.in_ep->name, geth->port.out_ep->name);
@@ -507,5 +507,6 @@ static struct usb_function *geth_alloc(struct usb_function_instance *fi)
 }
 
 DECLARE_USB_FUNCTION_INIT(geth, geth_alloc_inst, geth_alloc);
+MODULE_DESCRIPTION("\"CDC Subset\" Ethernet link function driver");
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("David Brownell");

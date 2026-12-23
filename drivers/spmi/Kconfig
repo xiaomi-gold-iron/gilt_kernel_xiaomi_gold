@@ -46,5 +46,3 @@ config SPMI_MTK_PMIF
 	  other devices that have the SPMI interface.
 
 endif
-
-source "drivers/spmi/Kconfig.mtk"

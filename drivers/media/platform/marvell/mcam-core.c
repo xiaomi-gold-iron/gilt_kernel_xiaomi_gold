@@ -406,7 +406,7 @@ static void mcam_free_dma_bufs(struct mcam_camera *cam)
 {
 	int i;
 
-	tasklet_kill(&cam->s_tasklet);
+	cancel_work_sync(&cam->s_bh_work);
 
 	for (i = 0; i < cam->nbufs; i++) {
 		dma_free_coherent(cam->dev, cam->dma_buf_size,
@@ -441,9 +441,9 @@ static void mcam_ctlr_dma_vmalloc(struct mcam_camera *cam)
 /*
  * Copy data out to user space in the vmalloc case
  */
-static void mcam_frame_tasklet(struct tasklet_struct *t)
+static void mcam_frame_work(struct work_struct *t)
 {
-	struct mcam_camera *cam = from_tasklet(cam, t, s_tasklet);
+	struct mcam_camera *cam = from_work(cam, t, s_bh_work);
 	int i;
 	unsigned long flags;
 	struct mcam_vb_buffer *buf;
@@ -495,7 +495,7 @@ static int mcam_check_dma_buffers(struct mcam_camera *cam)
 
 static void mcam_vmalloc_done(struct mcam_camera *cam, int frame)
 {
-	tasklet_schedule(&cam->s_tasklet);
+	queue_work(system_bh_wq, &cam->s_bh_work);
 }
 
 #else /* MCAM_MODE_VMALLOC */
@@ -1872,7 +1872,7 @@ int mccic_register(struct mcam_camera *cam)
 #ifdef MCAM_MODE_VMALLOC
 	/* Init before sensor bind: armed by IRQ, cancelled on probe-error paths. */
 	if (cam->buffer_mode == B_vmalloc)
-		tasklet_setup(&cam->s_tasklet, mcam_frame_tasklet);
+		INIT_WORK(&cam->s_bh_work, mcam_frame_work);
 #endif
 
 	mutex_init(&cam->s_mutex);
@@ -1936,7 +1936,7 @@ void mccic_shutdown(struct mcam_camera *cam)
 	mutex_lock(&cam->s_mutex);
 	if (!list_empty(&cam->vdev.fh_list)) {
 		cam_warn(cam, "Removing a device with users!\n");
-		/* Stop so the IRQ can't re-arm s_tasklet after the buffers are freed. */
+		/* Stop so the IRQ can't re-arm s_bh_work after the buffers are freed. */
 		if (cam->state == S_STREAMING)
 			mcam_ctlr_stop_dma(cam);
 		sensor_call(cam, core, s_power, 0);
@@ -1998,5 +1998,6 @@ int mccic_resume(struct mcam_camera *cam)
 }
 EXPORT_SYMBOL_GPL(mccic_resume);
 
+MODULE_DESCRIPTION("Marvell camera core driver");
 MODULE_LICENSE("GPL v2");
 MODULE_AUTHOR("Jonathan Corbet <corbet@lwn.net>");

@@ -21,7 +21,6 @@ static struct ctl_table unix_table[] = {
 		.extra1		= SYSCTL_ZERO,
 		.extra2		= SYSCTL_INT_MAX,
 	},
-	{ }
 };
 
 int __net_init unix_sysctl_register(struct net *net)

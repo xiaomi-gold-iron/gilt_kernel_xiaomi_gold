@@ -1759,9 +1759,9 @@ struct sctp_association *sctp_unpack_cookie(
 	struct sctp_cookie *bear_cookie;
 	__u8 *digest = ep->digest;
 	struct sctp_chunkhdr *ch;
+	unsigned int len, chlen;
 	union sctp_addr paddr;
 	enum sctp_scope scope;
-	unsigned int len, chlen;
 	struct sctp_af *af;
 	ktime_t kt;
 
@@ -3357,7 +3357,7 @@ struct sctp_chunk *sctp_process_asconf(struct sctp_association *asoc,
 
 	/* Process the TLVs contained within the ASCONF chunk. */
 	sctp_walk_params(param, addip) {
-		/* Skip preceeding address parameters. */
+		/* Skip preceding address parameters. */
 		if (param.p->type == SCTP_PARAM_IPV4_ADDRESS ||
 		    param.p->type == SCTP_PARAM_IPV6_ADDRESS)
 			continue;

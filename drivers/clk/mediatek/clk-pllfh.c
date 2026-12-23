@@ -237,6 +237,7 @@ static void mtk_clk_cleanup_pllfhs(void __iomem *iomem_base,
 		iounmap(base);
 }
 
+
 int mtk_clk_register_pllfhs(struct device_node *node,
 			    const struct mtk_pll_data *plls, int num_plls,
 			    struct mtk_pllfh_data *pllfhs, int num_fhs,
