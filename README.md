@@ -229,7 +229,7 @@ Contributions are welcome. Here's how you can help:
 - **Baseband-Guard** — [vc-teahouse](https://github.com/vc-teahouse/Baseband-guard)
 - **DroidSpaces-OSS & USB Arsenal** — [ravindu644](https://github.com/ravindu644)
 - **AnyKernel3** — [osm0sis](https://github.com/osm0sis/AnyKernel3)
-- **Origin-Kernel (optimizations & README inspiration)** — [zer0static / samakshkambxj](https://github.com/zer0static/Origin-Kernel)
+- **Origin-Kernel (optimizations & README inspiration)** — [zer0static](https://github.com/zer0static/Origin-Kernel)
 
 Thanks to all contributors, testers, and the Redmi Note 13 5G / 13R Pro 5G / POCO X6 Neo 5G community.
 
