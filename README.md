@@ -4,7 +4,7 @@
 
 ### Performance • Stability • Control
 
-**A feature-rich, KABI-safe GKI custom kernel for Redmi Note 13 5G / 13R Pro / POCO X6 Neo (`gold` / `iron`).**
+**A feature-rich custom kernel for Redmi Note 13 5G / 13R Pro 5G / POCO X6 Neo 5G (`gold` / `iron`).**
 
 [![BakaSU](https://img.shields.io/badge/BakaSU-Multi--Manager-green)](https://github.com/Baka-SU/BakaSU)
 [![SUSFS](https://img.shields.io/badge/SUSFS-gki--android15--6.6-orange)](https://gitlab.com/simonpunk/susfs4ksu)
@@ -45,7 +45,7 @@
 >
 > The maintainer is **not responsible** for bricked devices, damaged hardware, data loss, or any other issues caused by using this kernel. By flashing Gilt Kernel, **you accept responsibility for the modifications you make to your device**.
 
-## 🌌 About Gilt
+## 🚀 About Gilt
 
 Gilt Kernel is built with a focus on balancing **performance, stability, battery life, and additional kernel functionality** for MediaTek MT6833 (Dimensity 6080) Xiaomi devices (`gold` / `iron`).
 
@@ -66,46 +66,10 @@ Stock prebuilt MediaTek GKI kernels keep conservative defaults and lack features
 | Device | Codename | Status |
 |---|---|---|
 | Redmi Note 13 5G | `gold`, `gold_in`, `gold_cn` | 🟢 Supported |
-| Redmi Note 13R Pro | `gold`, `gold_cn` | 🟢 Supported |
-| POCO X6 Neo | `iron`, `iron_gl` | 🟢 Supported |
+| Redmi Note 13R Pro 5G | `gold`, `gold_cn` | 🟢 Supported |
+| POCO X6 Neo 5G | `iron`, `iron_gl` | 🟢 Supported |
 
 > **Important:** The same kernel image boots all `gold` / `iron` variants listed above. It is still built for this MT6833 family only — do not flash it on any other Xiaomi or Redmi device.
-
-### 🧩 Feature Availability Matrix
-
-Release notes take priority over this table — availability may change between builds.
-
-| Feature | `gold` (Note 13 5G / 13R Pro) | `iron` (POCO X6 Neo) |
-|---|:---:|:---:|
-| **Root & Security** | | |
-| BakaSU | ✅ | ✅ |
-| Multi-manager KSU (`BakaSU` / `KSUN` / `KSU` / `KowSU`) | ✅ | ✅ |
-| SUSFS (`gki-android15-6.6`) | ✅ | ✅ |
-| ZeroMount | ✅ | ✅ |
-| Baseband-Guard | ✅ | ✅ |
-| **Performance** | | |
-| CASS Scheduler (CFS + RT) | ✅ | ✅ |
-| ADIOS I/O Scheduler (default) | ✅ | ✅ |
-| arm64 vDSO `getrandom()` | ✅ | ✅ |
-| Optimization patches | ✅ | ✅ |
-| **Memory** | | |
-| ZRAM LZ4 (default) | ✅ | ✅ |
-| ZRAM Writeback & Memory Tracking | ✅ | ✅ |
-| TMPFS_XATTR & TMPFS_POSIX_ACL | ✅ | ✅ |
-| DAMON (`VADDR`, `PADDR`, `RECLAIM`, `LRU_SORT`) | ✅ | ✅ |
-| **Networking** | | |
-| BBRv3 (default) | ✅ | ✅ |
-| FQ-PIE (default), PIE & CAKE | ✅ | ✅ |
-| IPSet & IPv6 NAT | ✅ | ✅ |
-| TTL Target | ✅ | ✅ |
-| **Advanced** | | |
-| DroidSpaces-OSS | ✅ | ✅ |
-| USB Arsenal (`CONFIGFS_F_HID`) | ✅ | ✅ |
-| NTSync | ✅ | ✅ |
-
-**Legend:** ✅ Available · 🚧 WIP · ❌ Unavailable
-
-## ✨ Features
 
 ### 🔐 Root & Security
 
@@ -176,47 +140,41 @@ Release notes take priority over this table — availability may change between 
 
 ### Method 2 — KernelSU / Kernel Flasher App
 
-If already rooted with BakaSU, KernelSU, or a compatible fork, flash the **AnyKernel3 ZIP directly from the manager** or a Kernel Flasher app and reboot.
+If already rooted with BakaSU, KernelSU, or a compatible fork, flash the **AnyKernel3 ZIP directly from the manager** or the Kernel Flasher app and reboot.
 
 ### Method 3 — Manual Boot Image Patching
 
 ```bash
-# 1. Unpack current boot image
+# Unpack current boot image
 ./magiskboot unpack boot.img
 
-# 2. Extract Image.gz from the AnyKernel3 zip and replace kernel
+# Extract Image.gz from the AnyKernel3 zip and replace kernel
 cp Image.gz kernel
 
-# 3. Repack
+# Repack
 ./magiskboot repack boot.img
 
-# 4. Flash the patched image
+# Flash the patched image
 fastboot flash boot new-boot.img
 ```
-
-### Method 4 — Wild KSU Manager
-
-1. Open **Wild KSU** → **Install → GKI → Patch boot image**.
-2. Select the **AnyKernel3 ZIP**, then select your stock `boot.img`.
-3. Flash the resulting patched boot image via Kernel Flasher or `fastboot flash boot`.
 
 ## 🔧 Building from Source
 
 ```bash
-# 1. Clone the repository with its submodules
+# Clone the repository with its submodules
 git clone --recurse-submodules https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold.git
 cd gilt_kernel_xiaomi_gold
 
-# 2. Set up the build environment (clang/LLVM with the integrated assembler)
+# Set up the build environment (clang/LLVM with the integrated assembler)
 export ARCH=arm64
 export LLVM=1
 export LLVM_IAS=1
 export CROSS_COMPILE=aarch64-linux-gnu-
 
-# 3. Generate defconfig
+# Generate defconfig
 make O=out gilt_defconfig LOCALVERSION=""
 
-# 4. Build the kernel and modules
+# Build the kernel and modules
 make O=out -j"$(nproc)" LOCALVERSION="" Image.gz modules
 ```
 
@@ -242,7 +200,7 @@ If none of these work, collect logs (`dmesg`, `logcat`) and open an issue on Git
 
 | Codename | Device | Kernel | Root Method |
 |---|---|---|---|
-| `gold` | Redmi Note 13 5G / 13R Pro | 6.6.143 | BakaSU (Multi-Manager) |
+| `gold` | Redmi Note 13 5G / 13R Pro 5G | 6.6.143 | BakaSU (Multi-Manager) |
 | `iron` | POCO X6 Neo | 6.6.143 | BakaSU (Multi-Manager) |
 
 Both codenames share the same image, built from `android15-6.6` (`CONFIG_LOCALVERSION="-android15-8-gilt"`).
@@ -275,7 +233,7 @@ Contributions are welcome. Here's how you can help:
 - **AnyKernel3** — [osm0sis](https://github.com/osm0sis/AnyKernel3)
 - **Origin-Kernel (optimizations & README inspiration)** — [zer0static / samakshkambxj](https://github.com/zer0static/Origin-Kernel)
 
-Thanks to all contributors, testers, and the Redmi Note 13 5G / POCO X6 Neo community.
+Thanks to all contributors, testers, and the Redmi Note 13 5G / 13R Pro 5G / POCO X6 Neo 5G community.
 
 ## ⭐ Like My Work?
 
