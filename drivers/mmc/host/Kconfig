@@ -1101,3 +1101,4 @@ config MMC_LITEX
 	  module will be called litex_mmc.
 
 	  If unsure, say N.
+source "drivers/mmc/host/Kconfig.mtk"

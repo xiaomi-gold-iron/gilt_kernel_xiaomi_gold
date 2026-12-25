@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-only
+menu "CPU Frequency scaling"
+
+if ARM || ARM64
+source "drivers/cpufreq/Kconfig.arm"
+endif
+
+config MI_CPU_MAX_FREQ
+	tristate "Xiaomi cpu max frequency value"
+	default n
+	help
+	  Say 'm' here to support MI CPU MAX FREQ detection
+
+endmenu

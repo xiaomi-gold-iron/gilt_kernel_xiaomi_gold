@@ -318,3 +318,4 @@ config SND_SOC_MT8365_MT6357
 	  boards with the MT6357 PMIC codec.
 	  Select Y if you have such device.
 	  If unsure select "N".
+source "sound/soc/mediatek/Kconfig.mtk"

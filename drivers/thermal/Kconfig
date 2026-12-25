@@ -500,3 +500,4 @@ config LOONGSON2_THERMAL
 	  temperature threshold, the interrupt will occur.
 
 endif
+source "drivers/thermal/Kconfig.mtk"

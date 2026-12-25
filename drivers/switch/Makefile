@@ -1,0 +1,4 @@
+LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
+# SPDX-License-Identifier: GPL-2.0
+
+obj-$(CONFIG_SWITCH) += switch_class.o

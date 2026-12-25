@@ -1030,3 +1030,4 @@ config COMMON_CLK_MT8516_AUDSYS
 	  This driver supports MediaTek MT8516 audsys clocks.
 
 endmenu
+source "drivers/clk/mediatek/Kconfig.mtk"

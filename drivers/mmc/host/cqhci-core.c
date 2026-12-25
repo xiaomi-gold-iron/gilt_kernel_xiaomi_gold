@@ -17,11 +17,16 @@
 #include <linux/mmc/host.h>
 #include <linux/mmc/card.h>
 
+#include "mt-plat/mtk_blocktag.h"
 #include "cqhci.h"
 #include "cqhci-crypto.h"
 
 #define DCMD_SLOT 31
 #define NUM_SLOTS 32
+
+#define CQHCI_QUIRK_DIS_BEFORE_NON_CQ_CMD	(1 << 31)
+
+#define CQHCI_IDLE_TIMEOUT (10 * 1000)
 
 struct cqhci_slot {
 	struct mmc_request *mrq;
@@ -32,11 +37,6 @@ struct cqhci_slot {
 #define CQHCI_HOST_TIMEOUT	BIT(3)
 #define CQHCI_HOST_OTHER	BIT(4)
 };
-
-static bool cqhci_halted(struct cqhci_host *cq_host)
-{
-	return cqhci_readl(cq_host, CQHCI_CTL) & CQHCI_HALT;
-}
 
 static inline u8 *get_desc(struct cqhci_host *cq_host, u8 tag)
 {
@@ -287,7 +287,7 @@ static void __cqhci_enable(struct cqhci_host *cq_host)
 
 	cqhci_writel(cq_host, cqcfg, CQHCI_CFG);
 
-	if (cqhci_halted(cq_host))
+	if (cqhci_readl(cq_host, CQHCI_CTL) & CQHCI_HALT)
 		cqhci_writel(cq_host, 0, CQHCI_CTL);
 
 	mmc->cqe_on = true;
@@ -484,11 +484,11 @@ void cqhci_set_tran_desc(u8 *desc, dma_addr_t addr, int len, bool end,
 {
 	__le32 *attr = (__le32 __force *)desc;
 
-	*attr = cpu_to_le32((CQHCI_VALID(1) |
-			     CQHCI_END(end ? 1 : 0) |
-			     CQHCI_INT(0) |
-			     CQHCI_ACT(0x4) |
-			     CQHCI_DAT_LENGTH(len)));
+	*attr = (CQHCI_VALID(1) |
+		 CQHCI_END(end ? 1 : 0) |
+		 CQHCI_INT(0) |
+		 CQHCI_ACT(0x4) |
+		 CQHCI_DAT_LENGTH(len));
 
 	if (dma64) {
 		__le64 *dataddr = (__le64 __force *)(desc + 4);
@@ -500,7 +500,6 @@ void cqhci_set_tran_desc(u8 *desc, dma_addr_t addr, int len, bool end,
 		dataddr[0] = cpu_to_le32(addr);
 	}
 }
-EXPORT_SYMBOL(cqhci_set_tran_desc);
 
 static int cqhci_prep_tran_desc(struct mmc_request *mrq,
 			       struct cqhci_host *cq_host, int tag)
@@ -528,11 +527,7 @@ static int cqhci_prep_tran_desc(struct mmc_request *mrq,
 
 		if ((i+1) == sg_count)
 			end = true;
-		if (cq_host->ops->set_tran_desc)
-			cq_host->ops->set_tran_desc(cq_host, &desc, addr, len, end, dma64);
-		else
-			cqhci_set_tran_desc(desc, addr, len, end, dma64);
-
+		cqhci_set_tran_desc(desc, addr, len, end, dma64);
 		desc += cq_host->trans_desc_len;
 	}
 
@@ -542,7 +537,7 @@ static int cqhci_prep_tran_desc(struct mmc_request *mrq,
 static void cqhci_prep_dcmd_desc(struct mmc_host *mmc,
 				   struct mmc_request *mrq)
 {
-	__le64 *task_desc = NULL;
+	u64 *task_desc = NULL;
 	u64 data = 0;
 	u8 resp_type;
 	u8 *desc;
@@ -574,7 +569,7 @@ static void cqhci_prep_dcmd_desc(struct mmc_host *mmc,
 		 CQHCI_CMD_TIMING(timing) | CQHCI_RESP_TYPE(resp_type));
 	if (cq_host->ops->update_dcmd_desc)
 		cq_host->ops->update_dcmd_desc(mmc, mrq, &data);
-	*task_desc |= cpu_to_le64(data);
+	*task_desc |= data;
 	desc = (u8 *)task_desc;
 	pr_debug("%s: cqhci: dcmd: cmd: %d timing: %d resp: %d\n",
 		 mmc_hostname(mmc), mrq->cmd->opcode, timing, resp_type);
@@ -622,7 +617,7 @@ static int cqhci_request(struct mmc_host *mmc, struct mmc_request *mrq)
 		cqhci_writel(cq_host, 0, CQHCI_CTL);
 		mmc->cqe_on = true;
 		pr_debug("%s: cqhci: CQE on\n", mmc_hostname(mmc));
-		if (cqhci_halted(cq_host)) {
+		if (cqhci_readl(cq_host, CQHCI_CTL) && CQHCI_HALT) {
 			pr_err("%s: cqhci: CQE failed to exit halt state\n",
 			       mmc_hostname(mmc));
 		}
@@ -656,6 +651,12 @@ static int cqhci_request(struct mmc_host *mmc, struct mmc_request *mrq)
 	cq_host->qcnt += 1;
 	/* Make sure descriptors are ready before ringing the doorbell */
 	wmb();
+
+	if (mrq->data) {
+		mmc_mtk_biolog_send_command(tag, mrq);
+		mmc_mtk_biolog_check(mmc, cq_host->qcnt);
+	}
+
 	cqhci_writel(cq_host, 1 << tag, CQHCI_TDBR);
 	if (!(cqhci_readl(cq_host, CQHCI_TDBR) & (1 << tag)))
 		pr_debug("%s: cqhci: doorbell not set for tag %d\n",
@@ -894,9 +895,14 @@ static int cqhci_wait_for_idle(struct mmc_host *mmc)
 {
 	struct cqhci_host *cq_host = mmc->cqe_private;
 	int ret;
+	int timeout;
 
-	wait_event(cq_host->wait_queue, cqhci_is_idle(cq_host, &ret));
-
+	timeout = wait_event_timeout(cq_host->wait_queue, cqhci_is_idle(cq_host, &ret),
+		msecs_to_jiffies(CQHCI_IDLE_TIMEOUT) + 1);
+	if (timeout == 0) {
+		pr_info("%s timeout ret=%d bug_on\n", __func__, ret);
+		ret = -EBUSY;
+	}
 	return ret;
 }
 
@@ -956,6 +962,11 @@ static bool cqhci_clear_all_tasks(struct mmc_host *mmc, unsigned int timeout)
 			mmc_hostname(mmc));
 
 	return ret;
+}
+
+static bool cqhci_halted(struct cqhci_host *cq_host)
+{
+	return cqhci_readl(cq_host, CQHCI_CTL) & CQHCI_HALT;
 }
 
 static bool cqhci_halt(struct mmc_host *mmc, unsigned int timeout)
@@ -1106,6 +1117,16 @@ static void cqhci_recovery_finish(struct mmc_host *mmc)
 	cqhci_recover_mrqs(cq_host);
 
 	WARN_ON(cq_host->qcnt);
+
+	/*
+	 * MTK PATCH: need disable cqhci for legacy cmds coz legacy cmds using
+	 * GPD DMA and it can only work when CQHCI disable.
+	 */
+	if (cq_host->quirks & CQHCI_QUIRK_DIS_BEFORE_NON_CQ_CMD) {
+		cqcfg = cqhci_readl(cq_host, CQHCI_CFG);
+		cqcfg &= ~CQHCI_ENABLE;
+		cqhci_writel(cq_host, cqcfg, CQHCI_CFG);
+	}
 
 	spin_lock_irqsave(&cq_host->lock, flags);
 	cq_host->qcnt = 0;

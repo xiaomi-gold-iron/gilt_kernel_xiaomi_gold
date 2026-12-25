@@ -296,3 +296,4 @@ config QCOM_IPCC
 	  Say Y here if you want to build this driver.
 
 endif
+source "drivers/mailbox/Kconfig.mtk"

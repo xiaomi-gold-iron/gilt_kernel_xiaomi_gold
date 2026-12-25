@@ -35,3 +35,4 @@ config MTK_LVTS_THERMAL_DEBUGFS
          Enable this option to debug the internals of the device driver.
 
 endif
+source "drivers/thermal/mediatek/Kconfig.mtk"

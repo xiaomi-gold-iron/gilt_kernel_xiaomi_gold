@@ -423,3 +423,4 @@ config ADI
 	  driver include crash and makedumpfile.
 
 endmenu
+source "drivers/char/Kconfig.mtk"

@@ -18,3 +18,4 @@ source "drivers/tee/amdtee/Kconfig"
 source "drivers/tee/tstee/Kconfig"
 
 endif
+source "drivers/tee/Kconfig.mtk"

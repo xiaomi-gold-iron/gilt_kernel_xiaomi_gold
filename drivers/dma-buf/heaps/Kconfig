@@ -20,3 +20,4 @@ config DMABUF_HEAPS_TEGRA_VPR_INIT
 	  Initialize the reserved-memory region used by the NVIDIA Tegra Video
 	  Protection Region (VPR). This must be built into the kernel so a
 	  vendor module can provide the VPR DMA-BUF heap after early boot.
+source "drivers/dma-buf/heaps/Kconfig.mtk"

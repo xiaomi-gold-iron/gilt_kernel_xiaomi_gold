@@ -746,3 +746,4 @@ config PWM_XILINX
 	  will be called pwm-xilinx.
 
 endif
+source "drivers/pwm/Kconfig.mtk"

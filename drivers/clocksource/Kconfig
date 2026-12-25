@@ -756,3 +756,4 @@ config EP93XX_TIMER
 	  EP93XX.
 
 endmenu
+source "drivers/clocksource/Kconfig.mtk"

@@ -362,3 +362,4 @@ source "drivers/reset/hisilicon/Kconfig"
 source "drivers/reset/tegra/Kconfig"
 
 endif
+source "drivers/reset/Kconfig.mtk"

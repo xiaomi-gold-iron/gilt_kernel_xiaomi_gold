@@ -133,3 +133,4 @@ config LEDS_SY7802
 	  This driver can be built as a module, it will be called "leds-sy7802".
 
 endif # LEDS_CLASS_FLASH
+source "drivers/leds/flash/Kconfig.mtk"

@@ -1535,3 +1535,4 @@ config I2C_VIRTIO
           will be called i2c-virtio.
 
 endmenu
+source "drivers/i2c/busses/Kconfig.mtk"

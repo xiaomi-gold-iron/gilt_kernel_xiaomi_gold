@@ -350,3 +350,4 @@ source "drivers/pci/controller/dwc/Kconfig"
 source "drivers/pci/controller/mobiveil/Kconfig"
 source "drivers/pci/controller/plda/Kconfig"
 endmenu
+source "drivers/pci/controller/Kconfig.mtk"

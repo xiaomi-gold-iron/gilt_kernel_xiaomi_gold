@@ -28,3 +28,4 @@ endif
 ifneq ($(CONFIG_DEBUG_FS),)
 	mtu3-y	+= mtu3_debugfs.o
 endif
+include $(srctree)/drivers/usb/mtu3/Makefile.mtk

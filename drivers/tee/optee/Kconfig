@@ -25,3 +25,4 @@ config OPTEE_INSECURE_LOAD_IMAGE
 
 	  Additional documentation on kernel security risks are at
 	  Documentation/tee/op-tee.rst.
+source "drivers/tee/optee/Kconfig.mtk"

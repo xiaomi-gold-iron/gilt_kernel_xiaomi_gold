@@ -2092,3 +2092,4 @@ config RTC_DRV_SSD202D
 	  will be called "rtc-ssd20xd".
 
 endif # RTC_CLASS
+source "drivers/rtc/Kconfig.mtk"

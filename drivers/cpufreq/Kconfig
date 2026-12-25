@@ -373,3 +373,4 @@ config ACPI_CPPC_CPUFREQ_FIE
 endif
 
 endmenu
+source "drivers/cpufreq/Kconfig.mtk"
