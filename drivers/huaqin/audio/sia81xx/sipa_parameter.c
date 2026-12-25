@@ -98,7 +98,8 @@ static void sipa_container_loaded(
 		goto load_error;
 	}
 
-	memcpy(&sipa_parameters->fw, cont->data, sz);
+	unsafe_memcpy(&sipa_parameters->fw, cont->data, sz,
+		      /* SIPA_PARAM_FW includes trailing variable payload */);
 	sipa_fw_loaded = 1;
 
 pending_actions:
@@ -185,7 +186,8 @@ static void sipa_fw_loaded_work(struct work_struct *work)
 		goto load_error;
 	}
 
-	memcpy(&sipa_parameters->fw, cont->data, sz);
+	unsafe_memcpy(&sipa_parameters->fw, cont->data, sz,
+		      /* SIPA_PARAM_FW includes trailing variable payload */);
 	release_firmware(cont);
 	sipa_fw_loaded = 1;
 

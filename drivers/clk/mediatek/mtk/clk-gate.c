@@ -455,9 +455,7 @@ const struct clk_ops mtk_clk_gate_ops_setclr = {
 	.disable	= mtk_cg_disable,
 	.disable_unused = mtk_cg_disable_unused,
 };
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_gate_ops_setclr);
-#endif
 
 const struct clk_ops mtk_clk_gate_ops_setclr_inv = {
 	.is_prepared	= mtk_cg_bit_is_set,
@@ -465,9 +463,7 @@ const struct clk_ops mtk_clk_gate_ops_setclr_inv = {
 	.disable	= mtk_cg_disable_inv,
 	.disable_unused = mtk_cg_disable_unused_inv,
 };
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_gate_ops_setclr_inv);
-#endif
 
 const struct clk_ops mtk_clk_gate_ops_hwv = {
 	.is_prepared	= mtk_cg_bit_is_cleared,
@@ -491,9 +487,7 @@ const struct clk_ops mtk_clk_gate_ops_no_setclr = {
 	.disable	= mtk_cg_disable_no_setclr,
 	.disable_unused = mtk_cg_disable_unused_no_setclr,
 };
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_gate_ops_no_setclr);
-#endif
 
 const struct clk_ops mtk_clk_gate_ops_no_setclr_inv = {
 	.is_prepared	= mtk_cg_bit_is_set,
@@ -501,9 +495,7 @@ const struct clk_ops mtk_clk_gate_ops_no_setclr_inv = {
 	.disable	= mtk_cg_disable_inv_no_setclr,
 	.disable_unused = mtk_cg_disable_unused_inv_no_setclr,
 };
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_gate_ops_no_setclr_inv);
-#endif
 
 struct clk *mtk_clk_register_gate_hwv(
 		const struct mtk_gate *gate,

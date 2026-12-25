@@ -35,7 +35,6 @@ struct module_sect_attrs {
 #define TT_SIZE		256
 #define NAME_LEN	128
 
-static unsigned long *mb_ka;
 static int *mb_ko;
 static unsigned long *mb_krb;
 static unsigned int *mb_kns;
@@ -184,9 +183,6 @@ tail:
 
 static unsigned long mb_idx2addr(int idx)
 {
-	if (!IS_ENABLED(CONFIG_KALLSYMS_BASE_RELATIVE))
-		return *(mb_ka + idx);
-
 	if (!IS_ENABLED(CONFIG_KALLSYMS_ABSOLUTE_PERCPU))
 		return *mb_krb + (u32)(*(mb_ko + idx));
 

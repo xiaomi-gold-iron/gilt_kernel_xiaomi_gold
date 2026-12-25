@@ -181,8 +181,9 @@ static int __used parse_md_limit_table(struct device *dev)
 		} else if (num <= 0 || num > pt_info_p->max_lv) {
 			pt_info_p->max_lv = 0;
 			continue;
+		} else {
+			pt_info_p->max_lv = num;
 		}
-		pt_info_p->max_lv = num;
 		pt_info_p->reduce_tx = kcalloc(pt_info_p->max_lv, sizeof(u32), GFP_KERNEL);
 		if (!pt_info_p->reduce_tx)
 			return -ENOMEM;

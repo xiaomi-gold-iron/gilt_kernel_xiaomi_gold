@@ -2012,17 +2012,23 @@ static int disp_aal_set_dre3_curve(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, const struct DISP_AAL_PARAM *param)
 {
 	struct mtk_disp_aal *aal_data = comp_to_aal(comp);
-	struct DISP_DRE30_PARAM dre30_gain;
+	struct DISP_DRE30_PARAM *dre30_gain;
 
 	AALFLOW_LOG("\n");
 	if (atomic_read(&aal_data->primary_data->change_to_dre30) == 0x3) {
-		if (copy_from_user(&dre30_gain, (struct DISP_DRE30_PARAM *)param->dre30_gain,
+		dre30_gain = kmalloc(sizeof(*dre30_gain), GFP_KERNEL);
+		if (!dre30_gain)
+			return -ENOMEM;
+		if (copy_from_user(dre30_gain, (struct DISP_DRE30_PARAM *)param->dre30_gain,
 				    sizeof(struct DISP_DRE30_PARAM)) == 0) {
 			mutex_lock(&aal_data->primary_data->config_lock);
-			memcpy(&aal_data->primary_data->dre30_gain, &dre30_gain, sizeof(struct DISP_DRE30_PARAM));
+			memcpy(&aal_data->primary_data->dre30_gain, dre30_gain, sizeof(struct DISP_DRE30_PARAM));
 			mutex_unlock(&aal_data->primary_data->config_lock);
-		} else
+		} else {
+			kfree(dre30_gain);
 			return -1;
+		}
+		kfree(dre30_gain);
 	}
 
 	return 0;
@@ -2503,17 +2509,27 @@ static int disp_aal_copy_hist_to_user(struct mtk_ddp_comp *comp,
 	unsigned long flags;
 	int ret = 0;
 	struct mtk_disp_aal *aal_data = comp_to_aal(comp);
-	struct DISP_DRE30_HIST dre30_hist;
+	struct DISP_DRE30_HIST *dre30_hist = NULL;
+	bool need_dre30;
 
 	if (hist == NULL) {
 		AALERR("%s DstHist is NULL\n", __func__);
 		return -1;
 	}
 
+	need_dre30 = aal_data->primary_data->aal_fo->mtk_dre30_support &&
+		     READ_ONCE(aal_data->primary_data->dre30_enabled);
+	if (need_dre30) {
+		dre30_hist = kmalloc(sizeof(*dre30_hist), GFP_KERNEL);
+		if (!dre30_hist)
+			return -ENOMEM;
+	}
+
 	/* We assume only one thread will call this function */
 	spin_lock_irqsave(&aal_data->primary_data->hist_lock, flags);
-	if (aal_data->primary_data->aal_fo->mtk_dre30_support && aal_data->primary_data->dre30_enabled)
-		memcpy(&dre30_hist, &aal_data->primary_data->dre30_hist, sizeof(struct DISP_DRE30_HIST));
+	need_dre30 = need_dre30 && aal_data->primary_data->dre30_enabled;
+	if (need_dre30)
+		memcpy(dre30_hist, &aal_data->primary_data->dre30_hist, sizeof(struct DISP_DRE30_HIST));
 	aal_data->primary_data->hist.panel_type = atomic_read(&aal_data->primary_data->panel_type);
 	aal_data->primary_data->hist.essStrengthIndex = aal_data->primary_data->ess_level;
 	aal_data->primary_data->hist.ess_enable = aal_data->primary_data->ess_en;
@@ -2541,8 +2557,9 @@ static int disp_aal_copy_hist_to_user(struct mtk_ddp_comp *comp,
 	memcpy(hist, &aal_data->primary_data->hist, sizeof(aal_data->primary_data->hist));
 	spin_unlock_irqrestore(&aal_data->primary_data->hist_lock, flags);
 
-	if (aal_data->primary_data->aal_fo->mtk_dre30_support && aal_data->primary_data->dre30_enabled)
-		ret = copy_to_user((void *)hist->dre30_hist, &dre30_hist, sizeof(struct DISP_DRE30_HIST));
+	if (need_dre30)
+		ret = copy_to_user((void *)hist->dre30_hist, dre30_hist, sizeof(struct DISP_DRE30_HIST));
+	kfree(dre30_hist);
 	aal_data->primary_data->hist.serviceFlags = 0;
 	atomic_set(&aal_data->hist_available, 0);
 	atomic_set(&aal_data->dre20_hist_is_ready, 0);

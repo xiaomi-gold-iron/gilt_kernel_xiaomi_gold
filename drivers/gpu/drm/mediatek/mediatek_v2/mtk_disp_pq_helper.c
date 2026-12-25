@@ -959,7 +959,7 @@ int mtk_drm_ioctl_pq_frame_config_compat(struct file *file, unsigned int cmd,
 		DDPDBG("[E] %s, crtc %d not ready!\n", __func__, data.crtc_id);
 		return -1;
 	}
-	if (!data.len || data.len > REQUEST_MAX_COUNT || data32.data == NULL) {
+	if (!data.len || data.len > REQUEST_MAX_COUNT || !data32.data) {
 		DDPDBG("[E] %s, invalid len param:%d!\n",
 			__func__, data.len);
 		return -1;

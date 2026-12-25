@@ -496,10 +496,14 @@ static struct attribute_group clkbuf_attr_group = {
 
 int clkbuf_debug_init(struct clkbuf_dts *array, struct device *dev)
 {
+	static bool debug_inited;
 	int ret = 0;
 
 	CLKBUF_DBG("\n");
 	set_dts_array(array);
+
+	if (debug_inited)
+		return 0;
 
 	/* create /sys/kernel/clkbuf/xxx */
 	ret = sysfs_create_group(kernel_kobj, &clkbuf_attr_group);
@@ -508,6 +512,7 @@ int clkbuf_debug_init(struct clkbuf_dts *array, struct device *dev)
 		return ret;
 	}
 
+	debug_inited = true;
 	CLKBUF_DBG("\n");
 	return 0;
 }

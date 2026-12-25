@@ -284,9 +284,7 @@ err_out:
 
 	return NULL;
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_alloc_clk_data);
-#endif
 
 void mtk_free_clk_data(struct clk_onecell_data *clk_data)
 {
@@ -296,9 +294,7 @@ void mtk_free_clk_data(struct clk_onecell_data *clk_data)
 	kfree(clk_data->clks);
 	kfree(clk_data);
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_free_clk_data);
-#endif
 
 void mtk_clk_register_fixed_clks(const struct mtk_fixed_clk *clks,
 		int num, struct clk_onecell_data *clk_data)
@@ -325,9 +321,7 @@ void mtk_clk_register_fixed_clks(const struct mtk_fixed_clk *clks,
 			clk_data->clks[rc->id] = clk;
 	}
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_register_fixed_clks);
-#endif
 
 void mtk_clk_register_factors(const struct mtk_fixed_factor *clks,
 		int num, struct clk_onecell_data *clk_data)
@@ -354,9 +348,7 @@ void mtk_clk_register_factors(const struct mtk_fixed_factor *clks,
 			clk_data->clks[ff->id] = clk;
 	}
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_register_factors);
-#endif
 
 int mtk_clk_register_gates_with_dev(struct device_node *node,
 		const struct mtk_gate *clks,
@@ -423,9 +415,7 @@ int mtk_clk_register_gates(struct device_node *node,
 	return mtk_clk_register_gates_with_dev(node,
 		clks, num, clk_data, NULL);
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_register_gates);
-#endif
 
 struct clk *mtk_clk_register_composite(const struct mtk_composite *mc,
 		void __iomem *base, spinlock_t *lock)
@@ -540,9 +530,7 @@ void mtk_clk_register_composites(const struct mtk_composite *mcs,
 			clk_data->clks[mc->id] = clk;
 	}
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_register_composites);
-#endif
 
 void mtk_clk_register_dividers(const struct mtk_clk_divider *mcds,
 			int num, void __iomem *base, spinlock_t *lock,
@@ -571,9 +559,7 @@ void mtk_clk_register_dividers(const struct mtk_clk_divider *mcds,
 			clk_data->clks[mcd->id] = clk;
 	}
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL(mtk_clk_register_dividers);
-#endif
 
 int mtk_clk_simple_probe(struct platform_device *pdev)
 {
@@ -613,8 +599,6 @@ int mtk_clk_simple_probe(struct platform_device *pdev)
 
 	return of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL(mtk_clk_simple_probe);
-#endif
 
 MODULE_LICENSE("GPL");

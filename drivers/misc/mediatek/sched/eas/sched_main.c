@@ -1176,8 +1176,8 @@ static int __init mtk_scheduler_init(void)
 
 #if IS_ENABLED(CONFIG_DETECT_HUNG_TASK)
 	//ret = register_trace_android_vh_check_uninterrupt_tasks(mtk_check_d_tasks, NULL);
-	if (ret)
-		pr_info("register mtk_check_d_tasks hooks failed, returned %d\n", ret);
+	//if (ret)
+	//	pr_info("register mtk_check_d_tasks hooks failed, returned %d\n", ret);
 #endif
 	ret = register_trace_android_vh_setscheduler_uclamp(mtk_setscheduler_uclamp, NULL);
 	if (ret)

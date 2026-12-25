@@ -28,6 +28,8 @@ static struct cmdqMDPFuncStruct *cmdq_mdp_get_func_priv(void)
 static bool cmdq_core_is_valid_group_priv(u32 engGroup)
 {
 	/* check range */
+	if (!cmdq_mdp_get_func_priv()->getGroupMax)
+		return false;
 	if (engGroup >= cmdq_mdp_get_func_priv()->getGroupMax())
 		return false;
 
@@ -44,12 +46,16 @@ EXPORT_SYMBOL(cmdq_core_should_print_msg);
 
 u32 mdp_get_group_isp(void)
 {
+	if (!cmdq_mdp_get_func_priv()->getGroupIsp)
+		return ~0U;
 	return cmdq_mdp_get_func_priv()->getGroupIsp();
 }
 EXPORT_SYMBOL(mdp_get_group_isp);
 
 u32 mdp_get_group_wpe(void)
 {
+	if (!cmdq_mdp_get_func_priv()->getGroupWpe)
+		return ~0U;
 	return cmdq_mdp_get_func_priv()->getGroupWpe();
 }
 EXPORT_SYMBOL(mdp_get_group_wpe);

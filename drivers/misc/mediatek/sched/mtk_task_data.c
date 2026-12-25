@@ -4,15 +4,18 @@
  */
 #include <linux/init.h>
 #include <linux/module.h>
+#include <linux/rcupdate.h>
 #include <linux/sched.h>
+#include <linux/sched/signal.h>
 #include <linux/slab.h>
+#include <sched/sched.h>
 #include <trace/hooks/sched.h>
 #include "common.h"
 
 static struct kmem_cache *mtk_task_cache;
 static struct mtk_task mtk_task_fallback;
 
-struct mtk_task *mtk_task_ensure(struct task_struct *p)
+static struct mtk_task *mtk_task_alloc(struct task_struct *p, gfp_t gfp)
 {
 	struct mtk_task *mt, *prev;
 
@@ -26,7 +29,7 @@ struct mtk_task *mtk_task_ensure(struct task_struct *p)
 	if (unlikely(!mtk_task_cache))
 		return &mtk_task_fallback;
 
-	mt = kmem_cache_zalloc(mtk_task_cache, GFP_ATOMIC);
+	mt = kmem_cache_zalloc(mtk_task_cache, gfp);
 	if (unlikely(!mt))
 		return &mtk_task_fallback;
 
@@ -40,12 +43,32 @@ struct mtk_task *mtk_task_ensure(struct task_struct *p)
 
 	return mt;
 }
+
+struct mtk_task *mtk_task_ensure(struct task_struct *p)
+{
+	/*
+	 * Callers frequently hold rq->__lock (raw_spinlock_t). Avoid
+	 * __GFP_KSWAPD_RECLAIM so the page allocator never wakes kswapd and
+	 * recursively re-enters scheduler locks.
+	 */
+	return mtk_task_alloc(p, __GFP_HIGH | __GFP_NOWARN);
+}
 EXPORT_SYMBOL_GPL(mtk_task_ensure);
 
 static void mtk_dup_task_struct_hook(void *unused, struct task_struct *tsk,
 				     struct task_struct *orig)
 {
+	struct mtk_task *mt;
+
 	WRITE_ONCE(tsk->android_vendor_data1[0], 0);
+	if (unlikely(!mtk_task_cache))
+		return;
+
+	mt = kmem_cache_zalloc(mtk_task_cache, GFP_KERNEL);
+	if (likely(mt)) {
+		mt->task = tsk;
+		WRITE_ONCE(tsk->android_vendor_data1[0], (u64)(uintptr_t)mt);
+	}
 }
 
 static void mtk_free_task_hook(void *unused, struct task_struct *tsk)
@@ -59,7 +82,8 @@ static void mtk_free_task_hook(void *unused, struct task_struct *tsk)
 
 static int __init mtk_task_data_init(void)
 {
-	int ret;
+	struct task_struct *g, *p;
+	int cpu, ret;
 
 	mtk_task_cache = KMEM_CACHE(mtk_task, SLAB_HWCACHE_ALIGN);
 	if (!mtk_task_cache)
@@ -72,6 +96,18 @@ static int __init mtk_task_data_init(void)
 	ret = register_trace_android_vh_free_task(mtk_free_task_hook, NULL);
 	if (ret)
 		pr_warn("mtk_task_data: register free_task failed: %d\n", ret);
+
+	for_each_possible_cpu(cpu) {
+		struct rq *rq = cpu_rq(cpu);
+
+		if (rq && rq->idle)
+			mtk_task_alloc(rq->idle, GFP_KERNEL);
+	}
+
+	rcu_read_lock();
+	for_each_process_thread(g, p)
+		mtk_task_alloc(p, __GFP_HIGH | __GFP_NOWARN);
+	rcu_read_unlock();
 
 	return 0;
 }

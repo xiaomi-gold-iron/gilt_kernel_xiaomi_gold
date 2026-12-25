@@ -1389,8 +1389,6 @@ void mtk_clk_register_plls(struct device_node *node,
 
 	is_registered = true;
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_register_plls);
-#endif
 
 MODULE_LICENSE("GPL");

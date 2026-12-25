@@ -705,7 +705,11 @@ void inc_nr_over_thres_running(void *data, struct rq *rq, struct task_struct *p,
 {
 #if IS_ENABLED(CONFIG_CFS_BANDWIDTH)
 	struct cfs_rq *cfs_rq;
-	struct sched_entity *se = &p->se;
+	struct sched_entity *se;
+
+	if (unlikely(!p))
+		return;
+	se = &p->se;
 
 	for_each_sched_entity(se) {
 		cfs_rq = cfs_rq_of(se);
@@ -713,6 +717,9 @@ void inc_nr_over_thres_running(void *data, struct rq *rq, struct task_struct *p,
 		if (cfs_rq_throttled(cfs_rq))
 			return;
 	}
+#else
+	if (unlikely(!p))
+		return;
 #endif
 	sched_update_nr_over_thres_prod(p, cpu_of(rq), 1);
 }
@@ -721,7 +728,11 @@ void dec_nr_over_thres_running(void *data, struct rq *rq, struct task_struct *p,
 {
 #if IS_ENABLED(CONFIG_CFS_BANDWIDTH)
 	struct cfs_rq *cfs_rq;
-	struct sched_entity *se = &p->se;
+	struct sched_entity *se;
+
+	if (unlikely(!p))
+		return;
+	se = &p->se;
 
 	for_each_sched_entity(se) {
 		cfs_rq = cfs_rq_of(se);

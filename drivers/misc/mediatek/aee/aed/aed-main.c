@@ -2268,6 +2268,9 @@ AED_PROC_CURRENT_KE_FOPS(ee_coredump);
 
 static int aed_proc_init(void)
 {
+#if !IS_BUILTIN(CONFIG_MTK_AEE_MRDUMP)
+	proc_mkdir("aed", NULL);
+#endif
 	/* 0400: S_IRUSR */
 	AED_PROC_ENTRY(aed/current-ee-coredump, current_ke_ee_coredump, 0400);
 

@@ -115,6 +115,8 @@ static int lpm_cpuidle_state_enter(struct cpuidle_device *dev,
 	return lpm_state_enter(lpm_state_cpuidle, dev, drv, idx);
 }
 
+static struct cpumask cpuidle_cpumask;
+
 static int lpm_cpuidle_state_percpu_set(int cpu, struct lpm_module_reg *p)
 {
 	struct lpm_state_enter_fp *fp = &p->data.fp;
@@ -130,6 +132,12 @@ static int lpm_cpuidle_state_percpu_set(int cpu, struct lpm_module_reg *p)
 		return -EINVAL;
 	}
 
+	if (cpumask_test_and_set_cpu(cpu, &cpuidle_cpumask)) {
+		pr_info("[name:mtk_lpm][P] - cpuidle state already registered (%d) (%s:%d)\n",
+					cpu, __func__, __LINE__);
+		return 0;
+	}
+
 	for (idx = 1; idx < drv->state_count; ++idx) {
 		if (!IS_LPM_MODS_VALID(idx)) {
 			pr_info("[name:mtk_lpm][P] - mod(%s) out of index (%d) (%s:%d)\n",
@@ -139,12 +147,14 @@ static int lpm_cpuidle_state_percpu_set(int cpu, struct lpm_module_reg *p)
 		}
 
 		ptr = &per_cpu(lpm_cstate, cpu);
-		if (fp->state) {
+		if (fp->state && drv->states[idx].enter &&
+		    drv->states[idx].enter != fp->state) {
 			ptr->cpuidle[idx] = drv->states[idx].enter;
 			drv->states[idx].enter = fp->state;
 			pr_info("%s state set cpu %d", __func__, cpu);
 		}
-		if (fp->s2idle) {
+		if (fp->s2idle && drv->states[idx].enter_s2idle &&
+		    drv->states[idx].enter_s2idle != fp->s2idle) {
 			ptr->s2idle[idx] = drv->states[idx].enter_s2idle;
 			drv->states[idx].enter_s2idle = fp->s2idle;
 		}
@@ -407,9 +417,13 @@ static int lpm_state_enter(int type, struct cpuidle_device *dev,
 	ret = lpm_cpuidle_prepare(drv, idx);
 	idx = ret ? 0 : idx;
 	if (type == lpm_state_s2idle)
-		ret = cstate->s2idle[idx](dev, drv, idx);
+		ret = (cstate->s2idle[idx] &&
+		       cstate->s2idle[idx] != lpm_s2idle_state_enter) ?
+		      cstate->s2idle[idx](dev, drv, idx) : -EINVAL;
 	else
-		ret = cstate->cpuidle[idx](dev, drv, idx);
+		ret = (cstate->cpuidle[idx] &&
+		       cstate->cpuidle[idx] != lpm_cpuidle_state_enter) ?
+		      cstate->cpuidle[idx](dev, drv, idx) : -EINVAL;
 	lpm_cpuidle_resume(drv, idx, ret);
 
 	return ret;

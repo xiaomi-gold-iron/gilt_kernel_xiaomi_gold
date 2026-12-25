@@ -802,9 +802,7 @@ const struct clk_ops mtk_mux_clr_set_upd_ops = {
 	.set_parent = mtk_clk_mux_set_parent_setclr_upd_lock,
 	.determine_rate = mtk_clk_mux_determine_rate_dummy,
 };
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_mux_clr_set_upd_ops);
-#endif
 
 const struct clk_ops mtk_mux_gate_ops = {
 	.enable = mtk_clk_mux_enable,
@@ -834,9 +832,7 @@ const struct clk_ops mtk_mux_gate_clr_set_upd_ops = {
 	.set_parent = mtk_clk_mux_set_parent_setclr_upd_lock,
 	.determine_rate = mtk_clk_mux_determine_rate_dummy,
 };
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_mux_gate_clr_set_upd_ops);
-#endif
 
 const struct clk_ops mtk_mux_gate_fenc_clr_set_upd_2_ops = {
 	.enable = mtk_clk_mux_fenc_enable_setclr,
@@ -1008,9 +1004,7 @@ int mtk_clk_register_muxes(const struct mtk_mux *muxes,
 
 	return 0;
 }
-#if !IS_BUILTIN(CONFIG_COMMON_CLK_MEDIATEK)
 EXPORT_SYMBOL_GPL(mtk_clk_register_muxes);
-#endif
 
 static int mtk_clk_mux_user_determine_rate(struct clk_hw *hw, struct clk_rate_request *req)
 {
