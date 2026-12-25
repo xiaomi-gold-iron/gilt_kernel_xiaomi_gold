@@ -444,18 +444,25 @@ void shm_destroy_orphaned(struct ipc_namespace *ns)
 /* Locking assumes this will only be called with task == current */
 void exit_shm(struct task_struct *task)
 {
+	if (!task->sysvshm)
+		return;
+
 	for (;;) {
 		struct shmid_kernel *shp;
 		struct ipc_namespace *ns;
 
 		task_lock(task);
 
-		if (list_empty(&task->sysvshm.shm_clist)) {
+		if (list_empty(&task->sysvshm->shm_clist)) {
+			struct sysv_shm *shm = task->sysvshm;
+
+			task->sysvshm = NULL;
 			task_unlock(task);
+			kfree(shm);
 			break;
 		}
 
-		shp = list_first_entry(&task->sysvshm.shm_clist, struct shmid_kernel,
+		shp = list_first_entry(&task->sysvshm->shm_clist, struct shmid_kernel,
 				shm_clist);
 
 		/*
@@ -721,6 +728,15 @@ static int newseg(struct ipc_namespace *ns, struct ipc_params *params)
 			ns->shm_tot + numpages > ns->shm_ctlall)
 		return -ENOSPC;
 
+	if (unlikely(!current->sysvshm)) {
+		struct sysv_shm *shm = kmalloc(sizeof(*shm), GFP_KERNEL_ACCOUNT);
+
+		if (unlikely(!shm))
+			return -ENOMEM;
+		INIT_LIST_HEAD(&shm->shm_clist);
+		current->sysvshm = shm;
+	}
+
 	shp = kmalloc(sizeof(*shp), GFP_KERNEL_ACCOUNT);
 	if (unlikely(!shp))
 		return -ENOMEM;
@@ -784,7 +800,7 @@ static int newseg(struct ipc_namespace *ns, struct ipc_params *params)
 	shp->ns = ns;
 
 	task_lock(current);
-	list_add(&shp->shm_clist, &current->sysvshm.shm_clist);
+	list_add(&shp->shm_clist, &current->sysvshm->shm_clist);
 	task_unlock(current);
 
 	/*
