@@ -533,10 +533,13 @@ jobs:
           present = {p.name for p in out_dir.glob("*.ko")}
           extra = [m.strip() for m in res_file.read_text().splitlines() if m.strip() in present]
           for src_load, dst_name in ((load_vr, "modules.load"), (load_rec, "modules.load.recovery")):
-              ordered = list(extra)
+              ordered = []
               for m in src_load.read_text().splitlines():
                   m = m.strip()
                   if m in present and m not in ordered:
+                      ordered.append(m)
+              for m in extra:
+                  if m not in ordered:
                       ordered.append(m)
               (out_dir / dst_name).write_text("\n".join(ordered) + "\n")
           for fname in ("modules.dep", "modules.softdep", "modules.alias", "modules.devname"):

@@ -105,8 +105,13 @@ static unsigned int *mb_km_addr(void)
 	const u8 *name = mb_kn;
 	unsigned int loop = *mb_kns;
 
-	while (loop--)
-		name = name + (*name) + 1;
+	while (loop--) {
+		unsigned int len = *name++;
+
+		if (len & 0x80)
+			len = (len & 0x7F) | (*name++ << 7);
+		name += len;
+	}
 
 	return (unsigned int *)round_up((unsigned long)name, 8);
 }
@@ -154,7 +159,16 @@ static unsigned int mb_checking_names(unsigned int off,
 	data = mb_kn + off;
 	len = *data;
 	data++;
-	off += len + 1;
+	off++;
+
+	/* If MSB is 1, it is a "big" symbol, so needs an additional byte. */
+	if ((len & 0x80) != 0) {
+		len = (len & 0x7F) | (*data << 7);
+		data++;
+		off++;
+	}
+
+	off += len;
 
 	while (len) {
 		tptr = mb_ktt + *(mb_kti + *data);
