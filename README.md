@@ -2,13 +2,13 @@
 
 # 🔥 Gilt Kernel
 
-### Performance • Stability • Control
+### Performance • Stealth • Stability • Control
 
 **A feature-rich custom kernel for Redmi Note 13 5G / 13R Pro 5G / POCO X6 Neo 5G (`gold` / `iron`).**
 
 [![BakaSU](https://img.shields.io/badge/BakaSU-Multi--Manager-green)](https://github.com/Baka-SU/BakaSU)
 [![SUSFS](https://img.shields.io/badge/SUSFS-gki--android16--6.12-orange)](https://gitlab.com/simonpunk/susfs4ksu)
-[![ZeroMount](https://img.shields.io/badge/ZeroMount-Integrated-blueviolet)](https://github.com/Enginex0/zeromount)
+[![NoMount](https://img.shields.io/badge/NoMount-Integrated-blueviolet)](https://github.com/maxsteeel/nomount)
 [![Linux 6.12](https://img.shields.io/badge/Kernel-Linux%206.12-blue)](#-kernel-information)
 [![MediaTek MT6833](https://img.shields.io/badge/Platform-MediaTek%20MT6833-purple)](#-supported-devices)
 [![License](https://img.shields.io/badge/License-GPL%20v2-green)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
@@ -53,7 +53,7 @@ The project combines kernel features, upstream Linux backports, scheduler and me
 
 Stock prebuilt MediaTek GKI kernels keep conservative defaults and lack features power users expect. Gilt Kernel fills that gap:
 
-- **Root done right** — BakaSU with Multi-Manager support (`BakaSU`, `KernelSU-Next`, `KernelSU`, `KowSU`), SUSFS, ZeroMount, and Baseband-Guard for seamless root and hiding.
+- **Root done right** — BakaSU with Multi-Manager support (`BakaSU`, `KernelSU-Next`, `KernelSU`, `KowSU`), SUSFS, NoMount, and Baseband-Guard for seamless root and hiding.
 - **Performance without compromise** — CASS capacity-aware scheduling (CFS + RT), ADIOS default I/O scheduler, arm64 vDSO `getrandom()`, and curated optimization patches improve responsiveness without hurting battery life.
 - **Modern networking** — BBRv3 as default, FQ-PIE/PIE/CAKE qdiscs, IPSet, IPv6 NAT, and TTL manipulation out of the box.
 - **Boot-only GKI compatibility** — verified against `android/abi_gki_aarch64.stg` on every CI build, so one AnyKernel3 package flashes cleanly onto `boot` across Stock HyperOS and AOSP/LineageOS ROMs (Android 14–17).
@@ -73,7 +73,7 @@ Stock prebuilt MediaTek GKI kernels keep conservative defaults and lack features
 
 - [**BakaSU**](https://github.com/Baka-SU/BakaSU) — KernelSU-based root solution operating in kernel mode with **Multi-Manager Support**, working with `BakaSU`, [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next), [KernelSU](https://github.com/tiann/KernelSU), and [KowSU](https://github.com/deepongi-labs/KernelSU-KoWSU).
 - [**SUSFS**](https://gitlab.com/simonpunk/susfs4ksu) — kernel-side hiding using SUSFS (`gki-android16-6.12`): suspicious paths and mounts, kstat spoofing, open redirect, suspicious maps, uname/cmdline spoofing, and AVC/symbol hiding.
-- [**ZeroMount**](https://github.com/Enginex0/zeromount) — VFS path redirection and virtual file injection without polluting mount tables, coexisting with SUSFS and Linux 6.12 `mnt_idmap`.
+- [**NoMount**](https://github.com/maxsteeel/nomount) — VFS path redirection and virtual file injection without polluting mount tables, coexisting with SUSFS and Linux 6.12 `mnt_idmap`.
 - [**Baseband-Guard**](https://github.com/vc-teahouse/Baseband-guard) — LSM-based protection that blocks unauthorized writes to critical partitions and device nodes while keeping boot/recovery flashing working.
 
 ### ⚡ Performance
@@ -106,7 +106,7 @@ Stock prebuilt MediaTek GKI kernels keep conservative defaults and lack features
 
 ## ✅ Recently Landed
 
-- ✅ **ZeroMount VFS Redirection** — replaced NoMount with ZeroMount (`CONFIG_ZEROMOUNT=y`), coexisting cleanly with SUSFS on 6.12.
+- ✅ **NoMount VFS Redirection** — integrated self-contained NoMount (`CONFIG_NOMOUNT=y`), coexisting cleanly with SUSFS on 6.12.
 - ✅ **CASS CPU Scheduler** — Capacity Aware Superset Scheduler for CFS + RT with `arch_scale_min_freq_capacity()` and DynamIQ `CACHE_HOT_BUDDY` tuning.
 - ✅ **arm64 vDSO `getrandom()`** — backported from Linux 6.12.
 - ✅ **ADIOS I/O Scheduler** — Adaptive Deadline I/O scheduler set as default.
@@ -176,7 +176,7 @@ make O=out gilt_defconfig LOCALVERSION=""
 make O=out -j"$(nproc)" LOCALVERSION="" Image.gz modules
 ```
 
-Output kernel image will be at `out/arch/arm64/boot/Image.gz`. Submodules (`BakaSU`, `Baseband-guard`, `susfs4ksu`) must be initialized, so run `git submodule update --init --recursive` if you cloned without `--recurse-submodules`.
+Output kernel image will be at `out/arch/arm64/boot/Image.gz`. Submodules (`BakaSU`, `Baseband-guard`, `NoMount`, `susfs4ksu`) must be initialized, so run `git submodule update --init --recursive` if you cloned without `--recurse-submodules`.
 
 ### 🤖 Continuous Integration
 
@@ -189,7 +189,7 @@ The workflow in [build.yml](.github/workflows/build.yml) builds `gilt_defconfig`
 | **Bootloop after flashing** | Boot to recovery or fastboot and restore your backed-up `boot.img`: `fastboot flash boot boot.img` |
 | **No root access** | Install a supported manager (`BakaSU`, `KernelSU-Next`, `KernelSU`, or `KowSU`) and reboot |
 | **App detects root (Play Integrity)** | Enable DenyList / SUSFS hiding features in your manager and SUSFS module |
-| **Modules do not mount via ZeroMount** | Ensure you have a compatible ZeroMount userspace module installed |
+| **Modules do not mount via NoMount** | Ensure you have a compatible NoMount userspace module installed |
 | **Wi-Fi / BT broken** | Restore your ROM's matching `boot.img` and re-flash only the AnyKernel3 zip; do not flash mismatched `vendor_boot` images |
 
 If none of these work, collect logs (`dmesg`, `logcat`) and open an issue on GitHub.
@@ -224,7 +224,7 @@ Contributions are welcome. Here's how you can help:
 - **Multi-Manager Reference** — [WildKernels](https://github.com/WildKernels/GKI_KernelSU_SUSFS)
 - **SUSFS** — [simonpunk](https://gitlab.com/simonpunk/susfs4ksu)
 - **Sultan Kernels (CASS & PM tuning)** — [kerneltoast](https://github.com/kerneltoast)
-- **ZeroMount** — [Enginex0](https://github.com/Enginex0/zeromount)
+- **NoMount** — [maxsteeel](https://github.com/maxsteeel/nomount)
 - **ADIOS I/O Scheduler** — Masahito Suzuki (firelzrd)
 - **Baseband-Guard** — [vc-teahouse](https://github.com/vc-teahouse/Baseband-guard)
 - **DroidSpaces-OSS & USB Arsenal** — [ravindu644](https://github.com/ravindu644)
