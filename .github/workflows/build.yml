@@ -89,7 +89,7 @@ jobs:
 
       - name: Restore ccache
         id: cache_restore
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.ccache
           key: ${{ runner.os }}-ccache-gilt-6.12-${{ github.sha }}
@@ -260,7 +260,7 @@ jobs:
 
       - name: Save ccache
         if: ${{ !cancelled() && steps.build_kernel.outcome == 'success' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.ccache
           key: ${{ runner.os }}-ccache-gilt-6.12-${{ github.sha }}
