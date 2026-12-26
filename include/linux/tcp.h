@@ -530,7 +530,9 @@ struct tcp_sock {
 	struct request_sock __rcu *fastopen_rsk;
 	struct saved_syn *saved_syn;
 
-	ANDROID_KABI_RESERVE(1);
+	ANDROID_KABI_USE2(1,
+		u8 fast_ack_mode:2, /* which fast ack mode ? */
+		u8 tlp_orig_data_app_limited:1 /* app-limited before TLP rtx? */);
 	ANDROID_OEM_DATA(1);
 };
 
