@@ -1,0 +1,73 @@
+name: Update Submodules
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-submodules-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Check and update submodules
+        id: sub
+        run: |
+          set -euo pipefail
+          updated=""
+          while IFS= read -r key_path; do
+            name="${key_path#submodule.}"
+            name="${name%.path}"
+            path="$(git config -f .gitmodules "submodule.${name}.path")"
+            branch="$(git config -f .gitmodules "submodule.${name}.branch" || true)"
+            cur="$(git ls-tree HEAD "$path" | awk '{print $3}')"
+            if [ -n "$branch" ]; then
+              git -C "$path" fetch --depth=1 origin "$branch"
+            else
+              git -C "$path" fetch --depth=1 origin HEAD
+            fi
+            new="$(git -C "$path" rev-parse FETCH_HEAD)"
+            if [ "$cur" = "$new" ]; then
+              echo "$path: up to date ($cur)"
+              continue
+            fi
+            echo "$path: updating $cur -> $new"
+            git -C "$path" checkout --detach "$new"
+            git add "$path"
+            updated="${updated}${path} (${cur:0:8} -> ${new:0:8})\n"
+          done < <(git config -f .gitmodules --name-only --get-regexp '\.path$')
+
+          if git diff --cached --quiet; then
+            echo "All submodules are already up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            printf "Updated:\n%b" "$updated"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "summary<<EOF"
+              printf "submodules: update pinned revisions\n\n%b" "$updated"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push updated submodules
+        if: steps.sub.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$MSG"
+          git push origin "HEAD:${{ github.ref_name }}"
+        env:
+          MSG: ${{ steps.sub.outputs.summary }}
