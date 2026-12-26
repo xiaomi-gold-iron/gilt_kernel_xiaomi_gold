@@ -6696,6 +6696,10 @@ fs_initcall(init_fs_namespace_sysctls);
 #endif /* CONFIG_SYSCTL */
 
 #ifdef CONFIG_KSU_SUSFS
+int susfs_get_non_sus_mnt_id_from_mnt(struct mount *orig_mnt);
+u64 susfs_get_non_sus_mnt_id_unique_from_mnt(struct mount *orig_mnt);
+struct vfsmount *susfs_get_non_sus_vfsmnt_from_vfsmnt(struct vfsmount *vfsmnt);
+
 /* - To retrieve the non sus mnt_id from mount */
 int susfs_get_non_sus_mnt_id_from_mnt(struct mount *orig_mnt) {
 	struct mount *mnt = orig_mnt;
