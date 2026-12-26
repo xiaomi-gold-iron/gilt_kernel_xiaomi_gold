@@ -43,7 +43,7 @@ jobs:
               continue
             fi
             echo "$path: updating $cur -> $new"
-            git -C "$path" checkout --detach "$new"
+            git -C "$path" checkout -q --detach "$new"
             git add "$path"
             updated="${updated}${path} (${cur:0:8} -> ${new:0:8})\n"
           done < <(git config -f .gitmodules --name-only --get-regexp '\.path$')
