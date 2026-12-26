@@ -54,7 +54,7 @@ jobs:
           sudo mv "$RUNNER_TEMP/mkbootimg" /opt/mkbootimg
           sudo chmod +x /opt/mkbootimg/mkbootimg.py
           sudo ln -sf /opt/mkbootimg/mkbootimg.py /usr/local/bin/mkbootimg
-          git clone --depth=1 --recurse-submodules --shallow-submodules --branch v1.29 \
+          git clone --depth=1 --recurse-submodules --shallow-submodules --branch v1.32 \
             https://git.kernel.org/pub/scm/devel/pahole/pahole.git "$RUNNER_TEMP/pahole"
           cmake -S "$RUNNER_TEMP/pahole" -B "$RUNNER_TEMP/pahole/build" \
             -D__LIB=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
@@ -531,7 +531,7 @@ jobs:
 
       - name: Publish Gilt AnyKernel3 zip to Release
         if: ${{ inputs.publish_release == true }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Gilt Kernel CI (latest)
