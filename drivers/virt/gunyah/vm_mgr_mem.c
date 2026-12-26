@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (c) 2023-2024 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
 #define pr_fmt(fmt) "gunyah_vm_mgr: " fmt
 
 #include <asm/gunyah.h>
+#include <linux/cred.h>
+#include <linux/falloc.h>
 #include <linux/mm.h>
 #include <linux/pagemap.h>
-#include <linux/xarray.h>
 
 #include "rsc_mgr.h"
 #include "vm_mgr.h"
@@ -160,17 +161,17 @@ int gunyah_vm_provide_folio(struct gunyah_vm *ghvm, struct folio *folio,
 	int ret, tmp;
 
 	/* clang-format off */
-	if (!gunyah_vm_is_protected(ghvm)) {
-		guest_extent = __first_resource(&ghvm->guest_private_extent_ticket);
-		host_extent = __first_resource(&ghvm->host_shared_extent_ticket);
+	if (!ghvm->is_protected) {
+		guest_extent = __first_resource(&ghvm->guest_paged_extent_ticket);
+		host_extent = __first_resource(&ghvm->host_unprotected_extent_ticket);
 		tag |= SHARE_TAG;
 		if (write)
 			access = GUNYAH_PAGETABLE_ACCESS_RWX;
 		else
 			access = GUNYAH_PAGETABLE_ACCESS_RX;
 	} else if (share) {
-		guest_extent = __first_resource(&ghvm->guest_shared_extent_ticket);
-		host_extent = __first_resource(&ghvm->host_shared_extent_ticket);
+		guest_extent = __first_resource(&ghvm->guest_protected_shared_extent_ticket);
+		host_extent = __first_resource(&ghvm->host_unprotected_extent_ticket);
 		map_flags |= BIT(GUNYAH_ADDRSPACE_MAP_FLAG_VMMIO);
 		tag |= SHARE_TAG;
 		if (write)
@@ -178,8 +179,8 @@ int gunyah_vm_provide_folio(struct gunyah_vm *ghvm, struct folio *folio,
 		else
 			access = GUNYAH_PAGETABLE_ACCESS_R;
 	} else {
-		guest_extent = __first_resource(&ghvm->guest_private_extent_ticket);
-		host_extent = __first_resource(&ghvm->host_private_extent_ticket);
+		guest_extent = __first_resource(&ghvm->guest_paged_extent_ticket);
+		host_extent = __first_resource(&ghvm->host_protected_extent_ticket);
 		map_flags |= BIT(GUNYAH_ADDRSPACE_MAP_FLAG_PRIVATE);
 		if (write)
 			access = GUNYAH_PAGETABLE_ACCESS_RWX;
@@ -282,24 +283,24 @@ static int __gunyah_vm_reclaim_folio_locked(struct gunyah_vm *ghvm, void *entry,
 		map_flags |= BIT(GUNYAH_ADDRSPACE_MAP_FLAG_NOSYNC);
 
 	/* clang-format off */
-	if (!gunyah_vm_is_protected(ghvm)) {
-		guest_extent = __first_resource(&ghvm->guest_private_extent_ticket);
-		host_extent = __first_resource(&ghvm->host_shared_extent_ticket);
+	if (!ghvm->is_protected) {
+		guest_extent = __first_resource(&ghvm->guest_paged_extent_ticket);
+		host_extent = __first_resource(&ghvm->host_unprotected_extent_ticket);
 		if (write)
 			access = GUNYAH_PAGETABLE_ACCESS_RWX;
 		else
 			access = GUNYAH_PAGETABLE_ACCESS_RX;
 	} else if (share) {
-		guest_extent = __first_resource(&ghvm->guest_shared_extent_ticket);
-		host_extent = __first_resource(&ghvm->host_shared_extent_ticket);
+		guest_extent = __first_resource(&ghvm->guest_protected_shared_extent_ticket);
+		host_extent = __first_resource(&ghvm->host_unprotected_extent_ticket);
 		map_flags |= BIT(GUNYAH_ADDRSPACE_MAP_FLAG_VMMIO);
 		if (write)
 			access = GUNYAH_PAGETABLE_ACCESS_RW;
 		else
 			access = GUNYAH_PAGETABLE_ACCESS_R;
 	} else {
-		guest_extent = __first_resource(&ghvm->guest_private_extent_ticket);
-		host_extent = __first_resource(&ghvm->host_private_extent_ticket);
+		guest_extent = __first_resource(&ghvm->guest_paged_extent_ticket);
+		host_extent = __first_resource(&ghvm->host_protected_extent_ticket);
 		map_flags |= BIT(GUNYAH_ADDRSPACE_MAP_FLAG_PRIVATE);
 		if (write)
 			access = GUNYAH_PAGETABLE_ACCESS_RWX;
@@ -697,16 +698,9 @@ unlock:
 	return ret;
 }
 
-/*
- * Only unprotected VMs are recorded; a VM missing from the table is treated as
- * protected. Kept outside struct gunyah_vm to avoid changing its KMI layout.
- */
-static DEFINE_XARRAY(gunyah_unprotected_vms);
-
 int gunyah_vm_set_protected(struct gunyah_vm *ghvm)
 {
 	struct gunyah_vm_binding *b;
-	int ret = 0;
 
 	down_read(&ghvm->bindings_lock);
 	b = mtree_load(&ghvm->bindings, ghvm->config_image.parcel.start);
@@ -719,23 +713,9 @@ int gunyah_vm_set_protected(struct gunyah_vm *ghvm)
 	 * If the Image parcel also called the primary parcel is lent, then the VM is
 	 * considered to be a protected VM.
 	 */
-	if (b->share_type == VM_MEM_LEND)
-		xa_erase(&gunyah_unprotected_vms, (unsigned long)ghvm);
-	else
-		ret = xa_err(xa_store(&gunyah_unprotected_vms, (unsigned long)ghvm,
-				      xa_mk_value(1), GFP_KERNEL));
+	ghvm->is_protected = b->share_type == VM_MEM_LEND;
 	up_read(&ghvm->bindings_lock);
-	return ret;
-}
-
-bool gunyah_vm_is_protected(struct gunyah_vm *ghvm)
-{
-	return !xa_load(&gunyah_unprotected_vms, (unsigned long)ghvm);
-}
-
-void gunyah_vm_clear_protected(struct gunyah_vm *ghvm)
-{
-	xa_erase(&gunyah_unprotected_vms, (unsigned long)ghvm);
+	return 0;
 }
 
 /*
@@ -859,10 +839,101 @@ int gunyah_reclaim_parcels(struct gunyah_vm *ghvm, u64 start_gfn,
 	return ret2;
 }
 
+/*
+ * Remove the pvmfw range from its backing file before releasing its GUP pins.
+ * The pins keep the folios alive until the subsequent parcel reclaim drops
+ * them.
+ */
+static int gunyah_vm_punch_fw_hole(struct gunyah_vm *ghvm)
+{
+	struct gunyah_vm_binding *b;
+	struct vm_area_struct *vma;
+	unsigned long uaddr, end;
+	struct file *file;
+	const struct cred *old_cred;
+	u64 offset;
+	loff_t foffset;
+	int ret;
+
+	if (!ghvm->fw.config.size)
+		return 0;
+
+	down_read(&ghvm->bindings_lock);
+	b = mtree_load(&ghvm->bindings,
+		       gunyah_gpa_to_gfn(ghvm->fw.config.guest_phys_addr));
+	if (!b) {
+		ret = -ENOENT;
+		goto unlock_bindings;
+	}
+
+	if (b->mem_type != VM_MEM_USER || b->share_type != VM_MEM_LEND) {
+		ret = -EINVAL;
+		goto unlock_bindings;
+	}
+
+	if (ghvm->fw.config.guest_phys_addr < b->guest_phys_addr ||
+	    ghvm->fw.config.size > b->size ||
+	    ghvm->fw.config.guest_phys_addr - b->guest_phys_addr >
+		    b->size - ghvm->fw.config.size) {
+		ret = -EINVAL;
+		goto unlock_bindings;
+	}
+
+	offset = ghvm->fw.config.guest_phys_addr - b->guest_phys_addr;
+	if (offset > ULONG_MAX - b->userspace_addr ||
+	    ghvm->fw.config.size > ULONG_MAX - (b->userspace_addr + offset)) {
+		ret = -EOVERFLOW;
+		goto unlock_bindings;
+	}
+
+	uaddr = b->userspace_addr + offset;
+	end = uaddr + ghvm->fw.config.size;
+	up_read(&ghvm->bindings_lock);
+
+	mmap_read_lock(ghvm->mm_s);
+	vma = vma_lookup(ghvm->mm_s, uaddr);
+	if (!vma || end > vma->vm_end || !vma->vm_file) {
+		ret = -EINVAL;
+		goto unlock_mmap;
+	}
+
+	file = vma->vm_file;
+	get_file(file);
+	foffset = ((loff_t)vma->vm_pgoff << PAGE_SHIFT) +
+		  (uaddr - vma->vm_start);
+	mmap_read_unlock(ghvm->mm_s);
+
+	/*
+	 * The reclaim may run from a kworker. Use the backing file opener's
+	 * credentials so the write-permission check matches the original mapping.
+	 */
+	old_cred = override_creds(file->f_cred);
+	ret = vfs_fallocate(file, FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE,
+			    foffset, ghvm->fw.config.size);
+	revert_creds(old_cred);
+	fput(file);
+
+	return ret;
+
+unlock_mmap:
+	mmap_read_unlock(ghvm->mm_s);
+	return ret;
+
+unlock_bindings:
+	up_read(&ghvm->bindings_lock);
+	return ret;
+}
+
 int gunyah_reclaim_fw_parcel(struct gunyah_vm *ghvm, u32 mem_handle)
 {
+	int ret;
+
 	if (ghvm->fw.parcel.parcel.mem_handle != mem_handle)
 		return -EINVAL;
+
+	ret = gunyah_vm_punch_fw_hole(ghvm);
+	if (ret)
+		dev_warn(ghvm->parent, "Failed to punch fw hole: %d\n", ret);
 
 	return gunyah_reclaim_parcel(ghvm, &ghvm->fw.parcel);
 }
@@ -877,7 +948,6 @@ EXPORT_SYMBOL_GPL(gunyah_reclaim_fw_parcel);
  *
  * Use ULONG_MAX as the end_gfn to share all the bindings of the VM
  * provided enough space for parcels is present.
- * Bindings which already have a parcel are skipped.
  * Caller is responsible to free the parcels when parcels are done
  * being used.
  */
@@ -887,7 +957,7 @@ int gunyah_share_range_as_parcels(struct gunyah_vm *ghvm, u64 start_gfn,
 	struct gunyah_vm_binding *b;
 	unsigned long gfn = start_gfn;
 	u32 count = 0, n;
-	int ret = 0, ret_err;
+	int ret, ret_err;
 
 	/* Find the number of parcels needed to be created within the requested range*/
 	n = gunyah_count_bindings(ghvm, start_gfn, end_gfn);
@@ -899,9 +969,6 @@ int gunyah_share_range_as_parcels(struct gunyah_vm *ghvm, u64 start_gfn,
 	mt_for_each(&ghvm->bindings, b, gfn, end_gfn) {
 		u64 parcel_start = b->guest_phys_addr >> PAGE_SHIFT;
 		u64 parcel_pages = b->size >> PAGE_SHIFT;
-
-		if (b->vm_parcel)
-			continue;
 
 		if (count >= n) {
 			ret = -EAGAIN;
@@ -944,7 +1011,7 @@ int gunyah_setup_demand_paging(struct gunyah_vm *ghvm, u64 start_gfn,
 	int ret = 0;
 
 	down_read(&ghvm->bindings_lock);
-	if (gunyah_vm_is_protected(ghvm)) {
+	if (ghvm->is_protected) {
 		mt_for_each(&ghvm->bindings, b, gfn, end_gfn)
 			if (b->share_type == VM_MEM_LEND &&
 				!gunyah_vm_is_fw_binding(ghvm, b))
@@ -967,7 +1034,7 @@ int gunyah_setup_demand_paging(struct gunyah_vm *ghvm, u64 start_gfn,
 	gfn = start_gfn;
 	i = 0;
 	mt_for_each(&ghvm->bindings, b, gfn, end_gfn) {
-		if (gunyah_vm_is_protected(ghvm)) {
+		if (ghvm->is_protected) {
 			if (b->share_type != VM_MEM_LEND ||
 				gunyah_vm_is_fw_binding(ghvm, b))
 				continue;

@@ -36,4 +36,3 @@ config MTK_UART_APDMA
 	  When SERIAL_8250_MT6577 is enabled, and if you want to use DMA,
 	  you can enable the config. The DMA engine can only be used
 	  with MediaTek SoCs.
-source "drivers/dma/mediatek/Kconfig.mtk"

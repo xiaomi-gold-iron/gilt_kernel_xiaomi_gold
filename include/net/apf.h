@@ -64,8 +64,8 @@ struct apf_info {
  * or a negative errno on failure. Extended error messages may be reported via
  * @extack.
  *
- * Invoked with RTNL held (may sleep); drivers must still synchronize state
- * shared with the RX fast path.
+ * Invoked with the netdev instance lock held (may sleep); drivers must still
+ * synchronize state shared with the RX fast path.
  */
 struct apf_ops {
 	int (*get_info)(struct net_device *dev, struct netlink_ext_ack *extack,

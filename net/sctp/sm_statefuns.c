@@ -789,7 +789,7 @@ enum sctp_disposition sctp_sf_do_5_1D_ce(struct net *net,
 
 	peer_init = (struct sctp_init_chunk *)(chunk->subh.cookie_hdr + 1);
 	cid = peer_init->chunk_hdr.type;
-	if (!sctp_sk(sk)->hmac &&
+	if (!sctp_sk(sk)->cookie_auth_enable &&
 	    !sctp_verify_init(net, ep, asoc, cid, peer_init, chunk,
 			      &err_chk_p)) {
 		sctp_association_free(new_asoc);
@@ -2308,7 +2308,7 @@ enum sctp_disposition sctp_sf_do_5_2_4_dupcook(
 		peer_init = (struct sctp_init_chunk *)
 				(chunk->subh.cookie_hdr + 1);
 		cid = peer_init->chunk_hdr.type;
-		if (!sctp_sk(ep->base.sk)->hmac &&
+		if (!sctp_sk(ep->base.sk)->cookie_auth_enable &&
 		    !sctp_verify_init(net, ep, asoc, cid, peer_init, chunk,
 				      &err_chk_p)) {
 			sctp_association_free(new_asoc);
@@ -4409,7 +4409,7 @@ static enum sctp_ierror sctp_sf_authenticate(
 	struct sctp_shared_key *sh_key = NULL;
 	struct sctp_authhdr *auth_hdr;
 	__u8 *save_digest, *digest;
-	struct sctp_hmac *hmac;
+	const struct sctp_hmac *hmac;
 	unsigned int sig_len;
 	__u16 key_id;
 
@@ -6369,7 +6369,8 @@ static struct sctp_sackhdr *sctp_sm_pull_sack(struct sctp_chunk *chunk)
 	num_dup_tsns = ntohs(sack->num_dup_tsns);
 	len = sizeof(struct sctp_sackhdr);
 	len += (num_blocks + num_dup_tsns) * sizeof(__u32);
-	if (len > chunk->skb->len)
+	if (len > ntohs(chunk->chunk_hdr->length) -
+		  sizeof(struct sctp_chunkhdr))
 		return NULL;
 
 	skb_pull(chunk->skb, len);

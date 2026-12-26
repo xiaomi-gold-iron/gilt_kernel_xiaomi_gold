@@ -6,7 +6,6 @@
  */
 
 #include <linux/netdevice.h>
-#include <linux/rtnetlink.h>
 #include <linux/skbuff.h>
 #include <linux/init.h>
 #include <linux/slab.h>
@@ -16,8 +15,8 @@
 
 #include "apf_nl_gen.h"
 
-/* Acquire RTNL to serialise commands; released in net_apf_nl_post_doit().
- * This kernel has no netdev instance lock.
+/* Acquire the netdev instance lock to serialise commands per interface;
+ * released in net_apf_nl_post_doit().
  */
 int net_apf_nl_pre_doit(const struct genl_split_ops *ops, struct sk_buff *skb,
 			struct genl_info *info)
@@ -27,11 +26,9 @@ int net_apf_nl_pre_doit(const struct genl_split_ops *ops, struct sk_buff *skb,
 	if (GENL_REQ_ATTR_CHECK(info, NET_APF_A_IFINDEX))
 		return -EINVAL;
 
-	rtnl_lock();
-	dev = __dev_get_by_index(genl_info_net(info),
-				 nla_get_u32(info->attrs[NET_APF_A_IFINDEX]));
+	dev = netdev_get_by_index_lock(genl_info_net(info),
+				       nla_get_u32(info->attrs[NET_APF_A_IFINDEX]));
 	if (!dev) {
-		rtnl_unlock();
 		NL_SET_BAD_ATTR(info->extack, info->attrs[NET_APF_A_IFINDEX]);
 		return -ENODEV;
 	}
@@ -40,7 +37,7 @@ int net_apf_nl_pre_doit(const struct genl_split_ops *ops, struct sk_buff *skb,
 		NL_SET_ERR_MSG_ATTR(info->extack,
 				    info->attrs[NET_APF_A_IFINDEX],
 				    "APF not supported on device");
-		rtnl_unlock();
+		netdev_unlock(dev);
 		return -EOPNOTSUPP;
 	}
 
@@ -51,7 +48,7 @@ int net_apf_nl_pre_doit(const struct genl_split_ops *ops, struct sk_buff *skb,
 void net_apf_nl_post_doit(const struct genl_split_ops *ops, struct sk_buff *skb,
 			  struct genl_info *info)
 {
-	rtnl_unlock();
+	netdev_unlock(info->user_ptr[0]);
 }
 
 static struct sk_buff *apf_genlmsg_new(struct genl_info *info, size_t payload,

@@ -1,2 +1,0 @@
-LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
-obj-m += perf_helper.o

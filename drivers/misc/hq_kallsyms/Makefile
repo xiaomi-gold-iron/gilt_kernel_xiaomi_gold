@@ -1,4 +1,0 @@
-LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
-# SPDX-License-Identifier: GPL-2.0
-
-obj-$(CONFIG_HQ_KALLSYMS) += hq_kallsyms.o

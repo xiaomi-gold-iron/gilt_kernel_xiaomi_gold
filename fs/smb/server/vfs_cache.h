@@ -51,6 +51,7 @@ struct ksmbd_lock {
 struct stream {
 	char *name;
 	ssize_t size;
+	loff_t pos;
 };
 
 struct ksmbd_inode {
@@ -100,12 +101,15 @@ struct ksmbd_file {
 	__le32				coption;
 	__le32				cdoption;
 	__u64				create_time;
+	__u64				change_time;
+	__u64				allocation_size;
 	__u64				itime;
 
 	bool				is_nt_open;
 	bool				attrib_only;
 	/* writes data on open, see ksmbd_sharing_daccess() */
 	bool				implied_write;
+	bool				allocation_size_set;
 
 	char				client_guid[16];
 	char				create_guid[16];
@@ -128,6 +132,8 @@ struct ksmbd_file {
 	bool				is_durable;
 	bool				is_persistent;
 	bool				is_resilient;
+
+	bool                            is_posix_ctxt;
 	struct durable_owner		owner;
 };
 

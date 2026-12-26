@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (c) 2022-2024 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
 #define pr_fmt(fmt) "gunyah_vm_mgr: " fmt
@@ -19,14 +19,14 @@
 #include "vm_mgr.h"
 
 #define GUNYAH_VM_ADDRSPACE_LABEL 0
-// "To" extent for memory private to guest
-#define GUNYAH_VM_MEM_EXTENT_GUEST_PRIVATE_LABEL 0
+// "To" extent for main memory of the guest
+#define GUNYAH_VM_MEM_EXTENT_GUEST_PAGED_LABEL 0
 // "From" extent for memory shared with guest
-#define GUNYAH_VM_MEM_EXTENT_HOST_SHARED_LABEL 1
-// "To" extent for memory shared with the guest
-#define GUNYAH_VM_MEM_EXTENT_GUEST_SHARED_LABEL 3
+#define GUNYAH_VM_MEM_EXTENT_HOST_UNPROTECTED_LABEL 1
 // "From" extent for memory private to guest
-#define GUNYAH_VM_MEM_EXTENT_HOST_PRIVATE_LABEL 2
+#define GUNYAH_VM_MEM_EXTENT_HOST_PROTECTED_LABEL 2
+// "To" extent for memory shared with the protected guest
+#define GUNYAH_VM_MEM_EXTENT_GUEST_PROTECTED_SHARED_LABEL 3
 
 #define BOOT_CONTEXT_REG_MASK	GUNYAH_VM_BOOT_CONTEXT_REG(0xff, 0xff)
 
@@ -108,12 +108,8 @@ static long gunyah_vm_set_auth_type(struct gunyah_vm *ghvm,
 	return auth_vm->vm_attach(ghvm, auth_desc);
 }
 
-static struct gunyah_auth_vm_mgr_ops generic_no_demand_paging_vm_ops;
-
 static int gunyah_generic_pre_vm_configure(struct gunyah_vm *ghvm)
 {
-	struct gunyah_vm_binding *b;
-
 	/*
 	 * VMs use dtb mem parcel as the config image parcel as they
 	 * don't have any explicit auth image/metadata
@@ -121,28 +117,6 @@ static int gunyah_generic_pre_vm_configure(struct gunyah_vm *ghvm)
 
 	ghvm->config_image.parcel.start = gunyah_gpa_to_gfn(ghvm->dtb.config.guest_phys_addr);
 	ghvm->config_image.parcel.pages = gunyah_gpa_to_gfn(ghvm->dtb.config.size);
-
-	/*
-	 * Resource managers without demand paging map the config image
-	 * parcel at the base of the VM's memory and reject VMs with more
-	 * private memory than that parcel holds, so the parcel has to be
-	 * the whole binding which contains the dtb.
-	 */
-	if (!gunyah_rm_has_demand_paging(ghvm->rm, ghvm->vmid)) {
-		down_read(&ghvm->bindings_lock);
-		b = mtree_load(&ghvm->bindings, ghvm->config_image.parcel.start);
-		if (b) {
-			ghvm->config_image.parcel.start =
-				gunyah_gpa_to_gfn(b->guest_phys_addr);
-			ghvm->config_image.parcel.pages =
-				gunyah_gpa_to_gfn(b->size);
-		}
-		up_read(&ghvm->bindings_lock);
-		if (!b)
-			return -ENOENT;
-
-		ghvm->auth_vm_mgr_ops = &generic_no_demand_paging_vm_ops;
-	}
 
 	ghvm->config_image.image_offset = 0;
 	ghvm->config_image.image_size = 0;
@@ -176,22 +150,6 @@ static int gunyah_generic_pre_vm_init(struct gunyah_vm *ghvm)
 	return ret;
 }
 
-static int gunyah_generic_share_all_memory(struct gunyah_vm *ghvm)
-{
-	struct gunyah_vm_parcel *parcels;
-	int ret;
-
-	ret = gunyah_share_range_as_parcels(ghvm, 0, ULONG_MAX, &parcels);
-	if (ret) {
-		dev_warn(ghvm->parent,
-			 "Failed to share memory before init: %d\n", ret);
-		return ret;
-	}
-
-	ghvm->auth_vm_mgr_data = parcels;
-	return 0;
-}
-
 static int gunyah_generic_pre_vm_start(struct gunyah_vm *ghvm)
 {
 	int ret;
@@ -214,7 +172,7 @@ static int gunyah_generic_pre_vm_start(struct gunyah_vm *ghvm)
 	return ret;
 }
 
-void gunyah_generic_vm_start_fail(struct gunyah_vm *ghvm)
+static void gunyah_generic_vm_start_fail(struct gunyah_vm *ghvm)
 {
 	/**
 	 * need to rollback parcel_to_paged because RM is still
@@ -230,16 +188,6 @@ static struct gunyah_auth_vm_mgr_ops generic_vm_ops = {
 	.pre_vm_init = gunyah_generic_pre_vm_init,
 	.pre_vm_start = gunyah_generic_pre_vm_start,
 	.vm_start_fail = gunyah_generic_vm_start_fail,
-};
-
-/*
- * Resource managers without demand paging do not implement the address
- * layout and boot context calls either, and expect all of the memory of
- * the VM to be shared or lent before the VM is initialized.
- */
-static struct gunyah_auth_vm_mgr_ops generic_no_demand_paging_vm_ops = {
-	.pre_vm_configure = gunyah_generic_pre_vm_configure,
-	.pre_vm_init = gunyah_generic_share_all_memory,
 };
 
 static void gunyah_vm_put_function(struct gunyah_vm_function *fn)
@@ -781,14 +729,14 @@ static __must_check struct gunyah_vm *gunyah_vm_alloc(struct gunyah_rm *rm)
 		gunyah_vm_resource_ticket_unpopulate_noop;
 	gunyah_vm_add_resource_ticket(ghvm, &ghvm->addrspace_ticket);
 
-	setup_extent_ticket(ghvm, &ghvm->host_private_extent_ticket,
-			    GUNYAH_VM_MEM_EXTENT_HOST_PRIVATE_LABEL);
-	setup_extent_ticket(ghvm, &ghvm->host_shared_extent_ticket,
-			    GUNYAH_VM_MEM_EXTENT_HOST_SHARED_LABEL);
-	setup_extent_ticket(ghvm, &ghvm->guest_private_extent_ticket,
-			    GUNYAH_VM_MEM_EXTENT_GUEST_PRIVATE_LABEL);
-	setup_extent_ticket(ghvm, &ghvm->guest_shared_extent_ticket,
-			    GUNYAH_VM_MEM_EXTENT_GUEST_SHARED_LABEL);
+	setup_extent_ticket(ghvm, &ghvm->host_protected_extent_ticket,
+			    GUNYAH_VM_MEM_EXTENT_HOST_PROTECTED_LABEL);
+	setup_extent_ticket(ghvm, &ghvm->host_unprotected_extent_ticket,
+			    GUNYAH_VM_MEM_EXTENT_HOST_UNPROTECTED_LABEL);
+	setup_extent_ticket(ghvm, &ghvm->guest_paged_extent_ticket,
+			    GUNYAH_VM_MEM_EXTENT_GUEST_PAGED_LABEL);
+	setup_extent_ticket(ghvm, &ghvm->guest_protected_shared_extent_ticket,
+			    GUNYAH_VM_MEM_EXTENT_GUEST_PROTECTED_SHARED_LABEL);
 
 	ghvm->auth = GUNYAH_RM_VM_AUTH_NONE;
 	ghvm->auth_vm_mgr_ops = &generic_vm_ops;
@@ -1214,10 +1162,10 @@ static void _gunyah_vm_put(struct kref *kref)
 
 	/* clang-format off */
 	gunyah_vm_remove_resource_ticket(ghvm, &ghvm->addrspace_ticket);
-	gunyah_vm_remove_resource_ticket(ghvm, &ghvm->host_shared_extent_ticket);
-	gunyah_vm_remove_resource_ticket(ghvm, &ghvm->host_private_extent_ticket);
-	gunyah_vm_remove_resource_ticket(ghvm, &ghvm->guest_shared_extent_ticket);
-	gunyah_vm_remove_resource_ticket(ghvm, &ghvm->guest_private_extent_ticket);
+	gunyah_vm_remove_resource_ticket(ghvm, &ghvm->host_unprotected_extent_ticket);
+	gunyah_vm_remove_resource_ticket(ghvm, &ghvm->host_protected_extent_ticket);
+	gunyah_vm_remove_resource_ticket(ghvm, &ghvm->guest_protected_shared_extent_ticket);
+	gunyah_vm_remove_resource_ticket(ghvm, &ghvm->guest_paged_extent_ticket);
 	/* clang-format on */
 
 	ret = gunyah_vm_pre_vm_reset(ghvm);
@@ -1245,8 +1193,6 @@ static void _gunyah_vm_put(struct kref *kref)
 	}
 
 	WARN_ON(gunyah_reclaim_parcels(ghvm, 0, ULONG_MAX));
-	if (ghvm->auth_vm_mgr_ops == &generic_no_demand_paging_vm_ops)
-		kfree(ghvm->auth_vm_mgr_data);
 	down_write(&ghvm->bindings_lock);
 	mt_for_each(&ghvm->bindings, b, index, ULONG_MAX) {
 		mtree_erase(&ghvm->bindings, gunyah_gpa_to_gfn(b->guest_phys_addr));
@@ -1275,7 +1221,6 @@ static void _gunyah_vm_put(struct kref *kref)
 	xa_destroy(&ghvm->boot_context);
 	gunyah_rm_put(ghvm->rm);
 	mmdrop(ghvm->mm_s);
-	gunyah_vm_clear_protected(ghvm);
 	kfree(ghvm);
 }
 

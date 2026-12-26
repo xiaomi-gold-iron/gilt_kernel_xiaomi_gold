@@ -135,6 +135,7 @@ obj-y				+= ufs/
 obj-$(CONFIG_MEMSTICK)		+= memstick/
 obj-$(CONFIG_INFINIBAND)	+= infiniband/
 obj-y				+= firmware/
+obj-$(CONFIG_FWCTL)		+= fwctl/
 obj-$(CONFIG_CRYPTO)		+= crypto/
 obj-$(CONFIG_SUPERH)		+= sh/
 obj-y				+= clocksource/
@@ -160,7 +161,7 @@ obj-$(CONFIG_SOUNDWIRE)		+= soundwire/
 
 # Virtualization drivers
 obj-$(CONFIG_VIRT_DRIVERS)	+= virt/
-obj-$(subst m,y,$(CONFIG_HYPERV))	+= hv/
+obj-$(CONFIG_HYPERV)		+= hv/
 
 obj-$(CONFIG_PM_DEVFREQ)	+= devfreq/
 obj-$(CONFIG_EXTCON)		+= extcon/
@@ -181,7 +182,7 @@ obj-y				+= android/
 obj-$(CONFIG_NVMEM)		+= nvmem/
 obj-$(CONFIG_FPGA)		+= fpga/
 obj-$(CONFIG_FSI)		+= fsi/
-obj-y				+= tee/
+obj-$(CONFIG_TEE)		+= tee/
 obj-$(CONFIG_MULTIPLEXER)	+= mux/
 obj-$(CONFIG_SIOX)		+= siox/
 obj-$(CONFIG_GNSS)		+= gnss/
@@ -194,16 +195,5 @@ obj-$(CONFIG_DRM_ACCEL)		+= accel/
 obj-$(CONFIG_CDX_BUS)		+= cdx/
 obj-$(CONFIG_DPLL)		+= dpll/
 
+obj-$(CONFIG_DIBS)		+= dibs/
 obj-$(CONFIG_S390)		+= s390/
-
-obj-$(CONFIG_ARCH_MEDIATEK) += misc/hqsysfs/
-obj-$(CONFIG_ARCH_MEDIATEK) += misc/hq_notifier/
-obj-$(CONFIG_ARCH_MEDIATEK) += misc/hq_kallsyms/
-obj-$(CONFIG_ARCH_MEDIATEK) += switch/
-obj-$(CONFIG_ARCH_MEDIATEK) += staging/binder_prio/
-obj-$(CONFIG_ARCH_MEDIATEK) += input/fingerprint/
-obj-$(CONFIG_ARCH_MEDIATEK) += power/supply/wt_chg/
-obj-$(CONFIG_ARCH_MEDIATEK) += misc/mediatek/launch_boost/
-obj-$(CONFIG_ARCH_MEDIATEK) += mtk_ext/
-obj-$(CONFIG_ARCH_MEDIATEK) += huaqin/
-obj-$(CONFIG_KSU)		+= kernelsu/

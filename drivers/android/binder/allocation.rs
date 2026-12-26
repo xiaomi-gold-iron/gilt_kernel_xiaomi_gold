@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 
-// Copyright (C) 2024 Google LLC.
+// Copyright (C) 2025 Google LLC.
 
 use core::mem::{size_of, size_of_val, MaybeUninit};
 use core::ops::Range;
@@ -9,8 +9,12 @@ use kernel::{
     bindings,
     fs::file::{File, FileDescriptorReservation},
     prelude::*,
-    sync::Arc,
-    types::{ARef, AsBytes, FromBytes},
+    sync::{
+        aref::ARef,
+        atomic::{atomic_load, Relaxed},
+        Arc,
+    },
+    transmute::{AsBytes, FromBytes},
     uaccess::UserSliceReader,
     uapi,
 };
@@ -181,9 +185,8 @@ impl Allocation {
         buffer_offset: usize,
         close_on_free: bool,
     ) -> Result {
-        // TODO: Switch to `atomic_load` once `kernel::sync::atomic` is backported to 6.12.
         // SAFETY: `file` is valid and any concurrent `f_op` writes are atomic.
-        let f_op = unsafe { core::ptr::read_volatile(&raw const (*file.as_ptr()).f_op) };
+        let f_op = unsafe { atomic_load(&raw mut (*file.as_ptr()).f_op, Relaxed) };
         if core::ptr::eq(f_op, &crate::rust_binder_fops.0) {
             // Binder FD transfers are not allowed.
             return Err(EINVAL);

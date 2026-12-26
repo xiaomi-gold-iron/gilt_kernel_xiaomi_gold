@@ -60,21 +60,6 @@ static int mt7921_thermal_init(struct mt792x_phy *phy)
 	return PTR_ERR_OR_ZERO(hwmon);
 }
 
-static bool
-mt7921_regd_dt_has_channel(struct device_node *band_np,
-			   struct ieee80211_channel *ch)
-{
-	struct device_node *chan_np;
-
-	if (!band_np)
-		return false;
-
-	chan_np = mt76_find_channel_node(band_np, ch);
-	of_node_put(chan_np);
-
-	return !!chan_np;
-}
-
 static void
 mt7921_regd_channel_update(struct wiphy *wiphy, struct mt792x_dev *dev)
 {
@@ -82,7 +67,7 @@ mt7921_regd_channel_update(struct wiphy *wiphy, struct mt792x_dev *dev)
 	(!(dev->phy.clc_chan_conf & BIT(idx)) && (cfreq) >= (sfreq) && (cfreq) <= (efreq))
 	struct ieee80211_supported_band *sband;
 	struct mt76_dev *mdev = &dev->mt76;
-	struct device_node *np, *band_np;
+	struct device_node *np, *band_np, *chan_np;
 	struct ieee80211_channel *ch;
 	int i, cfreq;
 
@@ -94,9 +79,14 @@ mt7921_regd_channel_update(struct wiphy *wiphy, struct mt792x_dev *dev)
 		ch = &sband->channels[i];
 		cfreq = ch->center_freq;
 
-		if (np && !mt7921_regd_dt_has_channel(band_np, ch)) {
-			ch->flags |= IEEE80211_CHAN_DISABLED;
-			continue;
+		if (np) {
+			chan_np = band_np ?
+				  mt76_find_channel_node(band_np, ch) : NULL;
+			of_node_put(chan_np);
+			if (!chan_np) {
+				ch->flags |= IEEE80211_CHAN_DISABLED;
+				continue;
+			}
 		}
 
 		/* UNII-4 */
@@ -114,9 +104,14 @@ mt7921_regd_channel_update(struct wiphy *wiphy, struct mt792x_dev *dev)
 		ch = &sband->channels[i];
 		cfreq = ch->center_freq;
 
-		if (np && !mt7921_regd_dt_has_channel(band_np, ch)) {
-			ch->flags |= IEEE80211_CHAN_DISABLED;
-			continue;
+		if (np) {
+			chan_np = band_np ?
+				  mt76_find_channel_node(band_np, ch) : NULL;
+			of_node_put(chan_np);
+			if (!chan_np) {
+				ch->flags |= IEEE80211_CHAN_DISABLED;
+				continue;
+			}
 		}
 
 		/* UNII-5/6/7/8 */
@@ -256,6 +251,7 @@ static void mt7921_init_work(struct work_struct *work)
 
 	mt76_set_stream_caps(&dev->mphy, true);
 	mt7921_set_stream_he_caps(&dev->phy);
+	mt792x_config_mac_addr_list(dev);
 
 	ret = mt76_register_device(&dev->mt76, true, mt76_rates,
 				   ARRAY_SIZE(mt76_rates));

@@ -121,7 +121,7 @@ static inline int sg_recycle_count_donors(u32 in_count, struct sg_table **in_tab
 				return -EINVAL;
 
 			while (off < sg->length) {
-				struct page *pg = nth_page(sg_page(sg), off >> PAGE_SHIFT);
+				struct page *pg = sg_page(sg) + (off >> PAGE_SHIFT);
 				struct folio *folio = page_folio(pg);
 				unsigned int fo = folio_order(folio);
 				unsigned long fbytes = PAGE_SIZE << fo;
@@ -201,7 +201,7 @@ static inline int sg_recycle_sort_donors(struct sg_recycle_plan *plan, u32 in_co
 			unsigned long off = 0;
 
 			while (off < sg->length) {
-				struct page *pg = nth_page(sg_page(sg), off >> PAGE_SHIFT);
+				struct page *pg = sg_page(sg) + (off >> PAGE_SHIFT);
 				unsigned int fo = compound_order(pg);
 				size_t idx = write_pos[fo]++;
 

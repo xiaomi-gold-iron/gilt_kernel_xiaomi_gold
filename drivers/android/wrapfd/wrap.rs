@@ -97,8 +97,8 @@ pub(crate) struct WrapInfo {
     vma_file: VmaFile,
     num_pending_mmaps: usize,
     state: WrapState,
-    num_mappable_refs: usize,
     monitors: KVec<MonitorEntry>,
+    num_mappable_refs: usize,
     pub(crate) close_on_exec: bool,
 }
 
@@ -729,45 +729,6 @@ impl AnonInodeFileInterface for Wrap {
             return Err(EINVAL);
         }
 
-        // SAFETY: Reading the personality field of the current task is always safe.
-        let personality = unsafe { (*current!().as_ptr()).personality };
-        let read_implies_exec = (personality & bindings::READ_IMPLIES_EXEC) != 0;
-
-        // wrapfds are not meant to be executable. PROT_EXEC can be set explicitly by the caller,
-        // implicitly in do_mmap() if the process' personality contains the READ_IMPLIES_EXEC flag,
-        // or both.
-        //
-        // On kernel versions 6.15+ SB_I_NOEXEC is set on the anonymous inode superblock via
-        // commit 1ed95281c0c7 ("anon_inode: raise SB_I_NODEV and SB_I_NOEXEC"). So, the
-        // READ_IMPLIES_EXEC flag does not set PROT_EXEC, and if the caller requests it, mmap()
-        // fails with errno set to EPERM. This is only necessary for kernels that do not set
-        // SB_I_NOEXEC on the anonymous inode superblock, so anything prior to 6.15.
-        //
-        // To emulate that as closely as possible, if the process' personality flags contains
-        // READ_IMPLIES_EXEC, and prot contains PROT_READ, then assume it contains PROT_EXEC because
-        // it was set implicitly--even if the caller set it themselves--and clear the corresponding
-        // VM_EXEC flag, as well as VM_MAYEXEC to prevent upgrades via mprotect().
-        //
-        // Otherwise, the caller set PROT_EXEC explicitly, and that is rejected with errno set to
-        // EPERM.
-        //
-        // The catch is that callers with the READ_IMPLIES_EXEC personality flag that explicitly
-        // request PROT_EXEC will succeed, but their mappings will not be executable.
-        if read_implies_exec && vma.readable() {
-            // SAFETY: By the type invariants, `vma` is a valid struct undergoing initialization.
-            // Since `vma` has not been used yet to create any mappings, clearing `VM_EXEC` at this
-            // point is also safe.
-            unsafe {
-                bindings::vm_flags_clear(vma.as_ptr(), bindings::VM_EXEC as bindings::vm_flags_t)
-            };
-            // SAFETY: By the type invariants, `vma` is a valid struct undergoing initialization.
-            unsafe { bindings::vma_set_page_prot(vma.as_ptr()) };
-        }
-
-        if vma.executable() {
-            return Err(EPERM);
-        }
-
         let dmabuf_ptr = content.dmabuf.as_ptr();
 
         // We're going to assume that this `mmap` call will succeed,  we'll increment the "pending"
@@ -790,13 +751,6 @@ impl AnonInodeFileInterface for Wrap {
 
             vma.try_clear_maywrite()?;
         }
-
-        if vma.executable() {
-            pr_warn!("wrapfd content cannot be mapped as executable\n");
-            return Err(EPERM);
-        }
-
-        vma.try_clear_mayexec()?;
 
         /*
          * If remap_file_pages() succeeds on a VMA that maps a wrapped file, it will unconditionally
@@ -855,17 +809,17 @@ impl AnonInodeFileInterface for Wrap {
 
         match cmd {
             uapi::WRAPFD_DEV_IOC_GET_STATE => {
-                let user_slice = UserSlice::new(arg, _IOC_SIZE(cmd));
+                let user_slice = UserSlice::new(UserPtr::from_addr(arg), _IOC_SIZE(cmd));
                 wrap.get_wrap_state(user_slice)
             }
             uapi::WRAPFD_DEV_IOC_ACQUIRE_OWNERSHIP => wrap.acquire_ownership(),
             uapi::WRAPFD_DEV_IOC_RELEASE_OWNERSHIP => wrap.release_ownership(),
             uapi::WRAPFD_DEV_IOC_LOAD => {
-                let user_slice = UserSlice::new(arg, _IOC_SIZE(cmd));
+                let user_slice = UserSlice::new(UserPtr::from_addr(arg), _IOC_SIZE(cmd));
                 wrap.load(user_slice)
             }
             uapi::WRAPFD_DEV_IOC_REWRAP => {
-                let user_slice = UserSlice::new(arg, _IOC_SIZE(cmd));
+                let user_slice = UserSlice::new(UserPtr::from_addr(arg), _IOC_SIZE(cmd));
                 wrap.rewrap(user_slice).map(|fd| fd as isize)
             }
             uapi::WRAPFD_DEV_IOC_EMPTY => wrap.empty(),
@@ -1063,7 +1017,7 @@ fn with_wrap_helper(file: *mut bindings::file, f: impl FnOnce(&Wrap) -> Result) 
 /// - `mappable` must be a valid pointer to a live C `struct wrapfd_mappable`.
 /// - The caller must ensure `file`, `dev` and `mappable` remain allocated for the duration of
 ///   this call.
-unsafe extern "C" fn rust_wrapfd_get_mappable(
+unsafe extern "C" fn wrapfd_get_mappable(
     file: *mut bindings::file,
     dev: *mut bindings::device,
     mappable: *mut bindings::wrapfd_mappable,
@@ -1102,7 +1056,6 @@ unsafe extern "C" fn rust_wrapfd_get_mappable(
         }
 
         guard.generate_event(uapi::WRAPFD_EVENT_MAP);
-
         guard.num_mappable_refs += 1;
 
         Ok(())
@@ -1122,7 +1075,7 @@ unsafe extern "C" fn rust_wrapfd_get_mappable(
 /// - `mappable` must be a valid pointer to a live C `struct wrapfd_mappable`.
 /// - The caller must ensure `file`, `dev` and `mappable` remain allocated for the duration of
 ///   this call.
-unsafe extern "C" fn rust_wrapfd_put_mappable(
+unsafe extern "C" fn wrapfd_put_mappable(
     file: *mut bindings::file,
     dev: *mut bindings::device,
     mappable: *mut bindings::wrapfd_mappable,
@@ -1155,11 +1108,10 @@ unsafe extern "C" fn rust_wrapfd_put_mappable(
         // SAFETY: We've acquired an extra reference in `wrapfd_get_mappable` that we now no
         // longer need. We retain our own reference to `content.dmabuf` through ARef<>.
         unsafe {
-            <DmaBuf as AlwaysRefCounted>::dec_ref(NonNull::from(&*content.dmabuf));
+            <DmaBuf as AlwaysRefCounted>::dec_ref(NonNull::from_ref(&content.dmabuf));
         }
-        guard.generate_event(uapi::WRAPFD_EVENT_UNMAP);
-
         guard.num_mappable_refs -= 1;
+        guard.generate_event(uapi::WRAPFD_EVENT_UNMAP);
 
         Ok(())
     });
@@ -1184,7 +1136,7 @@ struct ListenerHandle {
 /// - The caller must ensure `file` and `dev` remain allocated for the duration of this call.
 /// - `ops` must remain allocated and `param` valid until a matching, successful (i.e. return
 ///   value 0) call to `wrapfd_del_listener`.
-unsafe extern "C" fn rust_wrapfd_add_listener(
+unsafe extern "C" fn wrapfd_add_listener(
     file: *mut bindings::file,
     dev: *mut bindings::device,
     ops: *const bindings::wrapfd_listener_operations,
@@ -1239,7 +1191,7 @@ unsafe extern "C" fn rust_wrapfd_add_listener(
         // SAFETY: We've verified that `handlep` is a non-null pointer, per function
         // contract it points to writable memory and can store a `*mut c_void`.
         unsafe {
-            *handlep = handle.into_foreign().cast_mut();
+            *handlep = handle.into_foreign();
         }
 
         Ok(())
@@ -1257,7 +1209,7 @@ unsafe extern "C" fn rust_wrapfd_add_listener(
 /// - `handle` must be null or be a raw pointer previously returned by `wrapfd_add_listener` and
 /// must not have been an argument to a successful call to `wrapfd_del_listener` before. Similarly
 /// concurrent calls to `wrapfd_del_listener` with the same `handle` are disallowed.
-unsafe extern "C" fn rust_wrapfd_del_listener(handle: *mut ffi::c_void) -> ffi::c_int {
+unsafe extern "C" fn wrapfd_del_listener(handle: *mut ffi::c_void) -> ffi::c_int {
     if handle.is_null() {
         return EINVAL.to_errno();
     }
@@ -1297,7 +1249,7 @@ unsafe extern "C" fn rust_wrapfd_del_listener(handle: *mut ffi::c_void) -> ffi::
 ///   call.
 /// - `dev` must be NULL or a valid pointer to a live C `struct device` for the duration of this
 ///   call.
-unsafe extern "C" fn rust_wrapfd_acquire_ownership(
+unsafe extern "C" fn wrapfd_acquire_ownership(
     file: *mut bindings::file,
     dev: *mut bindings::device,
 ) -> ffi::c_int {
@@ -1353,7 +1305,7 @@ unsafe extern "C" fn rust_wrapfd_acquire_ownership(
 ///   call.
 /// - `dev` must be NULL or a valid pointer to a live C `struct device` for the duration of this
 ///   call.
-unsafe extern "C" fn rust_wrapfd_release_ownership(
+unsafe extern "C" fn wrapfd_release_ownership(
     file: *mut bindings::file,
     dev: *mut bindings::device,
 ) -> ffi::c_int {
@@ -1399,7 +1351,7 @@ unsafe extern "C" fn rust_wrapfd_release_ownership(
 ///
 /// - `file` must be NULL or a valid pointer to a live C `struct file`.
 /// - `dev` must be NULL or a valid pointer to a live C `struct device`.
-unsafe extern "C" fn rust_empty_wrapfd(
+unsafe extern "C" fn empty_wrapfd(
     file: *mut bindings::file,
     dev: *mut bindings::device,
 ) -> ffi::c_int {
@@ -1441,7 +1393,7 @@ unsafe extern "C" fn rust_empty_wrapfd(
 ///
 /// - `file` must be NULL or a valid pointer to a live C `struct file` for the duration of this
 ///   call.
-unsafe extern "C" fn rust_is_wrapfd_file(file: *mut bindings::file) -> bool {
+unsafe extern "C" fn is_wrapfd_file(file: *mut bindings::file) -> bool {
     if file.is_null() {
         return false;
     }
@@ -1488,7 +1440,7 @@ unsafe fn wrapfd_set_guest_policy(
 ///   call.
 /// - `dev` must be NULL or a valid pointer to a live C `struct device` for the duration of this
 ///   call.
-unsafe extern "C" fn rust_wrapfd_allow_guests(
+unsafe extern "C" fn wrapfd_allow_guests(
     file: *mut bindings::file,
     dev: *mut bindings::device,
 ) -> ffi::c_int {
@@ -1504,7 +1456,7 @@ unsafe extern "C" fn rust_wrapfd_allow_guests(
 ///   call.
 /// - `dev` must be NULL or a valid pointer to a live C `struct device` for the duration of this
 ///   call.
-unsafe extern "C" fn rust_wrapfd_prohibit_guests(
+unsafe extern "C" fn wrapfd_prohibit_guests(
     file: *mut bindings::file,
     dev: *mut bindings::device,
 ) -> ffi::c_int {

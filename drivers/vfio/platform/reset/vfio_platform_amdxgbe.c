@@ -52,6 +52,8 @@ static int vfio_platform_amdxgbe_reset(struct device *dev)
 	u32 dma_mr_value, pcs_value, value;
 	unsigned int count;
 
+	dev_err_once(dev, "DEPRECATION: VFIO AMD XGBE platform reset is deprecated and will be removed in a future kernel release\n");
+
 	xgmac_ioaddr = vfio_platform_region_ioaddr(dev, 0, NULL);
 	if (IS_ERR(xgmac_ioaddr))
 		return PTR_ERR(xgmac_ioaddr);

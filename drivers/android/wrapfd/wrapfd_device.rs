@@ -15,7 +15,8 @@ use kernel::{
     fs::LocalFile,
     prelude::*,
     sync::{poll::PollTable, Arc},
-    types::{ARef, AsBytes, FromBytes},
+    transmute::{AsBytes, FromBytes},
+    types::ARef,
     uaccess::{UserSlice, UserSliceReader},
     uapi,
 };
@@ -65,25 +66,25 @@ impl kernel::miscdevice::MiscDevice for WrapFdDevice {
         use kernel::ioctl::_IOC_SIZE;
         match cmd {
             uapi::WRAPFD_DEV_IOC_WRAP => {
-                let user_slice = UserSlice::new(arg, _IOC_SIZE(cmd));
+                let user_slice = UserSlice::new(UserPtr::from_addr(arg), _IOC_SIZE(cmd));
                 let wrap_args = user_slice.reader().read::<uapi::wrapfd_wrap>()?;
 
                 Ok(WrapfdDevFile::wrap_file(&wrap_args, true)? as isize)
             }
             uapi::WRAPFD_DEV_IOC_ADD_MONITOR => {
-                let user_slice = UserSlice::new(arg, _IOC_SIZE(cmd));
+                let user_slice = UserSlice::new(UserPtr::from_addr(arg), _IOC_SIZE(cmd));
                 me.add_monitor(user_slice)
             }
             uapi::WRAPFD_DEV_IOC_DEL_MONITOR => {
-                let user_slice = UserSlice::new(arg, _IOC_SIZE(cmd));
+                let user_slice = UserSlice::new(UserPtr::from_addr(arg), _IOC_SIZE(cmd));
                 me.del_monitor(user_slice)
             }
             uapi::WRAPFD_DEV_IOC_QUERY_EVENTS => {
-                let user_slice = UserSlice::new(arg, _IOC_SIZE(cmd));
+                let user_slice = UserSlice::new(UserPtr::from_addr(arg), _IOC_SIZE(cmd));
                 me.query_events(user_slice)
             }
             uapi::WRAPFD_DEV_IOC_REPOPULATE => {
-                let user_slice = UserSlice::new(arg, _IOC_SIZE(cmd));
+                let user_slice = UserSlice::new(UserPtr::from_addr(arg), _IOC_SIZE(cmd));
                 let repop_args = user_slice.reader().read::<uapi::wrapfd_repopulate>()?;
 
                 if repop_args.reserved != 0 {
@@ -161,7 +162,7 @@ impl WrapfdDevFile {
         let max_num_events: usize = args.len.try_into()?;
 
         let events_slice = UserSlice::new(
-            usize::try_from(args.arr)?,
+            UserPtr::from_addr(usize::try_from(args.arr)?),
             max_num_events * core::mem::size_of::<uapi::wrapfd_event>(),
         );
 
@@ -221,14 +222,14 @@ impl WrapfdDevFile {
         let num_monitors: usize = args.len.try_into()?;
 
         let monitors_slice = UserSlice::new(
-            usize::try_from(args.arr)?,
+            UserPtr::from_addr(usize::try_from(args.arr)?),
             num_monitors * core::mem::size_of::<uapi::wrapfd_add_monitor>(),
         );
         let mut monitors_reader = monitors_slice.reader();
         let monitors = Self::read_vec(&mut monitors_reader, num_monitors)?;
 
         let results_slice = UserSlice::new(
-            usize::try_from(args.results)?,
+            UserPtr::from_addr(usize::try_from(args.results)?),
             num_monitors * core::mem::size_of::<i64>(),
         );
 
@@ -264,14 +265,14 @@ impl WrapfdDevFile {
         let num_monitors: usize = args.len.try_into()?;
 
         let monitors_slice = UserSlice::new(
-            usize::try_from(args.arr)?,
+            UserPtr::from_addr(usize::try_from(args.arr)?),
             num_monitors * core::mem::size_of::<uapi::wrapfd_del_monitor>(),
         );
         let mut monitors_reader = monitors_slice.reader();
         let monitors = Self::read_vec(&mut monitors_reader, num_monitors)?;
 
         let results_slice = UserSlice::new(
-            usize::try_from(args.results)?,
+            UserPtr::from_addr(usize::try_from(args.results)?),
             num_monitors * core::mem::size_of::<i64>(),
         );
 
@@ -321,7 +322,7 @@ impl WrapfdDevFile {
 /// # Safety
 ///
 /// Must be called from a task with a file table, the new wrapfd is installed in it.
-unsafe extern "C" fn rust_create_wrapfd(
+unsafe extern "C" fn create_wrapfd(
     fd: kernel::ffi::c_int,
     prot: kernel::ffi::c_int,
 ) -> kernel::ffi::c_int {

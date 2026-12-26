@@ -6,4 +6,3 @@ snd-soc-mtk-common-y += mtk-dai-adda-common.o
 obj-$(CONFIG_SND_SOC_MEDIATEK) += snd-soc-mtk-common.o
 
 obj-$(CONFIG_SND_SOC_MTK_BTCVSD) += mtk-btcvsd.o
-include $(srctree)/sound/soc/mediatek/common/Makefile.mtk

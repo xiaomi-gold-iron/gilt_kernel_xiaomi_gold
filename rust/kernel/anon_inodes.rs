@@ -341,13 +341,7 @@ fn __anon_inode_getfile<T: AnonInodeFileInterface>(
         //   transferred to the file on success (and freed in `release`) or reclaimed on error.
         // * `context_inode` is optional and may be NULL.
         unsafe {
-            bindings::anon_inode_create_getfile(
-                name,
-                fops,
-                priv_data as _,
-                flags,
-                core::ptr::null(),
-            )
+            bindings::anon_inode_create_getfile(name, fops, priv_data, flags, core::ptr::null())
         }
     } else {
         // SAFETY:
@@ -355,7 +349,7 @@ fn __anon_inode_getfile<T: AnonInodeFileInterface>(
         // * `fops` references a valid static `file_operations` table.
         // * `priv_data` is a foreign pointer from `T::Ptr::into_foreign` whose ownership is
         //   transferred to the file on success (and freed in `release`) or reclaimed on error.
-        unsafe { bindings::anon_inode_getfile(name, fops, priv_data as _, flags) }
+        unsafe { bindings::anon_inode_getfile(name, fops, priv_data, flags) }
     };
 
     match from_err_ptr(raw_file) {

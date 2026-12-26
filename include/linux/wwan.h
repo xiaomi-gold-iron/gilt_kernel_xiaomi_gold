@@ -43,12 +43,6 @@ enum wwan_port_type {
 	WWAN_PORT_UNKNOWN,
 };
 
-ANDROID_KABI_ENUMERATOR_IGNORE(wwan_port_type, WWAN_PORT_ADB);
-ANDROID_KABI_ENUMERATOR_IGNORE(wwan_port_type, WWAN_PORT_MIPC);
-ANDROID_KABI_ENUMERATOR_VALUE(wwan_port_type, __WWAN_PORT_MAX, 7);
-ANDROID_KABI_ENUMERATOR_VALUE(wwan_port_type, WWAN_PORT_MAX, 6);
-ANDROID_KABI_ENUMERATOR_VALUE(wwan_port_type, WWAN_PORT_UNKNOWN, 7);
-
 struct device;
 struct file;
 struct netlink_ext_ack;
@@ -107,7 +101,7 @@ struct wwan_port_caps {
  *
  * This function must be balanced with a call to wwan_remove_port().
  *
- * Returns a valid pointer to wwan_port on success or PTR_ERR on failure
+ * Returns: a valid pointer to wwan_port on success or PTR_ERR on failure
  */
 struct wwan_port *wwan_create_port(struct device *parent,
 				   enum wwan_port_type type,

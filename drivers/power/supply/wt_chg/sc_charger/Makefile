@@ -1,3 +1,0 @@
-LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
-obj-$(CONFIG_PROTOCOL)						+= protocol/
-obj-$(CONFIG_SUBPMIC_DRIVER)				+= subpmic/

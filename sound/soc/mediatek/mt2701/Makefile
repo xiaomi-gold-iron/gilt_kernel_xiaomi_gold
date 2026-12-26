@@ -1,4 +1,3 @@
-LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 # SPDX-License-Identifier: GPL-2.0
 # platform driver
 snd-soc-mt2701-afe-y := mt2701-afe-pcm.o mt2701-afe-clock-ctrl.o

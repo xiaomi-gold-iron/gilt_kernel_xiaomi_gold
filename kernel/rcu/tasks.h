@@ -316,7 +316,8 @@ static void call_rcu_tasks_generic_timer(struct timer_list *tlp)
 	unsigned long flags;
 	bool needwake = false;
 	struct rcu_tasks *rtp;
-	struct rcu_tasks_percpu *rtpcp = from_timer(rtpcp, tlp, lazy_timer);
+	struct rcu_tasks_percpu *rtpcp = timer_container_of(rtpcp, tlp,
+						            lazy_timer);
 
 	rtp = rtpcp->rtpp;
 	raw_spin_lock_irqsave_rcu_node(rtpcp, flags);
@@ -553,13 +554,13 @@ static void rcu_tasks_invoke_cbs(struct rcu_tasks *rtp, struct rcu_tasks_percpu 
 		rtpcp_next = rtp->rtpcp_array[index];
 		if (rtpcp_next->cpu < smp_load_acquire(&rtp->percpu_dequeue_lim)) {
 			cpuwq = rcu_cpu_beenfullyonline(rtpcp_next->cpu) ? rtpcp_next->cpu : WORK_CPU_UNBOUND;
-			queue_work_on(cpuwq, system_wq, &rtpcp_next->rtp_work);
+			queue_work_on(cpuwq, system_percpu_wq, &rtpcp_next->rtp_work);
 			index++;
 			if (index < num_possible_cpus()) {
 				rtpcp_next = rtp->rtpcp_array[index];
 				if (rtpcp_next->cpu < smp_load_acquire(&rtp->percpu_dequeue_lim)) {
 					cpuwq = rcu_cpu_beenfullyonline(rtpcp_next->cpu) ? rtpcp_next->cpu : WORK_CPU_UNBOUND;
-					queue_work_on(cpuwq, system_wq, &rtpcp_next->rtp_work);
+					queue_work_on(cpuwq, system_percpu_wq, &rtpcp_next->rtp_work);
 				}
 			}
 		}
@@ -921,8 +922,9 @@ static void rcu_tasks_wait_gp(struct rcu_tasks *rtp)
 //
 // rcu_tasks_pregp_step():
 //	Invokes synchronize_rcu() in order to wait for all in-flight
-//	t->on_rq and t->nvcsw transitions to complete.	This works because
-//	all such transitions are carried out with interrupts disabled.
+//	t->on_rq, t->is_blocked, and t->nvcsw transitions to complete.
+//	This works because all such transitions are carried out with
+//	interrupts disabled.
 // rcu_tasks_pertask(), invoked on every non-idle task:
 //	For every runnable non-idle task other than the current one, use
 //	get_task_struct() to pin down that task, snapshot that task's
@@ -941,10 +943,10 @@ static void rcu_tasks_wait_gp(struct rcu_tasks *rtp)
 //	corresponding task is removed from the holdout list.
 // rcu_tasks_postgp():
 //	Invokes synchronize_rcu() in order to ensure that all prior
-//	t->on_rq and t->nvcsw transitions are seen by all CPUs and tasks
-//	to have happened before the end of this RCU Tasks grace period.
-//	Again, this works because all such transitions are carried out
-//	with interrupts disabled.
+//	t->on_rq, t->is_blocked, and t->nvcsw transitions are seen by all
+//	CPUs and tasks to have happened before the end of this RCU Tasks
+//	grace period.  Again, this works because all such transitions are
+//	carried out with interrupts disabled.
 //
 // For each exiting task, the exit_tasks_rcu_start() and
 // exit_tasks_rcu_finish() functions add and remove, respectively, the
@@ -962,9 +964,9 @@ static void rcu_tasks_wait_gp(struct rcu_tasks *rtp)
 static void rcu_tasks_pregp_step(struct list_head *hop)
 {
 	/*
-	 * Wait for all pre-existing t->on_rq and t->nvcsw transitions
-	 * to complete.  Invoking synchronize_rcu() suffices because all
-	 * these transitions occur with interrupts disabled.  Without this
+	 * Wait for all pre-existing t->on_rq, t->is_blocked, and t->nvcsw
+	 * transitions to complete.  Invoking synchronize_rcu() suffices because
+	 * all these transitions occur with interrupts disabled.  Without this
 	 * synchronize_rcu(), a read-side critical section that started
 	 * before the grace period might be incorrectly seen as having
 	 * started after the grace period.
@@ -992,8 +994,22 @@ static bool rcu_tasks_is_holdout(struct task_struct *t)
 	 * traditional blocked state or get woken up without outside
 	 * dependencies), not considering it such should only affect timing.
 	 *
-	 * Be conservative for now and not include it.
+	 * So if proxy execution is not enabled, be conservative for now
+	 * and not include it.
+	 *
+	 * If proxy execution is enabled, lock blocked tasks may remain on
+	 * the runqueue, which could confuse this logic, making it seem to
+	 * be a holdout. So use is_blocked to detect this case.
+	 *
+	 * However, is_blocked also is set for DELAY_DEQUEUE, so with proxy
+	 * execution we *do* consider sched_delayed tasks to be quiescent
+	 *
+	 * In both cases, the is_blocked task voluntarily slept and has not
+	 * run since, so it cannot be within an RCU-tasks read-side critical
+	 * section.
 	 */
+	if (sched_proxy_exec() && READ_ONCE(t->is_blocked))
+		return false;
 
 	/*
 	 * Idle tasks (or idle injection) within the idle loop are RCU-tasks
@@ -1087,7 +1103,7 @@ static void rcu_tasks_postscan(struct list_head *hop)
 	}
 
 	if (!IS_ENABLED(CONFIG_TINY_RCU))
-		del_timer_sync(&tasks_rcu_exit_srcu_stall_timer);
+		timer_delete_sync(&tasks_rcu_exit_srcu_stall_timer);
 }
 
 /* See if tasks are still holding out, complain if so. */
@@ -1138,13 +1154,13 @@ static void check_all_holdout_tasks(struct list_head *hop,
 static void rcu_tasks_postgp(struct rcu_tasks *rtp)
 {
 	/*
-	 * Because ->on_rq and ->nvcsw are not guaranteed to have a full
-	 * memory barriers prior to them in the schedule() path, memory
+	 * Because ->on_rq, ->is_blocked, and ->nvcsw are not guaranteed to have
+	 * full memory barriers prior to them in the schedule() path, memory
 	 * reordering on other CPUs could cause their RCU-tasks read-side
 	 * critical sections to extend past the end of the grace period.
-	 * However, because these ->nvcsw updates are carried out with
-	 * interrupts disabled, we can use synchronize_rcu() to force the
-	 * needed ordering on all such CPUs.
+	 * However, because these ->on_rq, ->is_blocked, and ->nvcsw updates
+	 * are carried out with interrupts disabled, we can use
+	 * synchronize_rcu() to force the needed ordering on all such CPUs.
 	 *
 	 * This synchronize_rcu() also confines all ->rcu_tasks_holdout
 	 * accesses to be within the grace period, avoiding the need for
@@ -1408,7 +1424,8 @@ static void call_rcu_tasks_rude(struct rcu_head *rhp, rcu_callback_t func)
  */
 void synchronize_rcu_tasks_rude(void)
 {
-	synchronize_rcu_tasks_generic(&rcu_tasks_rude);
+	if (!IS_ENABLED(CONFIG_ARCH_WANTS_NO_INSTR) || IS_ENABLED(CONFIG_FORCE_TASKS_RUDE_RCU))
+		synchronize_rcu_tasks_generic(&rcu_tasks_rude);
 }
 EXPORT_SYMBOL_GPL(synchronize_rcu_tasks_rude);
 
@@ -1550,22 +1567,7 @@ static void rcu_st_need_qs(struct task_struct *t, u8 v)
  */
 u8 rcu_trc_cmpxchg_need_qs(struct task_struct *t, u8 old, u8 new)
 {
-	union rcu_special ret;
-	union rcu_special trs_old = READ_ONCE(t->trc_reader_special);
-	union rcu_special trs_new = trs_old;
-
-	if (trs_old.b.need_qs != old)
-		return trs_old.b.need_qs;
-	trs_new.b.need_qs = new;
-
-	// Although cmpxchg() appears to KCSAN to update all four bytes,
-	// only the .b.need_qs byte actually changes.
-	instrument_atomic_read_write(&t->trc_reader_special.b.need_qs,
-				     sizeof(t->trc_reader_special.b.need_qs));
-	// Avoid false-positive KCSAN failures.
-	ret.s = data_race(cmpxchg(&t->trc_reader_special.s, trs_old.s, trs_new.s));
-
-	return ret.b.need_qs;
+	return cmpxchg(&t->trc_reader_special.b.need_qs, old, new);
 }
 EXPORT_SYMBOL_GPL(rcu_trc_cmpxchg_need_qs);
 
@@ -2271,7 +2273,7 @@ void __init tasks_cblist_init_generic(void)
 #endif
 }
 
-void __init rcu_init_tasks_generic(void)
+static int __init rcu_init_tasks_generic(void)
 {
 #ifdef CONFIG_TASKS_RCU
 	rcu_spawn_tasks_kthread();
@@ -2287,7 +2289,10 @@ void __init rcu_init_tasks_generic(void)
 
 	// Run the self-tests.
 	rcu_tasks_initiate_self_tests();
+
+	return 0;
 }
+core_initcall(rcu_init_tasks_generic);
 
 #else /* #ifdef CONFIG_TASKS_RCU_GENERIC */
 static inline void rcu_tasks_bootup_oddness(void) {}

@@ -849,6 +849,7 @@ static struct kunit_suite wrapfd_test_module = {
 kunit_test_suites(&wrapfd_test_module);
 
 MODULE_DESCRIPTION("KUnit test for the wrapfd driver");
-MODULE_IMPORT_NS(DMA_BUF);
-MODULE_IMPORT_NS(EXPORTED_FOR_KUNIT_TESTING);
+MODULE_IMPORT_NS("DMA_BUF");
+MODULE_IMPORT_NS("EXPORTED_FOR_KUNIT_TESTING");
+MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 MODULE_LICENSE("GPL");

@@ -43,8 +43,8 @@ __rust_helper void rust_helper_mmap_read_unlock(struct mm_struct *mm)
 	mmap_read_unlock(mm);
 }
 
-__rust_helper struct vm_area_struct *rust_helper_vma_lookup(struct mm_struct *mm,
-					      unsigned long addr)
+__rust_helper struct vm_area_struct *
+rust_helper_vma_lookup(struct mm_struct *mm, unsigned long addr)
 {
 	return vma_lookup(mm, addr);
 }
@@ -57,11 +57,6 @@ __rust_helper void rust_helper_vma_end_read(struct vm_area_struct *vma)
 __rust_helper void *rust_helper_lowmem_page_address(const struct page *page)
 {
 	return lowmem_page_address(page);
-}
-
-__rust_helper void rust_helper_vm_flags_clear(struct vm_area_struct *vma, vm_flags_t flags)
-{
-	vm_flags_clear(vma, flags);
 }
 
 __rust_helper bool rust_helper_is_cow_mapping(vm_flags_t flags)

@@ -85,19 +85,6 @@ do {									\
 #define SS_WRITE_ERROR				0x030c02
 #define SS_WRITE_PROTECTED			0x072700
 
-/* Some used profiles from MMC-3 */
-#define MMC_PROFILE_NONE		0x0000
-#define MMC_PROFILE_CD_ROM		0x0008
-#define MMC_PROFILE_DVD_ROM		0x0010
-
-/*
- * Maximum number of sectors of CD with MSF addressing.
- * A bit paranoid value is calculated based on standard
- * and store_cdrom_address() implementation.
- * It is assumed that bigger images will be handled as DVD.
- */
-#define CD_MAX_MSF_SECTORS	((255 * 59 * 74) - (2 * 75))
-
 #define SK(x)		((u8) ((x) >> 16))	/* Sense Key byte, etc. */
 #define ASC(x)		((u8) ((x) >> 8))
 #define ASCQ(x)		((u8) (x))
@@ -121,9 +108,6 @@ struct fsg_lun {
 	unsigned int	registered:1;
 	unsigned int	info_valid:1;
 	unsigned int	nofua:1;
-#ifndef __GENKSYMS__
-	unsigned int	cd_as_dvd:1; /* Handle big CD as DVD if cdrom == 1 */
-#endif
 
 	u32		sense_data;
 	u32		sense_data_info;
@@ -147,7 +131,7 @@ static inline bool fsg_lun_is_open(struct fsg_lun *curlun)
 #define FSG_BUFLEN	((u32)16384)
 
 /* Maximal number of LUNs supported in mass storage function */
-#define FSG_MAX_LUNS	16
+#define FSG_MAX_LUNS	(US_BULK_MAX_LUN_LIMIT + 1)
 
 enum fsg_buffer_state {
 	BUF_STATE_SENDING = -2,

@@ -72,6 +72,8 @@ static int vfio_platform_bcmflexrm_reset(struct device *dev)
 	resource_size_t size;
 	int rc = 0, ret = 0, ring_num = 0;
 
+	dev_err_once(dev, "DEPRECATION: VFIO Broadcom FlexRM platform reset is deprecated and will be removed in a future kernel release\n");
+
 	/* Map FlexRM ring registers if not mapped */
 	ioaddr = vfio_platform_region_ioaddr(dev, 0, &size);
 	if (IS_ERR(ioaddr))

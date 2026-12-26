@@ -8,6 +8,7 @@
  *              www.linaro.org
  */
 
+#include <linux/device.h>
 #include <linux/err.h>
 #include <linux/module.h>
 #include <linux/kernel.h>
@@ -49,6 +50,8 @@ static inline void xgmac_mac_disable(void __iomem *ioaddr)
 static int vfio_platform_calxedaxgmac_reset(struct device *dev)
 {
 	void __iomem *ioaddr;
+
+	dev_err_once(dev, "DEPRECATION: VFIO Calxeda xgmac platform reset is deprecated and will be removed in a future kernel release\n");
 
 	ioaddr = vfio_platform_region_ioaddr(dev, 0, NULL);
 	if (IS_ERR(ioaddr))
