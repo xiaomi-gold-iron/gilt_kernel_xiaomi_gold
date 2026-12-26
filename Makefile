@@ -631,8 +631,6 @@ KBUILD_RUSTFLAGS := $(rust_common_flags) \
 		    -Crelocation-model=static \
 		    -Zfunction-sections=n \
 		    -Zmerge-functions=disabled \
-		    -Zomit-crate-disambiguators=y \
-		    -Zomit-impl-disambiguators=y \
 		    -Wclippy::float_arithmetic
 KBUILD_RUSTFLAGS_OPTION_CHKS :=
 
@@ -1085,6 +1083,11 @@ ifdef CONFIG_RUST
 endif
 KBUILD_CFLAGS	+= $(CC_FLAGS_CFI)
 export CC_FLAGS_CFI
+endif
+
+ifdef CONFIG_RUST
+KBUILD_RUSTFLAGS += $(call rustc-option,-Zomit-crate-disambiguators=y) \
+		    $(call rustc-option,-Zomit-impl-disambiguators=y)
 endif
 
 # Architectures can define flags to add/remove for floating-point support
