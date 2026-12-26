@@ -571,8 +571,7 @@ static int lm3642_probe(struct platform_device *pdev)
 	INIT_WORK(&lm3642_work, lm3642_work_disable);
 
 	/* init timer */
-	hrtimer_init(&lm3642_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	lm3642_timer.function = lm3642_timer_func;
+	hrtimer_setup(&lm3642_timer, lm3642_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	lm3642_timeout_ms = 800;
 
 	/* clear usage count */
@@ -604,7 +603,7 @@ err_free:
 	return err;
 }
 
-static int lm3642_remove(struct platform_device *pdev)
+static void lm3642_remove(struct platform_device *pdev)
 {
 	struct lm3642_platform_data *pdata = dev_get_platdata(&pdev->dev);
 	int i;
@@ -628,7 +627,7 @@ static int lm3642_remove(struct platform_device *pdev)
 
 	pr_debug("Remove done.\n");
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_OF

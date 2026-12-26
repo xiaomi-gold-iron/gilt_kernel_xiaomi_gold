@@ -1640,7 +1640,7 @@ static void bc12_timeout_func(struct timer_list *timer)
 
 static int bc12_timeout_start(struct subpmic_chg_device *sc)
 {
-    del_timer(&sc->bc12_timeout);
+    timer_delete(&sc->bc12_timeout);
     sc->bc12_timeout.expires = jiffies + msecs_to_jiffies(300);
     sc->bc12_timeout.function = bc12_timeout_func;
     add_timer(&sc->bc12_timeout);
@@ -1649,7 +1649,7 @@ static int bc12_timeout_start(struct subpmic_chg_device *sc)
 
 static int bc12_timeout_cancel(struct subpmic_chg_device *sc)
 {
-    del_timer(&sc->bc12_timeout);
+    timer_delete(&sc->bc12_timeout);
     return 0;
 }
 
@@ -2845,7 +2845,7 @@ err:
     return ret;
 }
 
-static int subpmic_chg_remove(struct platform_device *pdev)
+static void subpmic_chg_remove(struct platform_device *pdev)
 {
     struct subpmic_chg_device *sc = platform_get_drvdata(pdev);
     int i = 0;
@@ -2860,7 +2860,7 @@ static int subpmic_chg_remove(struct platform_device *pdev)
 #ifdef CONFIG_SOUTHCHIP_CHARGER_CLASS_MODULE
     charger_unregister(sc->charger);
 #endif /* CONFIG_SOUTHCHIP_CHARGER_CLASS_MODULE */
-    return 0;
+    return;
 }
 
 static void subpmic_chg_shutdown(struct platform_device *pdev)

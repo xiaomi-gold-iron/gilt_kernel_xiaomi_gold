@@ -4669,7 +4669,7 @@ EXIT:
 /*****************************************************************************
  * Called when the device is being detached from the driver
  *****************************************************************************/
-static signed int FDVT_remove(struct platform_device *pDev)
+static signed void FDVT_remove(struct platform_device *pDev)
 {
 	/*struct resource *pRes;*/
 	signed int irq_num;
@@ -4724,7 +4724,7 @@ static signed int FDVT_remove(struct platform_device *pDev)
 	class_destroy(pFDVTClass);
 	pFDVTClass = NULL;
 	/*  */
-	return 0;
+	return;
 }
 
 /*****************************************************************************
@@ -5421,6 +5421,6 @@ static void isp_tasklet_func_fdvt(unsigned long data)
 module_init(FDVT_Init);
 module_exit(FDVT_Exit);
 MODULE_DESCRIPTION("Camera FDVT driver");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_AUTHOR("MM3SW5");
 MODULE_LICENSE("GPL");

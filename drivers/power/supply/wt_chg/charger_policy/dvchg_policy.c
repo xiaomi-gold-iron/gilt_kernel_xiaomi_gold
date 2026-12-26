@@ -86,7 +86,7 @@ static void dvchg_policy_timer_func(struct timer_list *timer)
 
 static int dvchg_policy_start_timer(struct dvchg_policy *policy, uint32_t ms)
 {
-	del_timer(&policy->policy_timer);
+	timer_delete(&policy->policy_timer);
 	if (ms < 0)
 		return 0;
 	policy->policy_timer.expires = jiffies + msecs_to_jiffies(ms);
@@ -97,7 +97,7 @@ static int dvchg_policy_start_timer(struct dvchg_policy *policy, uint32_t ms)
 
 static int dvchg_policy_end_timer(struct dvchg_policy *policy)
 {
-	del_timer(&policy->policy_timer);
+	timer_delete(&policy->policy_timer);
 	return 0;
 }
 
@@ -590,11 +590,11 @@ static int dvchg_policy_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int dvchg_policy_remove(struct platform_device *pdev)
+static void dvchg_policy_remove(struct platform_device *pdev)
 {
 	//struct dvchg_policy *policy = platform_get_drvdata(pdev);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id dvchg_policy_match[] = {

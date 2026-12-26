@@ -99,9 +99,9 @@ static int btmtk_uart_driver_probe(struct platform_device *pdev) {
 	return 0;
 }
 
-static int btmtk_uart_driver_remove(struct platform_device *pdev) {
+static void btmtk_uart_driver_remove(struct platform_device *pdev) {
 	BTMTK_DBG("%s", __func__);
-	return 0;
+	return;
 }
 
 static struct platform_driver btmtk_uart_driver = {

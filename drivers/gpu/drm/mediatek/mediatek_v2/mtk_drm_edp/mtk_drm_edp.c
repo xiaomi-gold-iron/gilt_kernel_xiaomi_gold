@@ -2682,7 +2682,8 @@ static int mtk_edp_dt_parse(struct mtk_edp *mtk_edp,
 	return 0;
 }
 
-static enum drm_connector_status mtk_edp_bdg_detect(struct drm_bridge *bridge)
+static enum drm_connector_status mtk_edp_bdg_detect(struct drm_bridge *bridge,
+						    struct drm_connector *connector)
 {
 
 	struct mtk_edp *mtk_edp = mtk_edp_from_bridge(bridge);
@@ -2859,6 +2860,7 @@ static void mtk_edp_poweroff(struct mtk_edp *mtk_edp)
 }
 
 static int mtk_edp_bridge_attach(struct drm_bridge *bridge,
+				struct drm_encoder *encoder,
 				enum drm_bridge_attach_flags flags)
 {
 	struct mtk_edp *mtk_edp = mtk_edp_from_bridge(bridge);
@@ -2972,14 +2974,14 @@ static void mtk_edp_bridge_detach(struct drm_bridge *bridge)
 }
 
 static void mtk_edp_bridge_atomic_enable(struct drm_bridge *bridge,
-					struct drm_bridge_state *old_state)
+					struct drm_atomic_state *state)
 {
 	struct mtk_edp *mtk_edp = mtk_edp_from_bridge(bridge);
 	int ret = 0;
 
 	dev_info(mtk_edp->dev, "%s %s+\n", EDPTX_DEBUG_INFO, __func__);
 
-	mtk_edp->conn = drm_atomic_get_new_connector_for_encoder(old_state->base.state,
+	mtk_edp->conn = drm_atomic_get_new_connector_for_encoder(state,
 								bridge->encoder);
 	if (!mtk_edp->conn) {
 		drm_err(mtk_edp->drm_dev, "%s Can't enable bridge as connector is missing\n", EDPTX_DEBUG_INFO);
@@ -3016,7 +3018,7 @@ power_off_aux:
 }
 
 static void mtk_edp_bridge_atomic_disable(struct drm_bridge *bridge,
-					 struct drm_bridge_state *old_state)
+					 struct drm_atomic_state *state)
 {
 	struct mtk_edp *mtk_edp = mtk_edp_from_bridge(bridge);
 
@@ -3212,7 +3214,7 @@ static const struct drm_bridge_funcs mtk_edp_bridge_funcs = {
 
 static void mtk_edp_debounce_timer(struct timer_list *t)
 {
-	struct mtk_edp *mtk_edp = from_timer(mtk_edp, t, debounce_timer);
+	struct mtk_edp *mtk_edp = timer_container_of(mtk_edp, t, debounce_timer);
 
 	mtk_edp->need_debounce = true;
 }
@@ -3544,7 +3546,7 @@ static void mtk_edp_remove(struct platform_device *pdev)
 		pr_info("%s unregister_pm_notifier failed %d", EDPTX_DEBUG_INFO, ret);
 
 	if (mtk_edp->data->bridge_type != DRM_MODE_CONNECTOR_eDP)
-		del_timer_sync(&mtk_edp->debounce_timer);
+		timer_delete_sync(&mtk_edp->debounce_timer);
 
 	device_remove_file(sdev->dev, &dev_attr_state);
 	device_remove_file(sdev->dev, &dev_attr_name);
@@ -3657,7 +3659,7 @@ MODULE_DEVICE_TABLE(of, mtk_edp_of_match);
 
 static struct platform_driver mtk_edp_driver = {
 	.probe = mtk_edp_probe,
-	.remove_new = mtk_edp_remove,
+	.remove = mtk_edp_remove,
 	.driver = {
 		.name = "mediatek-drm-edp",
 		.of_match_table = mtk_edp_of_match,

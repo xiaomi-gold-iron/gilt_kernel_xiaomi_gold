@@ -2708,7 +2708,7 @@ out0:
 	return ret;
 }
 
-static int sipa_remove(struct platform_device *pdev)
+static void sipa_remove(struct platform_device *pdev)
 {
 	int ret = 0;
 	sipa_dev_t *si_pa = NULL;
@@ -2717,7 +2717,7 @@ static int sipa_remove(struct platform_device *pdev)
 
 	si_pa = (sipa_dev_t *)dev_get_drvdata(&pdev->dev);
 	if (NULL == si_pa)
-		return 0;
+		return;
 
 #ifdef LOAD_FW_BY_DELAY_WORK
 	cancel_delayed_work_sync(&si_pa->fw_load_work);
@@ -2729,15 +2729,16 @@ static int sipa_remove(struct platform_device *pdev)
 
 	ret = sipa_suspend(si_pa);
 	if (0 != ret) {
-		pr_err("[  err][%s] %s: si_pa_dev_remove return : %d \r\n",
-			LOG_FLAG, __func__, ret);
+		pr_err("[  err][%s] %s: si_pa_dev_remove (void)(: %d \r\n",
+			LOG_FLAG, __func__, ret));
+ return;
 	}
 
 	si_pa->pdev = NULL;
 
 	put_sipa_dev(si_pa);
 
-	return 0;
+	return;
 }
 
 static void sipa_shutdown(struct platform_device *pdev)

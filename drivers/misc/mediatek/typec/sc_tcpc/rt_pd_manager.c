@@ -1170,13 +1170,13 @@ err_init_extcon:
 	return ret;
 }
 
-static int rt_pd_manager_remove(struct platform_device *pdev)
+static void rt_pd_manager_remove(struct platform_device *pdev)
 {
 	int ret = 0;
 	struct rt_pd_manager_data *rpmd = platform_get_drvdata(pdev);
 
 	if (!rpmd)
-		return -EINVAL;
+		return;
 
 	ret = unregister_tcp_dev_notifier(rpmd->tcpc, &rpmd->pd_nb,
 					  TCP_NOTIFY_TYPE_ALL);
@@ -1185,7 +1185,7 @@ static int rt_pd_manager_remove(struct platform_device *pdev)
 				   __func__, ret);
 	typec_unregister_port(rpmd->typec_port);
 
-	return ret;
+	return;
 }
 
 static void rt_pd_manager_shutdown(struct platform_device *pdev)

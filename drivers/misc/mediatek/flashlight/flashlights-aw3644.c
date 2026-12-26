@@ -849,10 +849,8 @@ static int aw3644_i2c_probe(struct i2c_client *client,
 	INIT_WORK(&aw3644_work_ch2, aw3644_work_disable_ch2);
 
 	/* init timer */
-	hrtimer_init(&aw3644_timer_ch1, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aw3644_timer_ch1.function = aw3644_timer_func_ch1;
-	hrtimer_init(&aw3644_timer_ch2, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aw3644_timer_ch2.function = aw3644_timer_func_ch2;
+	hrtimer_setup(&aw3644_timer_ch1, aw3644_timer_func_ch1, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+	hrtimer_setup(&aw3644_timer_ch2, aw3644_timer_func_ch2, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	aw3644_timeout_ms[AW3644_CHANNEL_CH1] = 100;
 	aw3644_timeout_ms[AW3644_CHANNEL_CH2] = 100;
 	/* init chip hw */
@@ -947,7 +945,7 @@ static int aw3644_probe(struct platform_device *dev)
 	return 0;
 }
 
-static int aw3644_remove(struct platform_device *dev)
+static void aw3644_remove(struct platform_device *dev)
 {
 	pr_debug("Remove start.\n");
 
@@ -955,7 +953,7 @@ static int aw3644_remove(struct platform_device *dev)
 
 	pr_debug("Remove done.\n");
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_OF

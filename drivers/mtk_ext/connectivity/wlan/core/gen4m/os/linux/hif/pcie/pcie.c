@@ -1315,7 +1315,7 @@ exit:
 	return ret;
 }
 
-static int mtk_wifi_remove(struct platform_device *pdev)
+static void mtk_wifi_remove(struct platform_device *pdev)
 {
 #if (CFG_MTK_ANDROID_WMT == 1)
 	struct mt66xx_hif_driver_data *prDriverData =
@@ -1339,7 +1339,7 @@ static int mtk_wifi_remove(struct platform_device *pdev)
 	kalReleaseHifSkbList();
 #endif
 	platform_set_drvdata(pdev, NULL);
-	return 0;
+	return;
 }
 
 static void mtk_wifi_shutdown(struct platform_device *pdev)
@@ -1417,13 +1417,13 @@ exit:
 	return 0;
 }
 
-static int mtk_wifi_misc_remove(struct platform_device *pdev)
+static void mtk_wifi_misc_remove(struct platform_device *pdev)
 {
 #if (CFG_MTK_ANDROID_WMT == 1)
 	halFreeHifMem(pdev, WIFI_RSV_MEM_WIFI_MISC);
 #endif
 	platform_set_drvdata(pdev, NULL);
-	return 0;
+	return;
 }
 #endif
 
@@ -1536,11 +1536,11 @@ static int mtk_wifi_tx_cma_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_wifi_tx_cma_remove(struct platform_device *pdev)
+static void mtk_wifi_tx_cma_remove(struct platform_device *pdev)
 {
 	halFreeTxCmaMem(pdev);
 	platform_set_drvdata(pdev, NULL);
-	return 0;
+	return;
 }
 
 #endif /* CFG_MTK_WIFI_TX_CMA_MEM */
@@ -1615,14 +1615,14 @@ exit:
 	return 0;
 }
 
-static int mtk_wifi_tx_cma_non_cache_remove(
+static void mtk_wifi_tx_cma_non_cache_remove(
 	struct platform_device *pdev)
 {
 #if (CFG_MTK_ANDROID_WMT == 1)
 	halFreeHifMem(pdev, WIFI_RSV_MEM_WIFI_CMA_NON_CACHE);
 #endif
 	platform_set_drvdata(pdev, NULL);
-	return 0;
+	return;
 }
 #endif /* CFG_MTK_WIFI_TX_CMA_MEM_NON_CACHE */
 

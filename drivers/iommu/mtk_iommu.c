@@ -1029,7 +1029,7 @@ static inline void mtk_iommu_isr_setup(struct mtk_iommu_data *data, unsigned lon
 
 static void mtk_iommu_isr_restart(struct timer_list *t)
 {
-	struct mtk_iommu_data *data = from_timer(data, t, iommu_isr_pause_timer);
+	struct mtk_iommu_data *data = timer_container_of(data, t, iommu_isr_pause_timer);
 
 	mtk_iommu_isr_setup(data, 1);
 
@@ -4312,7 +4312,7 @@ static const struct of_device_id mtk_iommu_of_ids[] = {
 
 static struct platform_driver mtk_iommu_driver = {
 	.probe	= mtk_iommu_probe,
-	.remove_new = mtk_iommu_remove,
+	.remove = mtk_iommu_remove,
 	.driver	= {
 		.name = "mtk-iommu",
 		.of_match_table = mtk_iommu_of_ids,

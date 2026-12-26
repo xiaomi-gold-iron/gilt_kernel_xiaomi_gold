@@ -1182,8 +1182,9 @@ static void probe_android_vh_binder_set_priority(void *ignore, struct binder_tra
 
 
 static void probe_android_vh_binder_restore_priority(void *ignore,
-		struct binder_transaction *in_reply_to, struct task_struct *cur)
+		struct binder_transaction *in_reply_to)
 {
+	struct task_struct *cur = current;
 	struct task_struct *inherit_task;
 
 	if (in_reply_to) {

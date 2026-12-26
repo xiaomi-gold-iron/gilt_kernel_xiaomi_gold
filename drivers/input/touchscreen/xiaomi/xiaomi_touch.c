@@ -422,7 +422,7 @@ parse_dt_err:
 	return ret;
 }
 
-static int xiaomi_touch_remove(struct platform_device *pdev)
+static void xiaomi_touch_remove(struct platform_device *pdev)
 {
 	device_destroy(xiaomi_touch_dev.class, 0);
 	class_destroy(xiaomi_touch_dev.class);
@@ -432,7 +432,7 @@ static int xiaomi_touch_remove(struct platform_device *pdev)
 		touch_pdata->touch_data = NULL;
 	}
 
-	return 0;
+	return;
 }
 
 MODULE_DEVICE_TABLE(of, xiaomi_touch_of_match);

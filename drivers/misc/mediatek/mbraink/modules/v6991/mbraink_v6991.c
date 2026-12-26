@@ -94,7 +94,7 @@ static int mbraink_v6991_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mbraink_v6991_remove(struct platform_device *pdev)
+static void mbraink_v6991_remove(struct platform_device *pdev)
 {
 	struct device *mbraink_v6991_device = &pdev->dev;
 
@@ -109,7 +109,7 @@ static int mbraink_v6991_remove(struct platform_device *pdev)
 	mbraink_v6991_wifi_deinit();
 	mbraink_v6991_camera_deinit();
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id mtk_mbraink_v6991_of_ids[] = {

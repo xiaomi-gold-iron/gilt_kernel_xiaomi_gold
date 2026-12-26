@@ -476,10 +476,10 @@ err:
     return ret;    
 }
 
-static int subpmic_ufcs_remove(struct platform_device *pdev)
+static void subpmic_ufcs_remove(struct platform_device *pdev)
 {
     
-    return 0;
+    return;
 }
 
 static const struct of_device_id subpmic_ufcs_of_match[] = {

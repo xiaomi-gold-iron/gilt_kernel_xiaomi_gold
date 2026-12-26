@@ -2439,7 +2439,7 @@ void hdmi_hdcp_stop_task(void)
 
 	HDMI_FUNC();
 	if (hdmi->hdcp_timer.function)
-		del_timer_sync(&hdmi->hdcp_timer);
+		timer_delete_sync(&hdmi->hdcp_timer);
 	memset((void *)&hdmi->hdcp_timer, 0, sizeof(hdmi->hdcp_timer));
 }
 
@@ -3139,7 +3139,7 @@ static int mtk_hdmi_conn_get_modes(struct drm_connector *conn)
 }
 
 static enum drm_mode_status mtk_hdmi_conn_mode_valid(struct drm_connector *conn,
-	struct drm_display_mode *mode)
+	const struct drm_display_mode *mode)
 {
 	HDMI_LOG("xres:%d, yres:%d, refresh:%d, intl:%d, clock:%d, vic:%d\n",
 		mode->hdisplay, mode->vdisplay, drm_mode_vrefresh(mode),
@@ -3215,7 +3215,7 @@ void mtk_hdmi_ca_timer(struct timer_list *timer)
  * Bridge callbacks
  */
 
-static int mtk_hdmi_bridge_attach(struct drm_bridge *bridge, enum drm_bridge_attach_flags flags)
+static int mtk_hdmi_bridge_attach(struct drm_bridge *bridge, struct drm_encoder *encoder, enum drm_bridge_attach_flags flags)
 {
 	struct mtk_hdmi *hdmi = hdmi_ctx_from_bridge(bridge);
 	int ret, i;
@@ -4117,7 +4117,7 @@ static int mtk_drm_hdmi_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_drm_hdmi_remove(struct platform_device *pdev)
+static void mtk_drm_hdmi_remove(struct platform_device *pdev)
 {
 	struct mtk_hdmi *hdmi = platform_get_drvdata(pdev);
 
@@ -4127,7 +4127,7 @@ static int mtk_drm_hdmi_remove(struct platform_device *pdev)
 	mtk_hdmi_clk_disable(hdmi);
 	hdmitx_debug_uninit();
 
-	return 0;
+	return;
 }
 
 struct ipi_cmd_s {

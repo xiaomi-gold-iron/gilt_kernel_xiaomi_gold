@@ -4215,7 +4215,7 @@ EXIT:
 /*****************************************************************************
  * Called when the device is being detached from the driver
  *****************************************************************************/
-static signed int FDVT_remove(struct platform_device *pDev)
+static signed void FDVT_remove(struct platform_device *pDev)
 {
 	/*struct resource *pRes;*/
 	signed int IrqNum;
@@ -4270,7 +4270,7 @@ static signed int FDVT_remove(struct platform_device *pDev)
 	class_destroy(pFDVTClass);
 	pFDVTClass = NULL;
 	/*  */
-	return 0;
+	return;
 }
 
 /*****************************************************************************

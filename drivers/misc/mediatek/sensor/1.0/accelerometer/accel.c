@@ -25,8 +25,7 @@ static int64_t getCurNS(void)
 static void initTimer(struct hrtimer *timer,
 		      enum hrtimer_restart (*callback)(struct hrtimer *))
 {
-	hrtimer_init(timer, CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
-	timer->function = callback;
+	hrtimer_setup(timer, callback, CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
 }
 
 static void startTimer(struct hrtimer *timer, int delay_ms, bool first)
@@ -489,10 +488,10 @@ static ssize_t acccali_store(struct device *dev, struct device_attribute *attr,
 	return count;
 }
 
-static int gsensor_remove(struct platform_device *pdev)
+static void gsensor_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
-	return 0;
+	return;
 }
 
 static int gsensor_probe(struct platform_device *pdev)

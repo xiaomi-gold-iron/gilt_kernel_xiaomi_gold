@@ -640,7 +640,7 @@ static int fsm_plat_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int fsm_plat_remove(struct platform_device *pdev)
+static void fsm_plat_remove(struct platform_device *pdev)
 {
 	pr_debug("enter");
 	fsm_codec_unregister(&pdev->dev);
@@ -649,7 +649,7 @@ static int fsm_plat_remove(struct platform_device *pdev)
 	fsm_vddd_off();
 	dev_info(&pdev->dev, "platform removed");
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_OF

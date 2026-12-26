@@ -762,7 +762,6 @@ void set_mcdi_s_state(int state)
 
 static void mcdi_cluster_init(void)
 {
-	mcdi_cluster.timer.function = mcdi_hrtimer_func;
 	mcdi_cluster.use_max_remain = true;
 	mcdi_cluster.owner = -1;
 	mcdi_cluster.chk_res_each_core = false;
@@ -772,7 +771,7 @@ static void mcdi_cluster_init(void)
 	else
 		mcdi_cluster.tmr_en = false;
 
-	hrtimer_init(&mcdi_cluster.timer,
+	hrtimer_setup(&mcdi_cluster.timer, mcdi_hrtimer_func,
 			CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 }
 

@@ -5422,7 +5422,7 @@ EXIT:
 /***********************************************************************
  * Called when the device is being detached from the driver
  ***********************************************************************/
-static signed int WPE_remove(struct platform_device *pDev)
+static signed void WPE_remove(struct platform_device *pDev)
 {
 	/*struct resource *pRes; */
 	signed int IrqNum;
@@ -5447,7 +5447,7 @@ static signed int WPE_remove(struct platform_device *pDev)
 	class_destroy(pWPEClass);
 	pWPEClass = NULL;
 	/*  */
-	return 0;
+	return;
 }
 
 /***********************************************************************
@@ -6058,5 +6058,5 @@ module_init(WPE_Init);
 module_exit(WPE_Exit);
 MODULE_DESCRIPTION("Camera WPE driver");
 MODULE_AUTHOR("MM3SW5");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL");

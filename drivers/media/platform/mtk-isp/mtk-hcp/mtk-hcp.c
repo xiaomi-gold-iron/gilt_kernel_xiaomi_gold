@@ -1937,7 +1937,7 @@ static const struct of_device_id mtk_hcp_match[] = {
 };
 MODULE_DEVICE_TABLE(of, mtk_hcp_match);
 
-static int mtk_hcp_remove(struct platform_device *pdev)
+static void mtk_hcp_remove(struct platform_device *pdev)
 {
 
 	struct mtk_hcp *hcp_dev = platform_get_drvdata(pdev);
@@ -1966,7 +1966,7 @@ static int mtk_hcp_remove(struct platform_device *pdev)
 
 
 	dev_dbg(&pdev->dev, "- X. hcp driver remove.\n");
-	return 0;
+	return;
 }
 
 static struct platform_driver mtk_hcp_driver = {
@@ -1981,6 +1981,6 @@ static struct platform_driver mtk_hcp_driver = {
 
 module_platform_driver(mtk_hcp_driver);
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("Mediatek hetero control process driver");

@@ -478,7 +478,7 @@ static void SCP_sensorHub_sync_time_work(struct work_struct *work)
 
 static void SCP_sensorHub_sync_time_func(struct timer_list *t)
 {
-	struct SCP_sensorHub_data *obj = from_timer(obj, t, sync_time_timer);
+	struct SCP_sensorHub_data *obj = timer_container_of(obj, t, sync_time_timer);
 
 	schedule_work(&obj->sync_time_worker);
 }
@@ -2425,14 +2425,14 @@ exit:
 	return err;
 }
 
-static int sensorHub_remove(struct platform_device *pdev)
+static void sensorHub_remove(struct platform_device *pdev)
 {
 	struct SCP_sensorHub_data *obj = obj_data;
 
 	if (obj)
 		wakeup_source_unregister(obj->ws);
 
-	return 0;
+	return;
 }
 
 static int sensorHub_suspend(struct platform_device *pdev,

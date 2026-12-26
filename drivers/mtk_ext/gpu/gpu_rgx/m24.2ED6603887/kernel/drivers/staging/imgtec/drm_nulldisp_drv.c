@@ -114,7 +114,7 @@
 
 #include "kernel_compatibility.h"
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 
 #define DRIVER_NAME "nulldisp"
 #define DRIVER_DESC "Imagination Technologies Null DRM Display Driver"
@@ -2485,7 +2485,7 @@ err_drm_dev_put:
 	return	ret;
 }
 
-static int nulldisp_remove(struct platform_device *pdev)
+static void nulldisp_remove(struct platform_device *pdev)
 {
 	struct drm_device *ddev = platform_get_drvdata(pdev);
 
@@ -2503,7 +2503,7 @@ static int nulldisp_remove(struct platform_device *pdev)
 
 	drm_dev_put(ddev);
 
-	return 0;
+	return;
 }
 
 static void nulldisp_shutdown(struct platform_device *pdev)

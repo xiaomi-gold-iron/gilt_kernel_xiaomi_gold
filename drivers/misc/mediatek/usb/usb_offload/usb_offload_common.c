@@ -3216,7 +3216,7 @@ INIT_SHAREMEM_FAIL:
 	return ret;
 }
 
-static int usb_offload_remove(struct platform_device *pdev)
+static void usb_offload_remove(struct platform_device *pdev)
 {
 	int ret;
 
@@ -3234,7 +3234,7 @@ static int usb_offload_remove(struct platform_device *pdev)
 	kfree(buf_seg);
 	buf_seg = NULL;
 
-	return 0;
+	return;
 }
 
 static int usb_offload_smc_ctrl(int smc_req)

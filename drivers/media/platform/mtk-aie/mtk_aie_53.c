@@ -1646,7 +1646,7 @@ err_destroy_mutex:
 	return ret;
 }
 
-static int mtk_aie_remove(struct platform_device *pdev)
+static void mtk_aie_remove(struct platform_device *pdev)
 {
 	struct mtk_aie_dev *fd = dev_get_drvdata(&pdev->dev);
 
@@ -1660,7 +1660,7 @@ static int mtk_aie_remove(struct platform_device *pdev)
 	fd->frame_done_wq = NULL;
 	mutex_destroy(&fd->vfd_lock);
 
-	return 0;
+	return;
 }
 
 static int mtk_aie_runtime_suspend(struct device *dev)
@@ -1715,5 +1715,5 @@ static struct platform_driver mtk_aie_driver = {
 module_platform_driver(mtk_aie_driver);
 MODULE_AUTHOR("Fish Wu <fish.wu@mediatek.com>");
 MODULE_LICENSE("GPL v2");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_DESCRIPTION("Mediatek AIE driver");

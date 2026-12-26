@@ -69,7 +69,7 @@
 /* This header must always be included last */
 #include "kernel_compatibility.h"
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 
 static struct drm_driver pvr_drm_platform_driver;
 
@@ -226,7 +226,7 @@ err_drm_dev_put:
 	return	ret;
 }
 
-static int pvr_remove(struct platform_device *pdev)
+static void pvr_remove(struct platform_device *pdev)
 {
 	struct drm_device *ddev = platform_get_drvdata(pdev);
 
@@ -241,7 +241,7 @@ static int pvr_remove(struct platform_device *pdev)
 	pvr_drm_unload(ddev);
 
 	drm_dev_put(ddev);
-	return 0;
+	return;
 }
 
 static void pvr_shutdown(struct platform_device *pdev)

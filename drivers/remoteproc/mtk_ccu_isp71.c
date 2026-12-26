@@ -1259,12 +1259,12 @@ static int mtk_ccu1_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_ccu1_remove(struct platform_device *pdev)
+static void mtk_ccu1_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	pm_runtime_disable(dev);
-	return 0;
+	return;
 }
 #endif
 
@@ -1384,7 +1384,7 @@ static void __exit ccu_exit(void)
 module_init(ccu_init);
 module_exit(ccu_exit);
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 
 MODULE_DESCRIPTION("MTK CCU Rproc Driver");
 MODULE_LICENSE("GPL v2");

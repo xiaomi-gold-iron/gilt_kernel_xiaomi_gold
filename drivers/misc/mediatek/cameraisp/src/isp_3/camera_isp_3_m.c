@@ -13143,7 +13143,7 @@ static signed int ISP_probe(struct platform_device *pDev)
 /*******************************************************************************
  * Called when the device is     being detached from     the     driver
  ******************************************************************************/
-static signed int ISP_remove(struct platform_device *pDev)
+static signed void ISP_remove(struct platform_device *pDev)
 {
 	signed int IrqNum;
 	/*      */
@@ -13172,7 +13172,7 @@ static signed int ISP_remove(struct platform_device *pDev)
 	pIspClass = NULL;
 	/*      */
 	log_inf("-");
-	return 0;
+	return;
 }
 
 /*******************************************************************************

@@ -2940,9 +2940,9 @@ static int probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int remove(struct platform_device *pdev)
+static void remove(struct platform_device *pdev)
 {
-	return 0;
+	return;
 }
 
 static const struct of_device_id test_of_ids[] = {
@@ -2961,4 +2961,4 @@ struct platform_driver mtk_mml_test_drv = {
 		.of_match_table = test_of_ids,
 	},
 };
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");

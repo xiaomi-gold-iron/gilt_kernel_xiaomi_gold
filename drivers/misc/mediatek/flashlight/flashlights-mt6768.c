@@ -512,8 +512,7 @@ static int mt6768_probe(struct platform_device *pdev)
 	pr_info("OK  to INIT_WORK.\n");
 
 	/* init timer */
-	hrtimer_init(&mt6768_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	mt6768_timer.function = mt6768_timer_func;
+	hrtimer_setup(&mt6768_timer, mt6768_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	mt6768_timeout_ms = 800;
 
 	/* clear usage count */
@@ -546,7 +545,7 @@ err_free:
 	return err;
 }
 
-static int mt6768_remove(struct platform_device *pdev)
+static void mt6768_remove(struct platform_device *pdev)
 {
 	struct mt6768_platform_data *pdata = dev_get_platdata(&pdev->dev);
 	int i;
@@ -568,7 +567,7 @@ static int mt6768_remove(struct platform_device *pdev)
 
 	pr_info("Remove done.\n");
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_OF

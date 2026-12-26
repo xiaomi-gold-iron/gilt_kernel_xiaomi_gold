@@ -203,10 +203,10 @@ static const struct snd_soc_dai_ops mtk_dai_anc_record_ops = {
 	.trigger = mtk_dai_anc_record_trigger,
 };
 /* anc record */
-static int mtk_dai_stub_compress_new(struct snd_soc_pcm_runtime *rtd, int num)
+static int mtk_dai_stub_compress_new(struct snd_soc_pcm_runtime *rtd)
 {
 #if IS_ENABLED(CONFIG_SND_SOC_COMPRESS)
-	snd_soc_new_compress(rtd, num);
+	snd_soc_new_compress(rtd);
 #endif
 	return 0;
 }
@@ -903,11 +903,11 @@ static int mtk_dai_stub_dev_probe(struct platform_device *pdev)
 	return rc;
 }
 
-static int mtk_dai_stub_dev_remove(struct platform_device *pdev)
+static void mtk_dai_stub_dev_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
 
-	return 0;
+	return;
 }
 
 #if IS_ENABLED(CONFIG_OF)

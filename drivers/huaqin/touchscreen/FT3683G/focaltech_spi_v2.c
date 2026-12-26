@@ -633,7 +633,7 @@ static void __exit fts_ts_spi_exit(void)
     spi_unregister_driver(&fts_ts_spi_driver);
 }
 
-MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
+MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 /* N17 code for HQ-291087 by liunianliang at 2023/5/29 end */
 module_init(fts_ts_spi_init);
 module_exit(fts_ts_spi_exit);

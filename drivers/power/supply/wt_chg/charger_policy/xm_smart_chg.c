@@ -317,13 +317,13 @@ static int xm_smart_chg_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int xm_smart_chg_remove(struct platform_device *pdev)
+static void xm_smart_chg_remove(struct platform_device *pdev)
 {
 	pr_err("%s ++\n", __func__);
         cancel_delayed_work(&info.xm_charge_work);
         cancel_delayed_work(&info.xm_smart_chg_post_init_work);
         main_chg_unreg_notifier(&info.main_chg_nb);
-	return 0;
+	return;
 }
 
 static const struct of_device_id xm_smart_chg_of_ids[] = {

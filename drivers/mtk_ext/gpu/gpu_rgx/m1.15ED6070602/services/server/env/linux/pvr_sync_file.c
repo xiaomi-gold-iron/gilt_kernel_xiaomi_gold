@@ -179,7 +179,7 @@ static int pvr_sync_open(struct inode *inode, struct file *file)
 	if (!timeline)
 		goto err_out;
 
-	strlcpy(timeline->name, task_comm, sizeof(timeline->name));
+	strscpy(timeline->name, task_comm, sizeof(timeline->name));
 	timeline->file = file;
 	timeline->is_sw = false;
 
@@ -371,7 +371,7 @@ pvr_sync_create_fence(const char *fence_name,
 		err = PVRSRV_ERROR_OUT_OF_MEMORY;
 		goto err_destroy_fence;
 	}
-	strlcpy(sync_file_user_name(sync_file),
+	strscpy(sync_file_user_name(sync_file),
 		pvr_fence->name,
 		sizeof(sync_file_user_name(sync_file)));
 	dma_fence_put(&pvr_fence->base);
@@ -667,9 +667,9 @@ static long pvr_sync_ioctl_rename(struct pvr_sync_timeline *timeline,
 	}
 
 	data.szName[sizeof(data.szName) - 1] = '\0';
-	strlcpy(timeline->name, data.szName, sizeof(timeline->name));
+	strscpy(timeline->name, data.szName, sizeof(timeline->name));
 	if (timeline->hw_fence_context)
-		strlcpy(timeline->hw_fence_context->name, data.szName,
+		strscpy(timeline->hw_fence_context->name, data.szName,
 			sizeof(timeline->hw_fence_context->name));
 
 err:
@@ -860,7 +860,7 @@ enum PVRSRV_ERROR_TAG pvr_sync_register_functions(void)
 		pvr_sync_free_checkpoint_list_mem;
 	pvr_sync_data.sync_checkpoint_ops.pfnDumpInfoOnStalledUFOs =
 		pvr_sync_dump_info_on_stalled_ufos;
-	strlcpy(pvr_sync_data.sync_checkpoint_ops.pszImplName, "pvr_sync_file",
+	strscpy(pvr_sync_data.sync_checkpoint_ops.pszImplName, "pvr_sync_file",
 		SYNC_CHECKPOINT_IMPL_MAX_STRLEN);
 #if defined(PDUMP)
 	pvr_sync_data.sync_checkpoint_ops.pfnSyncFenceGetCheckpoints =

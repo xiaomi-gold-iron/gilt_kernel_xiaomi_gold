@@ -1155,7 +1155,7 @@ out_unregister:
 	return err;
 }
 
-static int smmu_pmu_remove(struct platform_device *pdev)
+static void smmu_pmu_remove(struct platform_device *pdev)
 {
 	struct smmu_pmu *smmu_pmu = platform_get_drvdata(pdev);
 
@@ -1165,7 +1165,7 @@ static int smmu_pmu_remove(struct platform_device *pdev)
 	perf_pmu_unregister(&smmu_pmu->pmu);
 	cpuhp_state_remove_instance_nocalls(cpuhp_state_num, &smmu_pmu->node);
 
-	return 0;
+	return;
 }
 
 static irqreturn_t smmu_pmu_handle_irq_impl(int irq_num, struct device *dev)

@@ -1369,7 +1369,7 @@ pvr_sync_create_waiter_for_foreign_sync(int fd, PSYNC_CHECKPOINT_CONTEXT psSyncC
 	kernel->fence_sync->id =
 		SyncCheckpointGetId(kernel->fence_sync->client_sync_checkpoint);
 	kernel->fence_sync->type = SYNC_PT_FOREIGN_FENCE_TYPE;
-	strlcpy(kernel->fence_sync->class, fence->name, sizeof(kernel->fence_sync->class));
+	strscpy(kernel->fence_sync->class, fence->name, sizeof(kernel->fence_sync->class));
 
 	/* The custom waiter structure is freed in the waiter callback */
 	waiter = kmalloc(sizeof(*waiter), GFP_KERNEL);
@@ -2092,7 +2092,7 @@ static long pvr_sync_ioctl_rename(struct pvr_sync_timeline *timeline,
 	}
 
 	data.szName[sizeof(data.szName) - 1] = '\0';
-	strlcpy(timeline->obj->name, data.szName, sizeof(timeline->obj->name));
+	strscpy(timeline->obj->name, data.szName, sizeof(timeline->obj->name));
 err:
 	return err;
 }
@@ -2514,7 +2514,7 @@ enum PVRSRV_ERROR_TAG pvr_sync_register_functions(void)
 		pvr_sync_free_checkpoint_list_mem;
 	pvr_sync_data.sync_checkpoint_ops.pfnDumpInfoOnStalledUFOs =
 		pvr_sync_dump_info_on_stalled_ufos;
-	strlcpy(pvr_sync_data.sync_checkpoint_ops.pszImplName,
+	strscpy(pvr_sync_data.sync_checkpoint_ops.pszImplName,
 		"pvr_sync2", SYNC_CHECKPOINT_IMPL_MAX_STRLEN);
 #if defined(PDUMP)
 	pvr_sync_data.sync_checkpoint_ops.pfnSyncFenceGetCheckpoints =

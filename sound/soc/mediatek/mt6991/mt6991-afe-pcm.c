@@ -12711,7 +12711,7 @@ err_pm_disable:
 	return ret;
 }
 
-static int mt6991_afe_pcm_dev_remove(struct platform_device *pdev)
+static void mt6991_afe_pcm_dev_remove(struct platform_device *pdev)
 {
 	struct mtk_base_afe *afe = platform_get_drvdata(pdev);
 
@@ -12726,7 +12726,7 @@ static int mt6991_afe_pcm_dev_remove(struct platform_device *pdev)
 
 	/* disable afe clock */
 	mt6991_afe_disable_clock(afe);
-	return 0;
+	return;
 }
 
 static const struct of_device_id mt6991_afe_pcm_dt_match[] = {

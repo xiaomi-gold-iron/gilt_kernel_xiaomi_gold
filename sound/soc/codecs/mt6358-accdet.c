@@ -863,7 +863,7 @@ static void send_status_event(u32 cable_type, u32 status)
 		 * it check AB=00(because keep to press key) then disable
 		 * micbias, it will cause key no response
 		 */
-		del_timer_sync(&micbias_timer);
+		timer_delete_sync(&micbias_timer);
 		break;
 	case LINE_OUT_DEVICE:
 		if (status)
@@ -1169,7 +1169,7 @@ static void eint_work_callback(struct work_struct *work)
 		accdet->eint_sync_flag = false;
 		accdet->thing_in_flag = false;
 		mutex_unlock(&accdet->res_lock);
-		del_timer_sync(&micbias_timer);
+		timer_delete_sync(&micbias_timer);
 
 		/* disable accdet_sw_en=0
 		 */
@@ -2054,7 +2054,7 @@ void mt6358_accdet_late_init(unsigned long data)
 {
 	pr_info("%s()  now init accdet!\n", __func__);
 	if (atomic_cmpxchg(&accdet_first, 1, 0)) {
-		del_timer_sync(&accdet_init_timer);
+		timer_delete_sync(&accdet_init_timer);
 		accdet_init();
 		accdet_init_debounce();
 		accdet_init_once();
@@ -2359,7 +2359,7 @@ err_chrdevregion:
 	return ret;
 }
 
-static int mt6358_accdet_remove(struct platform_device *pdev)
+static void mt6358_accdet_remove(struct platform_device *pdev)
 {
 	destroy_workqueue(accdet->eint_workqueue);
 	destroy_workqueue(accdet->dis_micbias_workqueue);
@@ -2368,7 +2368,7 @@ static int mt6358_accdet_remove(struct platform_device *pdev)
 	class_destroy(accdet->accdet_class);
 	unregister_chrdev_region(accdet->accdet_devno, 1);
 	devm_kfree(&pdev->dev, accdet);
-	return 0;
+	return;
 }
 
 static long mt_accdet_unlocked_ioctl(struct file *file, unsigned int cmd,

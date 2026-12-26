@@ -81,7 +81,7 @@ static void btmtk_fw_own_timer(unsigned long arg)
 #else
 static void btmtk_fw_own_timer(struct timer_list *timer)
 {
-	struct btmtk_uart_dev *cif_dev = from_timer(cif_dev, timer, fw_own_timer);
+	struct btmtk_uart_dev *cif_dev = timer_container_of(cif_dev, timer, fw_own_timer);
 
 	if (atomic_read(&cif_dev->fw_own_timer_flag)) {
 		atomic_set(&cif_dev->fw_own_timer_flag, FW_OWN_TIMER_RUNNING);
@@ -121,7 +121,7 @@ static void btmtk_uart_delete_fw_own_timer(struct btmtk_uart_dev *cif_dev)
 	if (atomic_read(&cif_dev->fw_own_timer_flag)) {
 		atomic_set(&cif_dev->fw_own_timer_flag, FW_OWN_TIMER_UKNOWN);
 		BTMTK_WARN("%s timer deleted", __func__);
-		del_timer_sync(&cif_dev->fw_own_timer);
+		timer_delete_sync(&cif_dev->fw_own_timer);
 	} else
 		BTMTK_DBG_LIMITTED("%s: not create yet", __func__);
 }

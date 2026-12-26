@@ -5377,7 +5377,7 @@ static const struct drm_connector_funcs mtk_dp_connector_funcs = {
 };
 
 static enum drm_mode_status mtk_dp_connector_mode_valid(struct drm_connector *connector,
-							struct drm_display_mode *mode)
+							const struct drm_display_mode *mode)
 {
 	u32 bpp;
 	u32 rate;
@@ -5788,6 +5788,7 @@ static struct mtk_dp *mtk_dp_from_bridge(struct drm_bridge *b)
 }
 
 static int mtk_dp_bridge_attach(struct drm_bridge *bridge,
+				struct drm_encoder *encoder,
 				enum drm_bridge_attach_flags flags)
 {
 	int ret;
@@ -7143,7 +7144,7 @@ static int mtk_drm_dp_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_drm_dp_remove(struct platform_device *pdev)
+static void mtk_drm_dp_remove(struct platform_device *pdev)
 {
 	struct mtk_dp *mtk_dp = platform_get_drvdata(pdev);
 
@@ -7153,7 +7154,7 @@ static int mtk_drm_dp_remove(struct platform_device *pdev)
 	mutex_destroy(&dp_lock);
 	drm_connector_cleanup(mtk_dp->conn);
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM_SLEEP

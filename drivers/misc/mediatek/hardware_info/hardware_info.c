@@ -237,12 +237,12 @@ static int boardinfo_probe(struct platform_device *pdev)
         dev_info(dev, "%s: ok\n", __func__);
         return 0;
 }
-static int boardinfo_remove(struct platform_device *pdev)
+static void boardinfo_remove(struct platform_device *pdev)
 {
         struct device *dev = &pdev->dev;
         device_remove_file(dev, &dev_attr_boardinfo);
         dev_info(&pdev->dev, "%s\n", __func__);
-        return 0;
+        return;
 }
 static struct file_operations hardwareinfo_fops = {
         .owner = THIS_MODULE,

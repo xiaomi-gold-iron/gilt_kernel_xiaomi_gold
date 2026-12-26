@@ -191,7 +191,7 @@ static int pdp_fbdev_probe(struct drm_fb_helper *helper,
 	helper->fbdev = info;
 
 	/* Fill out the Linux framebuffer info */
-	strlcpy(info->fix.id, FBDEV_NAME, sizeof(info->fix.id));
+	strscpy(info->fix.id, FBDEV_NAME, sizeof(info->fix.id));
 	pdp_fbdev_helper_fill_info(helper, sizes, info, &mode_cmd);
 	info->par = helper;
 	info->flags = FBINFO_DEFAULT | FBINFO_HWACCEL_DISABLED;

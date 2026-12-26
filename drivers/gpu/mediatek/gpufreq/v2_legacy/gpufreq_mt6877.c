@@ -123,7 +123,7 @@ static int __gpufreq_init_clk(struct platform_device *pdev);
 static int __gpufreq_init_pmic(struct platform_device *pdev);
 static int __gpufreq_init_platform_info(struct platform_device *pdev);
 static int __gpufreq_pdrv_probe(struct platform_device *pdev);
-static int __gpufreq_pdrv_remove(struct platform_device *pdev);
+static void __gpufreq_pdrv_remove(struct platform_device *pdev);
 static int __gpufreq_mfgpll_probe(struct platform_device *pdev);
 /*low power*/
 static void __gpufreq_kick_pbm(int enable);
@@ -3277,7 +3277,7 @@ done:
 }
 
 /* API: gpufreq driver remove */
-static int __gpufreq_pdrv_remove(struct platform_device *pdev)
+static void __gpufreq_pdrv_remove(struct platform_device *pdev)
 {
 	kfree(g_gpu.working_table);
 	kfree(g_gpu.sb_table);
@@ -3285,7 +3285,7 @@ static int __gpufreq_pdrv_remove(struct platform_device *pdev)
 	kfree(g_pmic);
 	kfree(g_power_table);
 
-	return GPUFREQ_SUCCESS;
+	return;
 }
 
 static int __gpufreq_mfgpll_probe(struct platform_device *pdev)

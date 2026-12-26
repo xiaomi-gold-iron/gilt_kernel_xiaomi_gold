@@ -6685,7 +6685,7 @@ EXIT:
 /*******************************************************************************
  * Called when the device is being detached from the driver
  ******************************************************************************/
-static signed int DPE_remove(struct platform_device *pDev)
+static signed void DPE_remove(struct platform_device *pDev)
 {
 	/*struct resource *pRes;*/
 	signed int IrqNum;
@@ -6728,7 +6728,7 @@ static signed int DPE_remove(struct platform_device *pDev)
 	pm_qos_remove_request(&dpe_pm_qos_request);
 #endif
 	//video_unregister_device(&DPE_devs[nr_DPE_devs - 1].vid_dpe_dev);
-	return 0;
+	return;
 }
 /*******************************************************************************
  *
@@ -7592,5 +7592,5 @@ module_init(DPE_Init);
 module_exit(DPE_Exit);
 MODULE_DESCRIPTION("Camera DPE driver");
 MODULE_AUTHOR("MM3SW2");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL");

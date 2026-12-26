@@ -166,7 +166,9 @@ static bool mtk_lvds_bridge_mode_fixup(struct drm_bridge *bridge,
 	return true;
 }
 
-static int mtk_lvds_bridge_attach(struct drm_bridge *bridge)
+static int mtk_lvds_bridge_attach(struct drm_bridge *bridge,
+				  struct drm_encoder *encoder,
+				  enum drm_bridge_attach_flags flags)
 {
 	struct mtk_lvds *lvds = bridge_to_lvds(bridge);
 	int ret;
@@ -449,13 +451,13 @@ static int mtk_drm_lvds_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_drm_lvds_remove(struct platform_device *pdev)
+static void mtk_drm_lvds_remove(struct platform_device *pdev)
 {
 	struct mtk_lvds *lvds = platform_get_drvdata(pdev);
 
 	pm_runtime_disable(&pdev->dev);
 	drm_bridge_remove(&lvds->bridge);
-	return 0;
+	return;
 }
 
 static const struct of_device_id mtk_drm_lvds_of_ids[] = {

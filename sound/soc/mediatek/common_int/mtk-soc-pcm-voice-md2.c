@@ -361,10 +361,10 @@ static int mtk_voice_md2_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_voice_md2_remove(struct platform_device *pdev)
+static void mtk_voice_md2_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 
 #if IS_ENABLED(CONFIG_OF)

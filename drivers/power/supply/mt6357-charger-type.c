@@ -989,13 +989,13 @@ static const struct of_device_id mt6357_charger_type_of_match[] = {
 	{},
 };
 
-static int mt6357_charger_type_remove(struct platform_device *pdev)
+static void mt6357_charger_type_remove(struct platform_device *pdev)
 {
 	struct mtk_charger_type *info = platform_get_drvdata(pdev);
 
 	if (info)
 		devm_kfree(&pdev->dev, info);
-	return 0;
+	return;
 }
 
 MODULE_DEVICE_TABLE(of, mt6357_charger_type_of_match);

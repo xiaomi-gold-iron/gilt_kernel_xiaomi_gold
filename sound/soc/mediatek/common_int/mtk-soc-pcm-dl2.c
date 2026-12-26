@@ -1000,11 +1000,11 @@ static int mtk_asoc_dl2_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_soc_dl2_remove(struct platform_device *pdev)
+static void mtk_soc_dl2_remove(struct platform_device *pdev)
 {
 	AudDrv_Clk_Deinit(&pdev->dev);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 
 static struct platform_driver mtk_dl2_driver = {

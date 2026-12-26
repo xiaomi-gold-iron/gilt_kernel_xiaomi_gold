@@ -3008,7 +3008,7 @@ err_release_working_buf_pool:
 }
 EXPORT_SYMBOL(mtk_imgsys_probe);
 
-int mtk_imgsys_remove(struct platform_device *pdev)
+void mtk_imgsys_remove(struct platform_device *pdev)
 {
 	struct mtk_imgsys_dev *imgsys_dev = dev_get_drvdata(&pdev->dev);
 
@@ -3023,7 +3023,7 @@ int mtk_imgsys_remove(struct platform_device *pdev)
 	#endif
 	imgsys_cmdq_release(imgsys_dev);
 
-	return 0;
+	return;
 }
 EXPORT_SYMBOL(mtk_imgsys_remove);
 
@@ -3105,6 +3105,6 @@ module_platform_driver(mtk_imgsys_driver);
 
 MODULE_AUTHOR("Frederic Chen <frederic.chen@mediatek.com>");
 MODULE_LICENSE("GPL v2");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_DESCRIPTION("Mediatek DIP driver");
 

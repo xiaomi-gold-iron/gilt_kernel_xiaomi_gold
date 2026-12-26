@@ -2209,8 +2209,7 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 	host->ufs_wake_lock = wakeup_source_register(NULL, "ufs_wake_lock");
 
 #ifdef CONFIG_PM_SLEEP
-	hrtimer_init(&host->rq_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	host->rq_timer.function = rq_timer_fn;
+	hrtimer_setup(&host->rq_timer, rq_timer_fn, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 #endif
 
 	if (host->caps & UFS_MTK_CAP_DISABLE_MCQ || !ufs_host_mcq_support(hba))
@@ -2399,14 +2398,13 @@ static int ufs_mtk_pre_pwr_change(struct ufs_hba *hba,
 
 static int ufs_mtk_pwr_change_notify(struct ufs_hba *hba,
 				     enum ufs_notify_change_status stage,
-				     struct ufs_pa_layer_attr *dev_max_params,
 				     struct ufs_pa_layer_attr *dev_req_params)
 {
 	int ret = 0;
 
 	switch (stage) {
 	case PRE_CHANGE:
-		ret = ufs_mtk_pre_pwr_change(hba, dev_max_params,
+		ret = ufs_mtk_pre_pwr_change(hba, &hba->max_pwr_info.info,
 					     dev_req_params);
 		break;
 	case POST_CHANGE:

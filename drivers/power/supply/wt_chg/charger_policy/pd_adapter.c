@@ -272,12 +272,12 @@ err_register_adapter_dev:
 	return ret;
 }
 
-static int pd_adapter_remove(struct platform_device *pdev)
+static void pd_adapter_remove(struct platform_device *pdev)
 {
 	struct pd_adapter_info *info = platform_get_drvdata(pdev);
 	adapter_unregister(info->adapter_dev);
 	devm_kfree(&pdev->dev, info);
-	return 0;
+	return;
 }
 
 static void pd_adapter_shutdown(struct platform_device *dev)

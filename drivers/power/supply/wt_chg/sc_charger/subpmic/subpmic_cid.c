@@ -387,9 +387,9 @@ static int subpmic_cid_probe(struct platform_device *pdev)
     return 0;
 }
 
-static int subpmic_cid_remove(struct platform_device *pdev)
+static void subpmic_cid_remove(struct platform_device *pdev)
 {
-    return 0;
+    return;
 }
 
 static void subpmic_cid_shutdown(struct platform_device *pdev)

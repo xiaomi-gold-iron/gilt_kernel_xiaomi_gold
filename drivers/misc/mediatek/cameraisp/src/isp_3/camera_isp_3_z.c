@@ -11700,7 +11700,7 @@ EXIT:
 /*******************************************************************************
 * Called when the device is     being detached from     the     driver
 ********************************************************************************/
-static signed int ISP_remove(struct platform_device *pDev)
+static signed void ISP_remove(struct platform_device *pDev)
 {
 	/* struct resource *pRes; */
 	/* signed int i; */
@@ -11730,7 +11730,7 @@ static signed int ISP_remove(struct platform_device *pDev)
 	pIspClass = NULL;
 	/*      */
 	LOG_INF("-");
-	return 0;
+	return;
 }
 
 /*******************************************************************************

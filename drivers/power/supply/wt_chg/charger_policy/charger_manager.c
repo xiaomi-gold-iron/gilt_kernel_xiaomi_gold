@@ -956,7 +956,7 @@ static void charger_manager_timer_func(struct timer_list *timer)
 
 int charger_manager_start_timer(struct charger_manager *manager, uint32_t ms)
 {
-	del_timer(&manager->charger_timer);
+	timer_delete(&manager->charger_timer);
 	manager->charger_timer.expires = jiffies + msecs_to_jiffies(ms);
 	manager->charger_timer.function = charger_manager_timer_func;
 	add_timer(&manager->charger_timer);
@@ -1345,12 +1345,12 @@ static int charger_manager_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int charger_manager_remove(struct platform_device *pdev)
+static void charger_manager_remove(struct platform_device *pdev)
 {
 	struct charger_manager *manager = platform_get_drvdata(pdev);
 	charger_unregister_notifier(&manager->charger_nb);
 	cancel_delayed_work(&manager->power_off_check_work);
-	return 0;
+	return;
 }
 
 static const struct of_device_id charger_manager_match[] = {
