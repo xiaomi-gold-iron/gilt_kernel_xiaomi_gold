@@ -7,9 +7,9 @@
 **A feature-rich custom kernel for Redmi Note 13 5G / 13R Pro 5G / POCO X6 Neo 5G (`gold` / `iron`).**
 
 [![BakaSU](https://img.shields.io/badge/BakaSU-Multi--Manager-green)](https://github.com/Baka-SU/BakaSU)
-[![SUSFS](https://img.shields.io/badge/SUSFS-gki--android16--6.12-orange)](https://gitlab.com/simonpunk/susfs4ksu)
+[![SUSFS](https://img.shields.io/badge/SUSFS-android17--6.18-orange)](https://gitlab.com/simonpunk/susfs4ksu)
 [![NoMount](https://img.shields.io/badge/NoMount-Integrated-blueviolet)](https://github.com/maxsteeel/nomount)
-[![Linux 6.12](https://img.shields.io/badge/Kernel-Linux%206.12-blue)](#-kernel-information)
+[![Linux 6.18](https://img.shields.io/badge/Kernel-Linux%206.18-blue)](#-kernel-information)
 [![MediaTek MT6833](https://img.shields.io/badge/Platform-MediaTek%20MT6833-purple)](#-supported-devices)
 [![License](https://img.shields.io/badge/License-GPL%20v2-green)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
 [![GitHub release](https://img.shields.io/github/v/release/xiaomi-gold-iron/gilt_kernel_xiaomi_gold)](https://github.com/xiaomi-gold-iron/gilt_kernel_xiaomi_gold/releases)
@@ -56,7 +56,7 @@ Stock prebuilt MediaTek GKI kernels keep conservative defaults and lack features
 - **Root done right** — BakaSU with Multi-Manager support (`BakaSU`, `KernelSU-Next`, `KernelSU`, `KowSU`), SUSFS, NoMount, and Baseband-Guard for seamless root and hiding.
 - **Performance without compromise** — CASS capacity-aware scheduling (CFS + RT), ADIOS default I/O scheduler, arm64 vDSO `getrandom()`, and curated optimization patches improve responsiveness without hurting battery life.
 - **Modern networking** — BBRv3 as default, FQ-PIE/PIE/CAKE qdiscs, IPSet, IPv6 NAT, and TTL manipulation out of the box.
-- **Boot-only GKI compatibility** — verified against `android/abi_gki_aarch64.stg` on every CI build, so one AnyKernel3 package flashes cleanly onto `boot` across Stock HyperOS and AOSP/LineageOS ROMs (Android 14–17).
+- **Boot + Vendor Modules GKI compatibility** — verified against `gki/aarch64/abi.stg` on every CI build, with AnyKernel3 flashing `boot`, injecting matching `vendor_boot` modules/DTB on-device, and updating `vendor_dlkm` and `dtbo`.
 - **Transparent development** — open source, clean single-topic commits for easy forward-porting, with upstream backports for stability and security.
 
 ## 📱 Supported Devices
@@ -72,20 +72,21 @@ Stock prebuilt MediaTek GKI kernels keep conservative defaults and lack features
 ### 🔐 Root & Security
 
 - [**BakaSU**](https://github.com/Baka-SU/BakaSU) — KernelSU-based root solution operating in kernel mode with **Multi-Manager Support**, working with `BakaSU`, [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next), [KernelSU](https://github.com/tiann/KernelSU), and [KowSU](https://github.com/deepongi-labs/KernelSU-KoWSU).
-- [**SUSFS**](https://gitlab.com/simonpunk/susfs4ksu) — kernel-side hiding using SUSFS (`gki-android16-6.12`): suspicious paths and mounts, kstat spoofing, open redirect, suspicious maps, uname/cmdline spoofing, and AVC/symbol hiding.
-- [**NoMount**](https://github.com/maxsteeel/nomount) — VFS path redirection and virtual file injection without polluting mount tables, coexisting with SUSFS and Linux 6.12 `mnt_idmap`.
+- [**SUSFS**](https://gitlab.com/simonpunk/susfs4ksu) — kernel-side hiding adapted for Android 17 (`Linux 6.18`): suspicious paths and mounts, kstat spoofing, open redirect, suspicious maps, uname/cmdline spoofing, and AVC/symbol hiding.
+- [**NoMount**](https://github.com/maxsteeel/nomount) — VFS path redirection and virtual file injection without polluting mount tables, coexisting with SUSFS and Linux 6.18 `mnt_idmap`.
 - [**Baseband-Guard**](https://github.com/vc-teahouse/Baseband-guard) — LSM-based protection that blocks unauthorized writes to critical partitions and device nodes while keeping boot/recovery flashing working.
 
 ### ⚡ Performance
 
 - **CASS (Capacity Aware Superset Scheduler)** — capacity-aware runqueue selection for both CFS and RT tasks with `arch_scale_min_freq_capacity()` frequency-floor awareness, `!SIS_UTIL` scan-update bypass, and `CACHE_HOT_BUDDY` disabled for MT6833's DynamIQ Shared Unit.
 - **ADIOS I/O scheduler** — Adaptive Deadline I/O Scheduler with learning-based latency modeling, set as the default multi-queue scheduler (`CONFIG_MQ_IOSCHED_DEFAULT_ADIOS`).
-- **arm64 vDSO `getrandom()`** — backported Linux 6.12 userspace ChaCha20 fast-key-erasure RNG (`__kernel_getrandom`) eliminating syscall overhead once the kernel CRNG is ready.
+- **arm64 vDSO `getrandom()`** — native Linux 6.18 userspace ChaCha20 fast-key-erasure RNG (`__kernel_getrandom`) eliminating syscall overhead once the kernel CRNG is ready.
+- **Boeffla Generic Wakelock Blocker** — `/sys/class/misc/boeffla_wakelock_blocker/` interface allowing userspace kernel managers to selectively suppress noisy wakeup sources without breaking GKI KABI.
 - **Optimization patches** — curated memory, I/O, filesystem, PM, and networking tuning from Android and upstream Linux.
 
 ### 🧠 Memory
 
-- **ZRAM with LZ4 compression** — LZ4 default (`CONFIG_ZRAM_DEF_COMP_LZ4`), multi-compression streams, writeback, CMA recompression allocation, and block memory tracking, kept modular (`CONFIG_ZRAM=m`) for stock module compatibility.
+- **ZRAM with LZ4 compression** — built-in (`CONFIG_ZRAM=y`, `CONFIG_ZSMALLOC=y`) with LZ4 default (`CONFIG_ZRAM_DEF_COMP_LZ4`), multi-compression streams, writeback, CMA recompression allocation, and block memory tracking.
 - **TMPFS_XATTR & TMPFS_POSIX_ACL** — extended attributes and POSIX ACLs for tmpfs.
 - **DAMON** — virtual and physical address monitoring (`DAMON_VADDR`, `DAMON_PADDR`), sysfs interface, DAMON reclaim, and LRU sorting for proactive memory management.
 - **MGLRU & MM Backports** — MGLRU caps forced on by default, memcg-scoped proactive reclaim stats, kswapd `cache_trim_mode` retry on failure, concurrent mmap readahead fix, fewer xarray lookups in `filemap_get_read_batch()`, THP scan/collapse/TLB-batch improvements, proactive compaction watermark tuning, and costly-order socket pressure filtering.
@@ -102,16 +103,17 @@ Stock prebuilt MediaTek GKI kernels keep conservative defaults and lack features
 
 - [**DroidSpaces-OSS**](https://github.com/ravindu644/Droidspaces-OSS) — container support backed by `USER_NS`, `SYSVIPC`, `POSIX_MQUEUE`, `IPC_NS`, `MACVLAN`, and `ANDROID_BINDERFS`.
 - [**USB Arsenal**](https://github.com/ravindu644/USB-Arsenal) — ConfigFS USB gadget HID, UAC2, MIDI, and UVC support.
-- **NTSync** — Windows NT synchronization primitives (`/dev/ntsync`).
+- **NTSync** — native Linux 6.18 Windows NT synchronization primitives (`/dev/ntsync`).
 
 ## ✅ Recently Landed
 
-- ✅ **NoMount VFS Redirection** — integrated self-contained NoMount (`CONFIG_NOMOUNT=y`), coexisting cleanly with SUSFS on 6.12.
+- ✅ **Android 17 / Linux 6.18.70 Upstream** — rebased onto AOSP `android17-6.18-lts` (`Linux 6.18.70`) with full MT6833/`gold` vendor driver adaptation for 6.18 APIs.
+- ✅ **Boeffla Wakelock Blocker** — added KABI-safe generic wakelock blocker (`CONFIG_BOEFFLA_WL_BLOCKER=y`).
+- ✅ **NoMount VFS Redirection** — integrated self-contained NoMount (`CONFIG_NOMOUNT=y`), coexisting cleanly with SUSFS on 6.18.
 - ✅ **CASS CPU Scheduler** — Capacity Aware Superset Scheduler for CFS + RT with `arch_scale_min_freq_capacity()` and DynamIQ `CACHE_HOT_BUDDY` tuning.
-- ✅ **arm64 vDSO `getrandom()`** — backported from Linux 6.12.
-- ✅ **ADIOS I/O Scheduler** — Adaptive Deadline I/O scheduler set as default.
+- ✅ **ADIOS I/O Scheduler** — Adaptive Deadline I/O scheduler adapted for Linux 6.18 blk-mq and set as default.
 - ✅ **WQ Power Efficiency** — `CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y` plus PM freezer (1s), s2idle wakeup, and alarmtimer holdoff optimizations.
-- ✅ **ZRAM & DAMON** — LZ4 default, CMA recompression allocation, memory tracking, and DAMON reclaim + LRU sorting.
+- ✅ **ZRAM & DAMON** — built-in ZRAM/zsmalloc with LZ4 default, CMA recompression allocation, memory tracking, and DAMON reclaim + LRU sorting.
 
 **Backported Upstream Fixes:**
 
@@ -180,7 +182,7 @@ Output kernel image will be at `out/arch/arm64/boot/Image.gz`. Submodules (`Baka
 
 ### 🤖 Continuous Integration
 
-The workflow in [build.yml](.github/workflows/build.yml) builds `gilt_defconfig` with LLVM/Clang + `ccache`, verifies required Kconfig symbols, enforces zero CRC drift across exported symbols against `android/abi_gki_aarch64.stg`, and packages a boot-only `*-AnyKernel3.zip` artifact (with an optional `publish_release` toggle to publish to the `latest` GitHub Release).
+The workflow in [build.yml](.github/workflows/build.yml) builds `gilt_defconfig` with LLVM/Clang + Rust + `ccache`, verifies required Kconfig symbols, enforces zero CRC drift across exported symbols against `gki/aarch64/abi.stg`, builds all MT6833/`gold` vendor modules and DTBs, and packages `*-AnyKernel3.zip`, `boot.img`, `dtbo.img`, `vendor_dlkm.img`, and `gilt-6.18-vendor-modules` (with an optional `publish_release` toggle to publish to the `latest` GitHub Release). For inline ROM source builds, use `gold_defconfig`.
 
 ## 🔍 Troubleshooting
 
@@ -198,10 +200,10 @@ If none of these work, collect logs (`dmesg`, `logcat`) and open an issue on Git
 
 | Codename | Device | Kernel | Root Method |
 |---|---|---|---|
-| `gold` | Redmi Note 13 5G / 13R Pro 5G | 6.12.122 | BakaSU (Multi-Manager) |
-| `iron` | POCO X6 Neo | 6.12.122 | BakaSU (Multi-Manager) |
+| `gold` | Redmi Note 13 5G / 13R Pro 5G | 6.18.70 | BakaSU (Multi-Manager) |
+| `iron` | POCO X6 Neo | 6.18.70 | BakaSU (Multi-Manager) |
 
-Both codenames share the same image, built from `android16-6.12` (`CONFIG_LOCALVERSION="-android16-12-gilt"`).
+Both codenames share the same image, built from `android17-6.18-lts` (`CONFIG_LOCALVERSION="-android17-gilt"`).
 
 ## 🔗 Useful Links
 
@@ -215,7 +217,7 @@ Contributions are welcome. Here's how you can help:
 
 - **Bug reports** — open an issue with device model, OS version, logs, and steps to reproduce.
 - **Code contributions** — fork the repo, keep commits small and single-topic so they forward-port cleanly to newer GKI trees, and submit a pull request.
-- **Verification** — ensure `Verify Kernel` and the `android/abi_gki_aarch64.stg` KABI gate pass with zero drifted symbols.
+- **Verification** — ensure required Kconfig checks and the `gki/aarch64/abi.stg` KABI gate pass with zero drifted symbols.
 
 ## 🙏 Credits
 
@@ -226,6 +228,7 @@ Contributions are welcome. Here's how you can help:
 - **Sultan Kernels (CASS & PM tuning)** — [kerneltoast](https://github.com/kerneltoast)
 - **NoMount** — [maxsteeel](https://github.com/maxsteeel/nomount)
 - **ADIOS I/O Scheduler** — Masahito Suzuki (firelzrd)
+- **Boeffla Wakelock Blocker** — andip71
 - **Baseband-Guard** — [vc-teahouse](https://github.com/vc-teahouse/Baseband-guard)
 - **DroidSpaces-OSS & USB Arsenal** — [ravindu644](https://github.com/ravindu644)
 - **AnyKernel3** — [osm0sis](https://github.com/osm0sis/AnyKernel3)
