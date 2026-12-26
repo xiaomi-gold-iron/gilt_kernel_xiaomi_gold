@@ -22,6 +22,7 @@
 #include <trace/events/power.h>
 
 #include "power.h"
+#include "boeffla_wl_blocker.h"
 
 #define list_for_each_entry_rcu_locked(pos, head, member) \
 	list_for_each_entry_rcu(pos, head, member, \
@@ -578,6 +579,8 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 	trace_wakeup_source_activate(ws->name, cec);
 }
 
+static void wakeup_source_deactivate(struct wakeup_source *ws);
+
 /**
  * wakeup_source_report_event - Report wakeup event using the given source.
  * @ws: Wakeup source to report the event for.
@@ -585,6 +588,12 @@ static void wakeup_source_activate(struct wakeup_source *ws)
  */
 static void wakeup_source_report_event(struct wakeup_source *ws, bool hard)
 {
+	if (boeffla_wl_blocked(ws->name)) {
+		if (ws->active)
+			wakeup_source_deactivate(ws);
+		return;
+	}
+
 	ws->event_count++;
 	/* This is racy, but the counter is approximate anyway. */
 	if (events_check_enabled)
@@ -801,6 +810,9 @@ void pm_wakeup_ws_event(struct wakeup_source *ws, unsigned int msec, bool hard)
 	spin_lock_irqsave(&ws->lock, flags);
 
 	wakeup_source_report_event(ws, hard);
+
+	if (!ws->active)
+		goto unlock;
 
 	if (!msec) {
 		wakeup_source_deactivate(ws);
