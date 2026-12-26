@@ -355,9 +355,9 @@ static int fsm_set_fmt(struct snd_soc_dai *dai, unsigned int fmt)
 
 	pr_debug("fmt: %X", fmt);
 	/*switch (fmt & SND_SOC_DAIFMT_MASTER_MASK) {
-		case SND_SOC_DAIFMT_CBS_CFS:
+		case SND_SOC_DAIFMT_CBC_CFC:
 			break;
-		case SND_SOC_DAIFMT_CBM_CFM:
+		case SND_SOC_DAIFMT_CBP_CFP:
 		default:
 			// only supports Slave mode
 			pr_info("invalid DAI master/slave interface");

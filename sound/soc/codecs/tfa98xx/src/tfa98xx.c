@@ -23,6 +23,7 @@
 #include <linux/input.h>
 #include "config.h"
 #include "tfa98xx.h"
+#include "tfa98xx_ext.h"
 #include "tfa.h"
 #include "tfa_dsp_fw.h"
 /* MTK platform header file. */
@@ -2472,7 +2473,7 @@ static int tfa98xx_set_fmt(struct snd_soc_dai *dai, unsigned int fmt)
 	switch (fmt & SND_SOC_DAIFMT_FORMAT_MASK) {
 	case SND_SOC_DAIFMT_I2S:
 		if ((fmt & SND_SOC_DAIFMT_MASTER_MASK)
-				!= SND_SOC_DAIFMT_CBS_CFS) {
+				!= SND_SOC_DAIFMT_CBC_CFC) {
 			dev_err(codec->dev, "Invalid Codec master mode\n");
 			pr_err("Invalid Codec master mode\n");
 			return -EINVAL;
@@ -2542,7 +2543,7 @@ static int tfa98xx_hw_params(struct snd_pcm_substream *substream,
 #ifdef TFA_NON_DSP_SOLUTION
 static uint8_t bytes[3*3+1] = {0};
 
-enum Tfa98xx_Error tfa98xx_adsp_send_calib_values(void)
+static enum Tfa98xx_Error tfa98xx_adsp_send_calib_values(void)
 {
 	struct tfa98xx *tfa98xx;
 	int ret = 0;
@@ -2832,7 +2833,7 @@ static int tfa98xx_parse_dt(struct device *dev,
 }
 
 static ssize_t tfa98xx_reg_write(struct file *filp, struct kobject *kobj,
-	struct bin_attribute *bin_attr,
+	const struct bin_attribute *bin_attr,
 	char *buf, loff_t off, size_t count)
 {
 	struct device *dev = container_of(kobj, struct device, kobj);
@@ -2849,7 +2850,7 @@ static ssize_t tfa98xx_reg_write(struct file *filp, struct kobject *kobj,
 }
 
 static ssize_t tfa98xx_rw_write(struct file *filp, struct kobject *kobj,
-	struct bin_attribute *bin_attr,
+	const struct bin_attribute *bin_attr,
 	char *buf, loff_t off, size_t count)
 {
 	struct device *dev = container_of(kobj, struct device, kobj);
@@ -2883,7 +2884,7 @@ retry:
 }
 
 static ssize_t tfa98xx_rw_read(struct file *filp, struct kobject *kobj,
-	struct bin_attribute *bin_attr,
+	const struct bin_attribute *bin_attr,
 	char *buf, loff_t off, size_t count)
 {
 	struct device *dev = container_of(kobj, struct device, kobj);
