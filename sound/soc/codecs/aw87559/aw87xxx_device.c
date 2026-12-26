@@ -587,7 +587,7 @@ int aw87xxx_dev_check_reg_is_rec_mode(struct aw_device *aw_dev)
  * aw87xxx algo_encryption
  *
  ****************************************************************************/
-int aw87xxx_dev_get_encrypted_value(struct aw_device *aw_dev,
+static int aw87xxx_dev_get_encrypted_value(struct aw_device *aw_dev,
 			unsigned int in, unsigned int *out)
 {
 	int ret = 0;

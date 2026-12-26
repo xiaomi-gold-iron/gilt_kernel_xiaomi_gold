@@ -73,12 +73,10 @@ static const char *const aw87xxx_spin_switch[] = {"spin_0", "spin_90",
 #ifdef AW_KERNEL_VER_OVER_4_19_1
 static struct aw_componet_codec_ops aw_componet_codec_ops = {
 	.add_codec_controls = snd_soc_add_component_controls,
-	.unregister_codec = snd_soc_unregister_component,
 };
 #else
 static struct aw_componet_codec_ops aw_componet_codec_ops = {
 	.add_codec_controls = snd_soc_add_codec_controls,
-	.unregister_codec = snd_soc_unregister_codec,
 };
 #endif
 
@@ -1430,7 +1428,7 @@ static ssize_t hwen_store(struct device *dev,
 	return len;
 }
 
-int aw87xxx_awrw_write(struct aw87xxx *aw87xxx,
+static int aw87xxx_awrw_write(struct aw87xxx *aw87xxx,
 			const char *buf, size_t count)
 {
 	int i = 0, ret = -1;
@@ -1680,7 +1678,7 @@ static struct attribute_group aw87xxx_attribute_group = {
  *
  ****************************************************************************/
 
-int aw87xxx_dtsi_dev_index_check(struct aw87xxx *cur_aw87xxx)
+static int aw87xxx_dtsi_dev_index_check(struct aw87xxx *cur_aw87xxx)
 {
 	struct list_head *pos = NULL;
 	struct aw87xxx *list_aw87xxx = NULL;

@@ -63,7 +63,6 @@ typedef struct snd_soc_codec aw_snd_soc_codec_t;
 struct aw_componet_codec_ops {
 	int (*add_codec_controls)(aw_snd_soc_codec_t *codec,
 		const struct snd_kcontrol_new *controls, unsigned int num_controls);
-	void (*unregister_codec)(struct device *dev);
 };
 
 
@@ -133,5 +132,11 @@ struct aw87xxx {
 
 int aw87xxx_update_profile(struct aw87xxx *aw87xxx, char *profile);
 int aw87xxx_update_profile_esd(struct aw87xxx *aw87xxx, char *profile);
+char *aw87xxx_show_current_profile(int dev_index);
+int aw87xxx_set_profile(int dev_index, char *profile);
+int aw87xxx_set_profile_by_id(int dev_index, int profile_id);
+int aw87xxx_set_boost_voltage(int dev_index, int status);
+int aw87xxx_get_boost_voltage(int dev_index, int *status);
+int aw87xxx_add_codec_controls(void *codec);
 
 #endif
