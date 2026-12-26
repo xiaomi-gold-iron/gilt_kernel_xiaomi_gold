@@ -34,7 +34,7 @@
  * ready to send in the write queue.
  */
 
-void tcp_set_tx_in_flight(struct sock *sk, struct sk_buff *skb)
+static void tcp_set_tx_in_flight(struct sock *sk, struct sk_buff *skb)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
 	u32 in_flight;
