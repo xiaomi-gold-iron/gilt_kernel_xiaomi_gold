@@ -221,6 +221,7 @@ Contributions are welcome. Here's how you can help:
 
 ## 🙏 Credits
 
+- **Initial bringup of in-tree kernel modules** — [Star-caorui](https://github.com/Star-caorui)
 - **KernelSU** — [tiann](https://github.com/tiann/KernelSU)
 - **BakaSU** — [Baka-SU](https://github.com/Baka-SU/BakaSU)
 - **Multi-Manager Reference** — [WildKernels](https://github.com/WildKernels/GKI_KernelSU_SUSFS)
