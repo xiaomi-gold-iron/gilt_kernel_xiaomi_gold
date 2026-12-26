@@ -37,16 +37,7 @@ jobs:
           mkdir -p "$HOME/.cargo/bin"
           rustup toolchain install 1.91.1 --profile minimal --component rust-src
           rustup default 1.91.1
-          if ! curl -fsSL --retry 3 --retry-delay 2 \
-              "https://github.com/rust-lang/rust-bindgen/releases/download/v0.73.2/bindgen-cli-x86_64-unknown-linux-gnu.tar.xz" \
-              -o "$RUNNER_TEMP/bindgen.tar.xz" || \
-             ! tar -xJf "$RUNNER_TEMP/bindgen.tar.xz" -C "$RUNNER_TEMP"; then
-            cargo install --locked bindgen-cli --version 0.73.2
-          else
-            find "$RUNNER_TEMP" -maxdepth 2 -type f -name bindgen -exec cp {} "$HOME/.cargo/bin/bindgen" \;
-          fi
-          rm -f "$RUNNER_TEMP/bindgen.tar.xz"
-          chmod +x "$HOME/.cargo/bin/bindgen"
+          cargo install --locked bindgen-cli --version 0.73.2
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           rustc --version
           bindgen --version
@@ -274,17 +265,9 @@ jobs:
           IMG="$OUT/images"
           mkdir -p "$OUT/dist" "$IMG"
 
-          # Stage full prebuilt kernel + stripped modules bundle for device trees
-          cp "$OUT/gki/Image.gz" "$OUT/dist/"
-          cp "$OUT/dtb/gold.dtb" "$OUT/dist/mt6833.dtb"
-          cp "$OUT/dtb/dtbo.img" "$OUT/dist/dtbo.img"
+          # Stage stripped vendor modules only for gilt-6.18-vendor-modules
           cp "$KO/modules.order" "$OUT/dist/modules.order" 2>/dev/null || true
           : > "$OUT/dist/system_dlkm.modules.load"
-          rm -rf "$RUNNER_TEMP/uapi_hdrs"
-          mkdir -p "$RUNNER_TEMP/uapi_hdrs"
-          make O=out/build ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_HDR_PATH="$RUNNER_TEMP/uapi_hdrs" headers_install > "$OUT/logs/headers.log" 2>&1
-          tar -czf "$OUT/dist/kernel-uapi-headers.tar.gz" -C "$RUNNER_TEMP/uapi_hdrs" include
-          rm -rf "$RUNNER_TEMP/uapi_hdrs"
           find -H "$KO" -name '*.ko' -print0 | \
             while IFS= read -r -d '' ko; do
               llvm-strip --strip-debug -o "$OUT/dist/$(basename "$ko")" "$ko"
@@ -315,7 +298,6 @@ jobs:
             --image "$IMG/boot.img" \
             --partition_size 67108864 \
             --partition_name boot
-          cp "$IMG/boot.img" "$OUT/dist/boot.img"
 
           # Clone device tree once for module lists & static arm64 busybox
           DT="$RUNNER_TEMP/dt_gold"
