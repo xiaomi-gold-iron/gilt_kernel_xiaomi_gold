@@ -32,7 +32,9 @@ ui_print "    | |  _  | | | | | __|";
 ui_print "    | |_| | | | | | | |_ ";
 ui_print "     \\____| |_| |_|  \\__|";
 ui_print " ";
-ui_print " A feature-rich custom kernel for Redmi Note 13 5G / 13R 5G / Poco X6 Neo 5G.";
+ui_print " A feature-rich custom kernel for Redmi Note 13 5G/13R 5G/Poco X6 Neo 5G.";
+ui_print " ";
+ui_print " Join: https://t.me/RedmiNote_13Updates";
 ui_print " ";
 
 split_boot;
