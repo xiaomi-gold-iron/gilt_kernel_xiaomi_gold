@@ -729,7 +729,11 @@ void elv_update_nr_hw_queues(struct request_queue *q,
 void elevator_set_default(struct request_queue *q)
 {
 	struct elv_change_ctx ctx = {
+#ifdef CONFIG_MQ_IOSCHED_DEFAULT_ADIOS
+		.name = "adios",
+#else
 		.name = "mq-deadline",
+#endif
 		.no_uevent = true,
 	};
 	int err;
@@ -749,8 +753,12 @@ void elevator_set_default(struct request_queue *q)
 	if (!ctx.type)
 		return;
 
+#ifdef CONFIG_MQ_IOSCHED_DEFAULT_ADIOS
+	if (true) {
+#else
 	if ((q->nr_hw_queues == 1 ||
 			blk_mq_is_shared_tags(q->tag_set->flags))) {
+#endif
 		err = elevator_change(q, &ctx);
 		if (err < 0)
 			pr_warn("\"%s\" elevator initialization, failed %d, falling back to \"none\"\n",
