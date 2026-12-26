@@ -141,7 +141,7 @@ enum GCE_COND_REVERSE_COND {
 	u64 _jump_pa; \
 	u64 *_inst; \
 	struct cmdq_pkt *_cond_pkt; \
-	u16 _gpr, _reg_jump
+	u16 __maybe_unused _gpr, _reg_jump
 
 #define GCE_COND_ASSIGN(pkt, addr, gpr) do { \
 	_cond_pkt = pkt; \

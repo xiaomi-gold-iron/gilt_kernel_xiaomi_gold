@@ -3312,7 +3312,7 @@ static void process_dbg_opt(const char *opt)
 		DAL_Clean();
 	} else if (strncmp(opt, "path_switch:", 11) == 0) {
 		struct drm_crtc *crtc;
-		int path_sel, ret;
+		__maybe_unused int path_sel, ret;
 
 		crtc = list_first_entry(&(drm_dev)->mode_config.crtc_list,
 					typeof(*crtc), head);
@@ -5150,7 +5150,7 @@ static void process_dbg_opt(const char *opt)
 		int ret;
 		unsigned int i, j;
 		unsigned int *spr_ip_params;
-		struct mtk_drm_private *priv = drm_dev->dev_private;
+		__maybe_unused struct mtk_drm_private *priv = drm_dev->dev_private;
 		struct device_node *node = NULL;
 		int val = 0;
 
@@ -5787,7 +5787,7 @@ static u64 get_backup_vfp(void)
 	return vfp_backup;
 }
 
-static int idlevfp_set(void *data, u64 val)
+static __maybe_unused int idlevfp_set(void *data, u64 val)
 {
 	if (val > 4095)
 		val = 4095;
@@ -5796,7 +5796,7 @@ static int idlevfp_set(void *data, u64 val)
 	return 0;
 }
 
-static int idlevfp_get(void *data, u64 *val)
+static __maybe_unused int idlevfp_get(void *data, u64 *val)
 {
 	*val = (u64)get_backup_vfp();
 	return 0;
@@ -5806,8 +5806,6 @@ int hrt_lp_switch_get(void)
 {
 	return hrt_lp_switch;
 }
-
-DEFINE_SIMPLE_ATTRIBUTE(idlevfp_fops, idlevfp_get, idlevfp_set, "%llu\n");
 
 static int idlevfp_proc_open(struct inode *inode, struct file *file)
 {
@@ -5912,7 +5910,7 @@ void disp_dbg_probe(void)
 {
 #if IS_ENABLED(CONFIG_DEBUG_FS)
 	struct dentry *d_folder;
-	struct dentry *d_file;
+	__maybe_unused struct dentry *d_file;
 
 	mtkfb_dbgfs = debugfs_create_file("mtkfb", S_IFREG | 0440, NULL,
 					  NULL, &debug_fops);
@@ -6123,7 +6121,7 @@ void mtk_ovl_set_aod_scp_hrt(void)
 	struct mtk_drm_crtc *mtk_crtc;
 	struct mtk_ddp_comp *ovl_comp;
 	u32 bw_base;
-	unsigned int i, j, k;
+	__maybe_unused unsigned int i, j, k;
 
 	/* this debug cmd only for crtc0 */
 	crtc = list_first_entry(&(drm_dev)->mode_config.crtc_list,

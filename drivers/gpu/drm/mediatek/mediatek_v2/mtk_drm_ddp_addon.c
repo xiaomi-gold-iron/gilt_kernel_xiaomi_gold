@@ -183,7 +183,7 @@ static const int disp_ufbc_wdma1_path_1[] = {
 	DDP_COMPONENT_UFBC_WDMA3,
 };
 
-static const int mml_rsz_path[] = {
+static __maybe_unused const int mml_rsz_path[] = {
 	DDP_COMPONENT_MML_MML0, DDP_COMPONENT_MML_MUTEX0,
 	DDP_COMPONENT_MML_DLI0,
 	DDP_COMPONENT_MML_HDR0, DDP_COMPONENT_MML_AAL0, DDP_COMPONENT_MML_RSZ0,
@@ -191,7 +191,7 @@ static const int mml_rsz_path[] = {
 	DDP_COMPONENT_MML_DLO0,
 };
 
-static const int mml_rsz_path_v2[] = {
+static __maybe_unused const int mml_rsz_path_v2[] = {
 	DDP_COMPONENT_MML_DLI1,
 	DDP_COMPONENT_MML_HDR1, DDP_COMPONENT_MML_AAL1, DDP_COMPONENT_MML_RSZ1,
 	DDP_COMPONENT_MML_TDSHP1, DDP_COMPONENT_MML_COLOR1,

@@ -322,7 +322,7 @@ static bool mtk_disp_check_segment(struct mtk_drm_crtc *mtk_crtc,
 int mtk_disp_get_port_hrt_bw(struct mtk_ddp_comp *comp, enum CHANNEL_TYPE type)
 {
 	struct mtk_larb_port_bw port_bw = { 0 };
-	int ret = 0;
+	__maybe_unused int ret = 0;
 
 	if (IS_ERR_OR_NULL(comp))
 		return -EINVAL;
@@ -577,6 +577,10 @@ unsigned int mtk_disp_get_channel_idx_MT6991(enum CHANNEL_TYPE type, unsigned in
 	case CHANNEL_HRT_WRITE:
 		idx = i * 4 + 3;//3,7,11,15
 		break;
+	case CHANNEL_SRT_RW:
+	case CHANNEL_HRT_RW:
+	default:
+		break;
 	}
 
 	return idx;
@@ -625,11 +629,11 @@ void mtk_disp_update_channel_hrt_MT6991(struct mtk_drm_crtc *mtk_crtc,
 						unsigned int bw_base, unsigned int channel_bw[])
 {
 	int i = 0, j;
-	int max_ovl_phy_layer = 12; // 6991 phy ovl layer num
+	__maybe_unused int max_ovl_phy_layer = 12; // 6991 phy ovl layer num
 	unsigned int subcomm_bw_sum[4] = {0};
 	struct drm_crtc *crtc = &mtk_crtc->base;
-	struct mtk_drm_private *priv = crtc->dev->dev_private;
-	unsigned int crtc_idx = drm_crtc_index(crtc);
+	__maybe_unused struct mtk_drm_private *priv = crtc->dev->dev_private;
+	__maybe_unused unsigned int crtc_idx = drm_crtc_index(crtc);
 	unsigned int compr_ratio = 90;
 	int oddmr_hrt = 0;
 	struct mtk_ddp_comp *comp;
@@ -1079,7 +1083,7 @@ void mtk_disp_get_channel_hrt_bw_by_scope(struct mtk_drm_crtc *mtk_crtc,
 	struct drm_crtc *crtc = NULL;
 	struct mtk_drm_private *priv = NULL;
 	struct mtk_ddp_comp *comp;
-	unsigned int crtc_idx = 0;
+	__maybe_unused unsigned int crtc_idx = 0;
 
 	if (IS_ERR_OR_NULL(mtk_crtc) ||
 		mtk_crtc->ddp_mode >= DDP_MODE_NR ||
@@ -1314,7 +1318,7 @@ void mtk_disp_mmqos_bw_repaint(struct mtk_drm_private *priv)
 	struct mtk_drm_crtc *mtk_crtc;
 	struct mtk_ddp_comp *comp;
 	unsigned int i, j, k, c, tmp = 1, flag = DISP_BW_FORCE_UPDATE;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 	bool is_hrt;
 
 	for (c = 0 ; c < MAX_CRTC ; ++c) {
@@ -1474,7 +1478,7 @@ static void mtk_drm_mmdvfs_get_avail_freq(struct device *dev)
 	int i = 0;
 	struct dev_pm_opp *opp;
 	unsigned long freq;
-	int ret;
+	__maybe_unused int ret;
 
 	step_size = dev_pm_opp_get_opp_count(dev);
 	g_freq_steps = kcalloc(step_size, sizeof(unsigned long), GFP_KERNEL);

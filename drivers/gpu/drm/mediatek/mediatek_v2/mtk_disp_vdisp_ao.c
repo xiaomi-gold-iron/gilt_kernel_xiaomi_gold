@@ -147,7 +147,7 @@ void mtk_vdisp_ao_dump(struct mtk_ddp_comp *comp)
 void mtk_vdisp_ao_analysis(struct mtk_ddp_comp *comp)
 {
 	void __iomem *baddr = comp->regs;
-	unsigned int reg_val = 0, selectd_sts = 0;
+	__maybe_unused unsigned int reg_val = 0, selectd_sts = 0;
 
 	DDPDUMP("== %s ANALYSIS:0x%pa ==\n", mtk_dump_comp_str(comp), &comp->regs_pa);
 	reg_val = readl(baddr + DISP_REG_VDISP_AO_INTEN);
@@ -204,7 +204,7 @@ static const struct component_ops mtk_vdisp_ao_component_ops = {
 
 static void mtk_vdisp_ao_int_sel_g0_MT6991(void)
 {
-	int value = 0, mask = 0;
+	__maybe_unused int value = 0, mask = 0;
 
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_DSI0_MT6991, CPU_INTSEL_BIT_00);
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_DISP1_MUTEX0_MT6991, CPU_INTSEL_BIT_01);
@@ -218,7 +218,7 @@ static void mtk_vdisp_ao_int_sel_g0_MT6991(void)
 
 static void mtk_vdisp_ao_int_sel_g1_MT6991(void)
 {
-	int value = 0, mask = 0;
+	__maybe_unused int value = 0, mask = 0;
 
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_OVL1_WDMA0_MT6991, CPU_INTSEL_BIT_04);
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_DSI1_MT6991, CPU_INTSEL_BIT_05);
@@ -232,7 +232,7 @@ static void mtk_vdisp_ao_int_sel_g1_MT6991(void)
 
 static void mtk_vdisp_ao_int_sel_g2_MT6991(void)
 {
-	int value = 0, mask = 0;
+	__maybe_unused int value = 0, mask = 0;
 
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_MDP_RDMA0, CPU_INTSEL_BIT_08);
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_OVL_WDMA0_MT6991, CPU_INTSEL_BIT_09);
@@ -246,7 +246,7 @@ static void mtk_vdisp_ao_int_sel_g2_MT6991(void)
 
 static void mtk_vdisp_ao_int_sel_g3_MT6991(void)
 {
-	int value = 0, mask = 0;
+	__maybe_unused int value = 0, mask = 0;
 
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_DP_INTF1_MT6991, CPU_INTSEL_BIT_14);
 	SET_VAL_MASK(value, mask, IRQ_TABLE_MDP0_MUTEX0_MT6991, CPU_INTSEL_BIT_15);
@@ -258,7 +258,7 @@ static void mtk_vdisp_ao_int_sel_g3_MT6991(void)
 
 static void mtk_vdisp_ao_int_sel_g4_MT6991(void)
 {
-	int value = 0, mask = 0;
+	__maybe_unused int value = 0, mask = 0;
 
 	SET_VAL_MASK(value, mask, IRQ_TABLE_MDP0_RROT0_MT6991, CPU_INTSEL_BIT_16);
 	SET_VAL_MASK(value, mask, IRQ_TABLE_MDP1_MUTEX0_MT6991, CPU_INTSEL_BIT_17);
@@ -273,7 +273,7 @@ static void mtk_vdisp_ao_int_sel_g4_MT6991(void)
 
 static void mtk_vdisp_ao_int_sel_g5_MT6991(void)
 {
-	int value = 0, mask = 0;
+	__maybe_unused int value = 0, mask = 0;
 
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_DITHER1_MT6991, CPU_INTSEL_BIT_20);
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_DITHER0_MT6991, CPU_INTSEL_BIT_21);
@@ -287,7 +287,7 @@ static void mtk_vdisp_ao_int_sel_g5_MT6991(void)
 
 static void mtk_vdisp_ao_int_sel_g6_MT6991(void)
 {
-	int value = 0, mask = 0;
+	__maybe_unused int value = 0, mask = 0;
 
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_AAL1_MT6991, CPU_INTSEL_BIT_24);
 	SET_VAL_MASK(value, mask, IRQ_TABLE_DISP_AAL0_MT6991, CPU_INTSEL_BIT_25);

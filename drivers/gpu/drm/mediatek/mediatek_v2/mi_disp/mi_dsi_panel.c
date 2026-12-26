@@ -432,7 +432,7 @@ ssize_t mi_dsi_panel_enable_gir(struct mtk_dsi *dsi, char *buf)
 	comp = &dsi->ddp_comp;
 	panel_ext = mtk_dsi_get_panel_ext(comp);
 	if (!(panel_ext && panel_ext->funcs && panel_ext->funcs->panel_set_gir_on)) {
-		pr_info("%s panel_set_gir_on func not defined");
+		pr_info("%s panel_set_gir_on func not defined\n", __func__);
 		return 0;
 	} else {
 		panel_ext->funcs->panel_set_gir_on(dsi->panel);
@@ -489,7 +489,7 @@ ssize_t mi_dsi_panel_disable_gir(struct mtk_dsi *dsi, char *buf)
 	comp = &dsi->ddp_comp;
 	panel_ext = mtk_dsi_get_panel_ext(comp);
 	if (!(panel_ext && panel_ext->funcs && panel_ext->funcs->panel_set_gir_off)) {
-		pr_info("%s panel_set_gir_off func not defined");
+		pr_info("%s panel_set_gir_off func not defined\n", __func__);
 		return 0;
 	} else {
 		panel_ext->funcs->panel_set_gir_off(dsi->panel);
@@ -594,7 +594,7 @@ ssize_t mi_dsi_panel_write_mipi_reg(char *buf)
 			goto exit_free0;
 		}
 		if (tmp_data > sizeof(lcm_mipi_read_write.read_buffer)) {
-			DISP_ERROR("read size exceeding the limit %d\n",
+			DISP_ERROR("read size exceeding the limit %zu\n",
 					sizeof(lcm_mipi_read_write.read_buffer));
 			goto exit_free0;
 		}
@@ -707,7 +707,7 @@ ssize_t mi_dsi_panel_write_mipi_reg(char *buf)
 		}
 
 		for (i = 0; i < packet_count; i++) {
-			pr_info("send lcm tx_len[%d]=%d\n",
+			pr_info("send lcm tx_len[%d]=%zu\n",
 				i, cmds[i].msg.tx_len);
 			for (j = 0; j < cmds[i].msg.tx_len; j++) {
 				pr_info(
@@ -745,7 +745,7 @@ ssize_t  mi_dsi_panel_read_mipi_reg(char *buf)
 {
 	int i = 0;
 	ssize_t count = 0;
-	DISP_INFO("lcm_mipi_read_write.read_count\n",lcm_mipi_read_write.read_count);
+	DISP_INFO("lcm_mipi_read_write.read_count=%u\n", lcm_mipi_read_write.read_count);
 	if(buf == NULL) {
 		DISP_INFO("buf == NULL\n");
 		return 0;
@@ -834,7 +834,7 @@ static int mi_get_dc_lut(char* page4buf, char*offsetbuf, char *read_exitDClut, c
 		goto end;
 	}
 	read_count = mi_dsi_panel_read_mipi_reg_cp(exitDClut, enterDClut, read_buf_pos);
-	DISP_DEBUG("read_count = %d\n", read_count);
+	DISP_DEBUG("read_count = %zd\n", read_count);
 	if(!read_count) {
 		DISP_ERROR("DC LUT read exitDClut failed\n");
 		goto end;
@@ -879,15 +879,15 @@ ssize_t mi_dsi_panel_read_and_update_dc_param(struct mtk_dsi *dsi)
 		len = read_length > 10 ? 10 : read_length;
 		DISP_DEBUG("read_length = %d len = %d read_buf_pos = %d\n", read_length, len, read_buf_pos);
 		offset_count = snprintf(offsetbuf + strlen(offsetbuf) - 2, 3, "%02x", read_offset);
-		DISP_DEBUG("offsetbuf = %s strlen(offsetbuf) = %d offset_count = %d\n", offsetbuf, strlen(offsetbuf), offset_count);
+		DISP_DEBUG("offsetbuf = %s strlen(offsetbuf) = %zu offset_count = %d\n", offsetbuf, strlen(offsetbuf), offset_count);
 		offset_count = snprintf(read_buf, 3, "%02x", len);
-		DISP_DEBUG("read_buf = %s strlen(read_buf) = %d offset_count = %d len = %d\n", read_buf, strlen(read_buf), offset_count, len);
+		DISP_DEBUG("read_buf = %s strlen(read_buf) = %zu offset_count = %d len = %d\n", read_buf, strlen(read_buf), offset_count, len);
 		read_exitDClut60[3] = read_buf[0];
 		read_exitDClut60[4] = read_buf[1];
 		read_exitDClut120[3] = read_buf[0];
 		read_exitDClut120[4] = read_buf[1];
-		DISP_DEBUG("read_exitDClut60 = %s strlen(read_exitDClut60) = %d offset_count = %d len = %d\n", read_exitDClut60, strlen(read_exitDClut60), offset_count, len);
-		DISP_DEBUG("read_exitDClut120 = %s strlen(read_exitDClut120) = %d offset_count = %d len = %d\n", read_exitDClut120, strlen(read_exitDClut120), offset_count, len);
+		DISP_DEBUG("read_exitDClut60 = %s strlen(read_exitDClut60) = %zu offset_count = %d len = %d\n", read_exitDClut60, strlen(read_exitDClut60), offset_count, len);
+		DISP_DEBUG("read_exitDClut120 = %s strlen(read_exitDClut120) = %zu offset_count = %d len = %d\n", read_exitDClut120, strlen(read_exitDClut120), offset_count, len);
 		count = mi_get_dc_lut(page4buf, offsetbuf, read_exitDClut60, exitDClut60, enterDClut60, read_buf_pos);
 		if(count < 0){
 			DISP_ERROR("mi_get_dc_lut 60hz count = %d\n", count);
@@ -908,7 +908,7 @@ ssize_t mi_dsi_panel_read_and_update_dc_param(struct mtk_dsi *dsi)
 	mi_dsi_panel_rewrite_enterDClut(exitDClut120, enterDClut120, read_buf_pos);
 
 	if (!(panel_ext && panel_ext->funcs && panel_ext->funcs->panel_set_dc_lut_params)) {
-		pr_info("%s panel_set_dc_lut_params func not defined");
+		pr_info("%s panel_set_dc_lut_params func not defined\n", __func__);
 		goto end;
 	} else {
 		panel_ext->funcs->panel_set_dc_lut_params(dsi->panel, exitDClut60, enterDClut60, exitDClut120, enterDClut120, read_buf_pos);
@@ -1191,7 +1191,7 @@ ssize_t  led_i2c_reg_read(struct mtk_dsi *dsi, char *buf)
 	ssize_t count = 0;
 
 	struct mtk_ddp_comp *comp =  NULL;
-	struct mtk_panel_ext *panel_ext = NULL;
+	__maybe_unused struct mtk_panel_ext *panel_ext = NULL;
 
 	pr_info("%s +\n", __func__);
 	comp = &dsi->ddp_comp;
@@ -1487,7 +1487,7 @@ int mi_dsi_panel_set_brightness(struct mtk_dsi *dsi,
 	panel_ext = mtk_dsi_get_panel_ext(comp);
 	mutex_lock(&dsi->dsi_lock);
 	if (!(panel_ext && panel_ext->funcs && panel_ext->funcs->setbacklight_control)) {
-		pr_info("%s set_backlight_control func not defined");
+		pr_info("%s set_backlight_control func not defined\n", __func__);
 		ret = 0;
 	} else {
 		if (!panel_ext->funcs->setbacklight_control(dsi->panel, brightness)) {
@@ -1518,10 +1518,10 @@ int mi_dsi_panel_get_brightness(struct mtk_dsi *dsi,
 int mi_dsi_panel_set_disp_param(struct mtk_dsi *dsi, struct disp_feature_ctl *ctl)
 {
 	int rc = 0;
-	bool need_lock = false;
+	__maybe_unused bool need_lock = false;
 	struct mtk_ddp_comp *comp =  NULL;
 	struct mtk_panel_ext *panel_ext = NULL;
-	struct drm_panel *panel = NULL;
+	__maybe_unused struct drm_panel *panel = NULL;
 	struct mi_dsi_panel_cfg *mi_cfg = NULL;
 	struct mtk_drm_private *private = NULL;
 
@@ -1861,10 +1861,10 @@ ssize_t mi_dsi_panel_get_disp_param(struct mtk_dsi *dsi,
 
 	mi_cfg = &dsi->mi_cfg;
 
-	count = snprintf(buf, size, "%040s: feature value\n", "feature name[feature id]");
+	count = snprintf(buf, size, "%40s: feature value\n", "feature name[feature id]");
 
 	for (i = DISP_FEATURE_DIMMING; i < DISP_FEATURE_MAX; i++) {
-		count += snprintf(buf + count, size - count, "%036s[%02d]: %d\n",
+		count += snprintf(buf + count, size - count, "%36s[%02d]: %d\n",
 				     get_disp_feature_id_name(i), i, mi_cfg->feature_val[i]);
 	}
 
@@ -2095,7 +2095,7 @@ void mi_disp_cfg_init(struct mtk_dsi *dsi)
 	int ret = 0;
 	struct mtk_ddp_comp *comp =  NULL;
 	struct mtk_panel_ext *panel_ext = NULL;
-	struct mi_dsi_panel_cfg *mi_cfg = NULL;
+	__maybe_unused struct mi_dsi_panel_cfg *mi_cfg = NULL;
 
 	if (!dsi) {
 		pr_err("%s NULL dsi\n", __func__);

@@ -185,7 +185,7 @@ struct mtk_se_dma_map {
 	struct list_head list;
 };
 
-static struct mtk_se_dma_map dma_map_list;
+static __maybe_unused struct mtk_se_dma_map dma_map_list;
 bool dma_map_list_initialized;
 
 #ifdef DRM_OVL_SELF_PATTERN
@@ -2676,7 +2676,7 @@ static const enum mtk_ddp_comp_id mt6877_mtk_ddp_third[] = {
 	DDP_COMPONENT_OVL1_2L, DDP_COMPONENT_WDMA0,
 };
 
-static const enum mtk_ddp_comp_id mt6877_mtk_ddp_main_minor[] = {
+static __maybe_unused const enum mtk_ddp_comp_id mt6877_mtk_ddp_main_minor[] = {
 	DDP_COMPONENT_OVL0_2L,       DDP_COMPONENT_OVL0,
 	DDP_COMPONENT_WDMA0,
 };
@@ -3060,7 +3060,7 @@ static const enum mtk_ddp_comp_id mt6985_mtk_ddp_main_bringup_minor[] = {
 };
 
 /* CRTC0 */
-static const enum mtk_ddp_comp_id mt6985_mtk_ddp_main[] = {
+static __maybe_unused const enum mtk_ddp_comp_id mt6985_mtk_ddp_main[] = {
 	DDP_COMPONENT_OVL0_2L,
 //	DDP_COMPONENT_OVL0_BG_CB0,
 	DDP_COMPONENT_OVL1_2L,
@@ -3126,7 +3126,7 @@ static const enum mtk_ddp_comp_id mt6985_mtk_ddp_dual_main_bringup[] = {
 #endif
 };
 
-static const enum mtk_ddp_comp_id mt6985_mtk_ddp_dual_main[] = {
+static __maybe_unused const enum mtk_ddp_comp_id mt6985_mtk_ddp_dual_main[] = {
 	DDP_COMPONENT_OVL4_2L,
 //	DDP_COMPONENT_OVL1_BG_CB0,
 	DDP_COMPONENT_OVL5_2L,
@@ -4115,7 +4115,7 @@ static const struct mtk_addon_module_data addon_dsc0_data[] = {
 	{DSC_0, ADDON_AFTER, DDP_COMPONENT_OVL0_2L},
 };
 
-static const struct mtk_addon_module_data addon_dsc1_data[] = {
+static __maybe_unused const struct mtk_addon_module_data addon_dsc1_data[] = {
 	{DSC_1, ADDON_AFTER, DDP_COMPONENT_OVL0_2L},
 };
 
@@ -4389,7 +4389,7 @@ static const struct mtk_addon_scenario_data mt6985_addon_ext[ADDON_SCN_NR] = {
 	},
 };
 
-static const struct mtk_addon_scenario_data mt6985_dual_data_ext[ADDON_SCN_NR] = {
+static __maybe_unused const struct mtk_addon_scenario_data mt6985_dual_data_ext[ADDON_SCN_NR] = {
 	[NONE] = {
 		.module_num = 0,
 		.hrt_type = HRT_TB_TYPE_GENERAL0,
@@ -4645,7 +4645,7 @@ static const struct mtk_addon_scenario_data mt6897_addon_ext[ADDON_SCN_NR] = {
 	},
 };
 
-static const struct mtk_addon_scenario_data mt6897_dual_data_ext[ADDON_SCN_NR] = {
+static __maybe_unused const struct mtk_addon_scenario_data mt6897_dual_data_ext[ADDON_SCN_NR] = {
 	[NONE] = {
 		.module_num = 0,
 		.hrt_type = HRT_TB_TYPE_GENERAL0,
@@ -4700,7 +4700,7 @@ static const struct mtk_addon_scenario_data mt6985_addon_secondary_path[ADDON_SC
 	},
 };
 
-static const struct mtk_addon_scenario_data mt6985_addon_secondary_path_dual[ADDON_SCN_NR] = {
+static __maybe_unused const struct mtk_addon_scenario_data mt6985_addon_secondary_path_dual[ADDON_SCN_NR] = {
 	[NONE] = {
 		.module_num = 0,
 		.hrt_type = HRT_TB_TYPE_GENERAL0,
@@ -4711,7 +4711,7 @@ static const struct mtk_addon_scenario_data mt6985_addon_secondary_path_dual[ADD
 	},
 };
 
-static const struct mtk_addon_scenario_data mt6985_addon_discrete_path[ADDON_SCN_NR] = {
+static __maybe_unused const struct mtk_addon_scenario_data mt6985_addon_discrete_path[ADDON_SCN_NR] = {
 	[NONE] = {
 		.module_num = 0,
 		.hrt_type = HRT_TB_TYPE_GENERAL0,
@@ -4722,7 +4722,7 @@ static const struct mtk_addon_scenario_data mt6985_addon_discrete_path[ADDON_SCN
 	},
 };
 
-static const struct mtk_addon_scenario_data mt6985_addon_discrete_path_dual[ADDON_SCN_NR] = {
+static __maybe_unused const struct mtk_addon_scenario_data mt6985_addon_discrete_path_dual[ADDON_SCN_NR] = {
 	[NONE] = {
 		.module_num = 0,
 		.hrt_type = HRT_TB_TYPE_GENERAL0,
@@ -4733,7 +4733,7 @@ static const struct mtk_addon_scenario_data mt6985_addon_discrete_path_dual[ADDO
 	},
 };
 
-static const struct mtk_addon_scenario_data mt6983_addon_secondary_path[ADDON_SCN_NR] = {
+static __maybe_unused const struct mtk_addon_scenario_data mt6983_addon_secondary_path[ADDON_SCN_NR] = {
 	[NONE] = {
 		.module_num = 0,
 		.hrt_type = HRT_TB_TYPE_GENERAL0,
@@ -4744,7 +4744,7 @@ static const struct mtk_addon_scenario_data mt6983_addon_secondary_path[ADDON_SC
 	},
 };
 
-static const struct mtk_addon_scenario_data mt6983_addon_secondary_path_dual[ADDON_SCN_NR] = {
+static __maybe_unused const struct mtk_addon_scenario_data mt6983_addon_secondary_path_dual[ADDON_SCN_NR] = {
 	[NONE] = {
 		.module_num = 0,
 		.hrt_type = HRT_TB_TYPE_GENERAL0,
@@ -4766,7 +4766,7 @@ static const struct mtk_addon_scenario_data mt6983_addon_discrete_path[ADDON_SCN
 	},
 };
 
-static const struct mtk_addon_scenario_data mt6983_addon_discrete_path_dual[ADDON_SCN_NR] = {
+static __maybe_unused const struct mtk_addon_scenario_data mt6983_addon_discrete_path_dual[ADDON_SCN_NR] = {
 	[NONE] = {
 		.module_num = 0,
 		.hrt_type = HRT_TB_TYPE_GENERAL0,
@@ -6017,7 +6017,7 @@ static const struct mtk_crtc_path_data mt6879_mtk_main_path_data = {
 	.addon_data = mt6879_addon_main,
 };
 
-static const struct mtk_crtc_path_data mt6879_mtk_ext_path_data = {
+static __maybe_unused const struct mtk_crtc_path_data mt6879_mtk_ext_path_data = {
 	.path[DDP_MAJOR][0] = mt6879_mtk_ddp_ext,
 	.path_len[DDP_MAJOR][0] = ARRAY_SIZE(mt6879_mtk_ddp_ext),
 	.path_req_hrt[DDP_MAJOR][0] = true,
@@ -8418,7 +8418,7 @@ static enum mtk_ddp_comp_id panel_crtc_map[] = {
 	[MTK_PANEL_DSI2] = DDP_COMPONENT_DSI2,
 };
 
-static int mtk_drm_get_crtc_id(enum MTK_PANEL_ID panel_id, struct mtk_drm_private *private)
+static __maybe_unused int mtk_drm_get_crtc_id(enum MTK_PANEL_ID panel_id, struct mtk_drm_private *private)
 {
 	struct mtk_drm_crtc *mtk_crtc;
 	struct mtk_ddp_comp *comp;
@@ -10491,7 +10491,6 @@ static const struct drm_ioctl32_desc mtk_compat_ioctls[] = {
 	DRM_IOCTL32_DEF_DRV(MTK_GET_SESSION_INFO, NULL),
 	DRM_IOCTL32_DEF_DRV(MTK_GET_MASTER_INFO, NULL),
 	DRM_IOCTL32_DEF_DRV(MTK_SUPPORT_COLOR_TRANSFORM, NULL),
-	DRM_IOCTL32_DEF_DRV(MTK_GET_LCM_INDEX, NULL),
 	DRM_IOCTL32_DEF_DRV(MTK_GET_LCM_INDEX, NULL),
 	DRM_IOCTL32_DEF_DRV(MTK_HDMI_GET_DEV_INFO, NULL),
 	DRM_IOCTL32_DEF_DRV(MTK_HDMI_AUDIO_ENABLE, NULL),

@@ -849,9 +849,9 @@ static inline unsigned int mtk_oddmr_read(struct mtk_ddp_comp *comp,
 	if (oddmr_priv->data->dbi_version == MTK_DBI_V2)
 		max_offset = 0x20000;
 
-		if (offset >= max_offset || (offset % 4) != 0) {
-			DDPPR_ERR("%s: invalid addr 0x%x\n",
-					__func__, offset);
+	if (offset >= max_offset || (offset % 4) != 0) {
+		DDPPR_ERR("%s: invalid addr 0x%x\n",
+				__func__, offset);
 		return 0;
 	}
 
@@ -1192,7 +1192,7 @@ static void mtk_oddmr_set_crop(struct mtk_ddp_comp *comp, struct cmdq_pkt *pkg)
 {
 	struct mtk_disp_oddmr *oddmr_priv = comp_to_oddmr(comp);
 	uint32_t tile_overhead, comp_width, height;
-	uint32_t reg_value, reg_mask, win_lr = 0;
+	__maybe_unused uint32_t reg_value, reg_mask, win_lr = 0;
 
 	ODDMRAPI_LOG("+\n");
 	reg_value = 0;
@@ -1356,7 +1356,7 @@ static void mtk_oddmr_od_udma_init(struct mtk_ddp_comp *comp, struct cmdq_pkt *p
 static void mtk_oddmr_od_common_init(struct mtk_ddp_comp *comp, struct cmdq_pkt *pkg)
 {
 	struct mtk_disp_oddmr *oddmr = comp_to_oddmr(comp);
-	uint32_t value = 0, mask = 0;
+	__maybe_unused uint32_t value = 0, mask = 0;
 
 	ODDMRAPI_LOG("+\n");
 	/* top */
@@ -1888,7 +1888,7 @@ static void mtk_oddmr_od_srt_cal(struct mtk_ddp_comp *comp, int en)
 static void mtk_oddmr_dbi_srt_cal(struct mtk_ddp_comp *comp, int en)
 {
 	struct mtk_disp_oddmr *oddmr_priv;
-	struct mtk_drm_crtc *mtk_crtc;
+	__maybe_unused struct mtk_drm_crtc *mtk_crtc;
 	unsigned int table_size = g_oddmr_priv->dbi_data.table_size;
 	uint32_t vrefresh;
 	uint32_t srt = 0;
@@ -1917,7 +1917,7 @@ static void mtk_oddmr_dbi_srt_cal(struct mtk_ddp_comp *comp, int en)
 static void mtk_oddmr_dmr_srt_cal(struct mtk_ddp_comp *comp, int en)
 {
 	struct mtk_disp_oddmr *oddmr_priv;
-	struct mtk_drm_crtc *mtk_crtc;
+	__maybe_unused struct mtk_drm_crtc *mtk_crtc;
 	unsigned int table_size;
 	uint32_t vrefresh;
 	uint32_t srt = 0;
@@ -1959,7 +1959,7 @@ static void mtk_oddmr_set_spr2rgb(struct mtk_ddp_comp *comp, struct cmdq_pkt *pk
 	uint32_t mask_2x2 = 0, spr_mask[6] = {0}, x_init = 0, spr_format = 0;
 	struct mtk_disp_oddmr *oddmr_priv = comp_to_oddmr(comp);
 	bool is_right_pipe = false;
-	uint32_t overhead, comp_width, width;
+	__maybe_unused uint32_t overhead, comp_width, width;
 	uint32_t value = 0, mask = 0;
 
 	if (oddmr_priv->spr_enable == 0 || oddmr_priv->spr_relay == 1)
@@ -2132,7 +2132,7 @@ static void mtk_oddmr_od_prepare(struct mtk_ddp_comp *comp, struct cmdq_pkt *han
 	}
 }
 
-static void mtk_oddmr_spr2rgb_prepare(struct mtk_ddp_comp *comp)
+static __maybe_unused void mtk_oddmr_spr2rgb_prepare(struct mtk_ddp_comp *comp)
 {
 	struct mtk_disp_oddmr *oddmr_priv = comp_to_oddmr(comp);
 
@@ -2427,7 +2427,7 @@ static void mtk_oddmr_remap_config(struct mtk_ddp_comp *comp,
 		struct cmdq_pkt *handle)
 {
 	int remap_enable;
-	struct mtk_disp_oddmr *oddmr_priv = comp_to_oddmr(comp);
+	__maybe_unused struct mtk_disp_oddmr *oddmr_priv = comp_to_oddmr(comp);
 
 	ODDMRAPI_LOG("+\n");
 
@@ -2989,8 +2989,8 @@ static void mtk_oddmr_od_config(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *cmdq_handle1 = NULL;
 	struct cmdq_client *client = NULL;
 
-	struct mtk_drm_dmr_cfg_info *dmr_cfg_data = &g_oddmr_priv->dmr_cfg_info;
-	unsigned int postalign_en = 0;
+	__maybe_unused struct mtk_drm_dmr_cfg_info *dmr_cfg_data = &g_oddmr_priv->dmr_cfg_info;
+	__maybe_unused unsigned int postalign_en = 0;
 	uint32_t value = 0, mask = 0;
 
 
@@ -3176,9 +3176,9 @@ static void mtk_oddmr_config(struct mtk_ddp_comp *comp,
 {
 	struct mtk_disp_oddmr *oddmr_priv = comp_to_oddmr(comp);
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
-	struct mtk_drm_dmr_cfg_info *dmr_cfg_data = &g_oddmr_priv->dmr_cfg_info;
+	__maybe_unused struct mtk_drm_dmr_cfg_info *dmr_cfg_data = &g_oddmr_priv->dmr_cfg_info;
 	unsigned int postalign_en = 0;
-	uint32_t value = 0, mask = 0;
+	__maybe_unused uint32_t value = 0, mask = 0;
 
 	if (!comp->mtk_crtc || !comp->mtk_crtc->panel_ext || g_oddmr_priv == NULL) {
 		ODDMRFLOW_LOG("comp is invalid-\n");
@@ -3755,7 +3755,7 @@ static uint32_t mtk_oddmr_od_get_dram_size(struct mtk_ddp_comp *comp, uint32_t w
 static void mtk_oddmr_od_dummy(struct mtk_ddp_comp *comp, struct cmdq_pkt *pkg)
 {
 	uint32_t hscaling, h_2x4x_sel, vscaling, hsize_align, hsize_scale, scaling_mode;
-	uint32_t hscaling_en, merge_lines, value, mask, width, height, vsize_scale;
+	__maybe_unused uint32_t hscaling_en, merge_lines, value, mask, width, height, vsize_scale;
 	struct mtk_disp_oddmr *oddmr_priv = comp_to_oddmr(comp);
 	struct mtk_drm_private *priv = default_comp->mtk_crtc->base.dev->dev_private;
 
@@ -4993,11 +4993,11 @@ static unsigned int mtk_oddmr_dmr_binset_check(unsigned int dmr_binset_idx,
 {
 	struct mtk_drm_dmr_cfg_info *dmr_cfg_data;
 	struct mtk_drm_oddmr_binset_info *dmr_binset;
-	unsigned int dbv_table_idx = 0;
-	unsigned int dbv_node = 0;
-	unsigned int fps_table_idx = 0;
-	unsigned int fps_node = 0;
-	dma_addr_t addr = 0;
+	__maybe_unused unsigned int dbv_table_idx = 0;
+	__maybe_unused unsigned int dbv_node = 0;
+	__maybe_unused unsigned int fps_table_idx = 0;
+	__maybe_unused unsigned int fps_node = 0;
+	__maybe_unused dma_addr_t addr = 0;
 	unsigned int new_bin_idx;
 	unsigned int cur_binset_idx;
 	unsigned int cur_bin_idx;
@@ -5090,7 +5090,7 @@ static void mtk_oddmr_dmr_bl_chg(uint32_t bl_level, struct cmdq_pkt *handle)
 	uint32_t dbv_table_idx = 0;
 	uint32_t fps_table_idx = 0;
 	dma_addr_t addr = 0;
-	uint32_t remap_enable;
+	__maybe_unused uint32_t remap_enable;
 	unsigned int cur_binset_idx;
 	struct mtk_drm_dmr_cfg_info *dmr_cfg_info = &g_oddmr_priv->dmr_cfg_info;
 	unsigned int cur_bin_idx = atomic_read(&g_oddmr_priv->dmr_data.cur_bin_idx);
@@ -6081,7 +6081,7 @@ static void mtk_oddmr_set_dmr_enable(struct mtk_ddp_comp *comp, uint32_t enable,
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	uint32_t reg_val;
 	unsigned int dsi_line_time = 0;
-	unsigned int stash_lead_time = 12;
+	__maybe_unused unsigned int stash_lead_time = 12;
 	unsigned int stash_lead_cnt = 0;
 	uint32_t value = 0, mask = 0;
 
@@ -6198,7 +6198,7 @@ static void mtk_oddmr_set_dbi_enable(struct mtk_ddp_comp *comp, uint32_t enable,
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	uint32_t reg_val;
 	unsigned int dsi_line_time = 0;
-	unsigned int stash_lead_time = 12;
+	__maybe_unused unsigned int stash_lead_time = 12;
 	unsigned int stash_lead_cnt = 0;
 	uint32_t value = 0, mask = 0;
 
@@ -6944,7 +6944,7 @@ static int mtk_oddmr_od_user_gain(struct mtk_ddp_comp *comp, struct mtk_drm_oddm
 {
 	struct mtk_disp_oddmr *oddmr_priv = comp_to_oddmr(comp);
 	uint8_t od_user_gain = 0;
-	int sel;
+	__maybe_unused int sel;
 
 	ODDMRAPI_LOG("+\n");
 	if (ctl_data == NULL ||
@@ -6991,7 +6991,7 @@ static void mtk_oddmr_dmr_common_init(struct mtk_ddp_comp *comp, struct cmdq_pkt
 	}
 }
 
-static void mtk_oddmr_dmr_common_init_dual(struct cmdq_pkt *pkg)
+static __maybe_unused void mtk_oddmr_dmr_common_init_dual(struct cmdq_pkt *pkg)
 {
 	ODDMRAPI_LOG("+\n");
 	mtk_oddmr_dmr_common_init(default_comp, pkg);
@@ -7214,7 +7214,7 @@ static void mtk_oddmr_dbi_dbv_table_cfg(struct mtk_ddp_comp *comp,
 	unsigned int value_interpolate_by_dbv;
 
 	unsigned int cur_dbv;
-	unsigned int cur_fps;
+	__maybe_unused unsigned int cur_fps;
 	unsigned long flags;
 	int index[7] = {3, 4, 6, 8, 12, 18, 20};
 	int value[7] = {4, 8, 32, 64, 128, 224, 255};
@@ -7285,7 +7285,7 @@ static int mtk_oddmr_get_dmr_cfg_data(struct mtk_drm_dmr_cfg_info *cfg_info, uns
 	int change_log=10;
 	int table_log = 10;
 	struct mtk_drm_dmr_cfg_info *dmr_cfg_data = &g_oddmr_priv->dmr_cfg_info;
-	unsigned int dmr_bin_index = 0;
+	__maybe_unused unsigned int dmr_bin_index = 0;
 
 	if(g_oddmr_priv->data->dmr_version == MTK_DMR_V2)
 		dmr_cfg_data = &g_oddmr_priv->dmr_multi_bin[bin_index - 1];
@@ -8620,7 +8620,7 @@ static int mtk_oddmr_dmr_binset_init (struct mtk_drm_oddmr_binset_cfg_info *bins
 
 static int mtk_oddmr_dmr_init(struct mtk_drm_dmr_cfg_info *cfg_info)
 {
-	struct mtk_drm_crtc *mtk_crtc;
+	__maybe_unused struct mtk_drm_crtc *mtk_crtc;
 	struct mtk_drm_dmr_cfg_info *dmr_cfg_data = NULL;
 	int ret = 0;
 	unsigned int dbv_table_idx = 0;
@@ -8630,7 +8630,7 @@ static int mtk_oddmr_dmr_init(struct mtk_drm_dmr_cfg_info *cfg_info)
 	dma_addr_t addr = 0;
 	struct mtk_oddmr_panelid expect_panel_id = {0};
 	struct mtk_drm_oddmr_binset_info *dmr_binset = NULL;
-	unsigned int cur_binset_idx;
+	__maybe_unused unsigned int cur_binset_idx;
 	unsigned int cur_bin_idx;
 	unsigned int cur_dbv;
 	unsigned int cur_fps;
@@ -8852,7 +8852,7 @@ static int mtk_oddmr_reg_tuning_init (struct mtk_drm_oddmr_reg_tuning *tuning_re
 	void *data[20] = {0};
 	int index = 0;
 	int size;
-	int i = 0;
+	__maybe_unused int i = 0;
 	struct mtk_drm_oddmr_reg_tuning *reg_tuning_info = &g_oddmr_priv->oddmr_reg_tuning_info;
 	unsigned int reg_tuning_en = 0;
 
@@ -8922,7 +8922,7 @@ static int mtk_oddmr_reg_tuning_init (struct mtk_drm_oddmr_reg_tuning *tuning_re
 	return 0;
 }
 
-static int mtk_oddmr_reg_tuning_enable(struct drm_device *dev, bool en)
+static __maybe_unused int mtk_oddmr_reg_tuning_enable(struct drm_device *dev, bool en)
 {
 	int ret = 0, enable = en;
 
@@ -9066,8 +9066,8 @@ bool mtk_drm_dbi_backup(struct drm_crtc *crtc, void *get_phys, void *get_virt,
 	unsigned int *tmp_addr;
 	unsigned int *tmp_addr1;
 	unsigned int i;
-	void *table_addr;
-	unsigned int j;
+	__maybe_unused void *table_addr;
+	__maybe_unused unsigned int j;
 	static bool mem_maped;
 	unsigned int map_size;
 
@@ -9503,7 +9503,7 @@ static int mtk_oddmr_od_sram_read(struct mtk_ddp_comp *comp, int table_idx,
 			struct mtk_oddmr_sw_reg *sw_reg, struct mtk_oddmr_od_param *pparam)
 {
 	struct mtk_oddmr_od_table *table;
-	uint8_t *raw_table;
+	__maybe_unused uint8_t *raw_table;
 	uint32_t table_size, map_id, *val;
 	int idx;
 	struct mtk_oddmr_od_tuning_sram tuning_data = {0};
@@ -9535,7 +9535,7 @@ static int mtk_oddmr_od_sram_write(struct mtk_ddp_comp *comp, int table_idx,
 			struct mtk_oddmr_sw_reg *sw_reg, struct mtk_oddmr_od_param *pparam)
 {
 	struct mtk_oddmr_od_table *table;
-	uint8_t *raw_table;
+	__maybe_unused uint8_t *raw_table;
 	uint32_t table_size, map_id, val;
 	int idx, ret = 0;
 	struct mtk_oddmr_od_tuning_sram tuning_data = {0};
@@ -10013,7 +10013,7 @@ static void mtk_oddmr_remap_set_enable(struct mtk_ddp_comp *comp,
 {
 	int enable = en;
 	struct mtk_disp_oddmr *oddmr_priv = comp_to_oddmr(comp);
-	uint32_t value = 0, mask = 0;
+	__maybe_unused uint32_t value = 0, mask = 0;
 
 	ODDMRAPI_LOG("%d\n", enable);
 	if (oddmr_priv->data->dbi_version == MTK_DBI_V2 ||
@@ -10250,10 +10250,10 @@ static int mtk_oddmr_pq_ioctl_transact(struct mtk_ddp_comp *comp,
 	case PQ_DBI_GET_SCP_LIFECYCLE:
 #if !IS_ENABLED(CONFIG_MTK_TINYSYS_SCP_CM4_SUPPORT)
 		ret = 0;
-		DDPMSG("%s, %llx\n", __func__, (unsigned long)(g_oddmr_priv->dbi_data.spm_base));
-		DDPMSG("%s, %llx\n", __func__, (unsigned long)(g_oddmr_priv->dbi_data.scp_lifecycle));
-		DDPMSG("%s, %llx\n", __func__, (unsigned long)(g_oddmr_priv->dbi_data.scp_lifecycle_size));
-		DDPMSG("%s, %llx\n", __func__, (unsigned long)(g_oddmr_priv->dbi_data.support_scp));
+		DDPMSG("%s, %lx\n", __func__, (unsigned long)(g_oddmr_priv->dbi_data.spm_base));
+		DDPMSG("%s, %lx\n", __func__, (unsigned long)(g_oddmr_priv->dbi_data.scp_lifecycle));
+		DDPMSG("%s, %lx\n", __func__, (unsigned long)(g_oddmr_priv->dbi_data.scp_lifecycle_size));
+		DDPMSG("%s, %lx\n", __func__, (unsigned long)(g_oddmr_priv->dbi_data.support_scp));
 		if(!g_oddmr_priv->dbi_data.scp_lifecycle_size){
 			DDPMSG("%s, scp_lifecycle_size is null\n", __func__);
 			return -1;
@@ -10268,7 +10268,7 @@ static int mtk_oddmr_pq_ioctl_transact(struct mtk_ddp_comp *comp,
 			g_oddmr_priv->dbi_data.scp_lifecycle =
 				(void *)(share_lifecycle_offset + get_mem_virt(SCP_DBI_MEM_ID));
 
-			DDPMSG("%s, get semaphore %llx\n", __func__, (unsigned long)(*((void **)params)));
+			DDPMSG("%s, get semaphore %lx\n", __func__, (unsigned long)(*((void **)params)));
 			if (copy_to_user(*((void **)params),
 				g_oddmr_priv->dbi_data.scp_lifecycle, g_oddmr_priv->dbi_data.scp_lifecycle_size)) {
 				DDPPR_ERR("%s:%d, copy_to_user fail\n", __func__, __LINE__);
@@ -10381,13 +10381,13 @@ static int mtk_oddmr_set_partial_update(struct mtk_ddp_comp *comp,
 	struct mtk_disp_oddmr *oddmr = comp_to_oddmr(comp);
 	struct mtk_drm_dbi_cfg_info *dbi_cfg_data = &g_oddmr_priv->dbi_cfg_info;
 	unsigned int scale_factor_v = dbi_cfg_data->basic_info.partial_update_scale_factor_v;
-	uint32_t value = 0, mask = 0;
+	__maybe_unused uint32_t value = 0, mask = 0;
 
 	//unsigned int is_roi_en = 0;
 	//unsigned int roi_v_start = 0;
 	unsigned int full_height = mtk_crtc_get_height_by_comp(__func__,
 				&comp->mtk_crtc->base, comp, true);
-	unsigned int crop_voffset = 0;
+	__maybe_unused unsigned int crop_voffset = 0;
 	unsigned int crop_height;
 	unsigned int overhead_v;
 	unsigned int comp_overhead_v;

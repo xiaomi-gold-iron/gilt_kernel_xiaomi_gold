@@ -289,7 +289,7 @@ static void ovl_dump_bld_layer_info(struct mtk_ddp_comp *comp, int layer)
 	/*  enum UNIFIED_COLOR_FMT fmt; */
 	void __iomem *baddr = comp->regs;
 	void __iomem *Lx_base;
-	static const char * const pixel_src[] = { "mem", "color", "ufod", "pq" };
+	static __maybe_unused const char * const pixel_src[] = { "mem", "color", "ufod", "pq" };
 
 	Lx_base = baddr;
 	con = readl(OVL_BLD_L_CON2(layer) + Lx_base);
@@ -698,7 +698,7 @@ static int mtk_ovl_blender_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *ha
 			  enum mtk_ddp_io_cmd io_cmd, void *params)
 {
 	int ret = 0;
-	struct mtk_drm_private *priv;
+	__maybe_unused struct mtk_drm_private *priv;
 
 	if (!(comp->mtk_crtc && comp->mtk_crtc->base.dev)) {
 		DDPINFO("%s %s %u has invalid CRTC or device\n",
@@ -884,9 +884,9 @@ static void _ovl_bld_common_config(struct mtk_ddp_comp *comp, unsigned int idx,
 	unsigned int src_y = pending->src_y;
 	unsigned int lye_idx = 0, ext_lye_idx = 0 ,id = 0;
 	unsigned int src_size = 0;
-	unsigned int offset = 0;
+	__maybe_unused unsigned int offset = 0;
 	unsigned int clip = 0;
-	unsigned int buf_size = 0;
+	__maybe_unused unsigned int buf_size = 0;
 	int rotate = 0;
 	/* OVL comp might not attach to CRTC in layer_config(), need to check */
 	if (unlikely(!comp->mtk_crtc)) {
@@ -971,7 +971,7 @@ static void mtk_ovl_blender_layer_config(struct mtk_ddp_comp *comp, unsigned int
 	int rotate = 0;
 	unsigned int fmt = pending->format;
 	unsigned int offset;
-	unsigned int Ln_CLRFMT = 0, con = 0;
+	__maybe_unused unsigned int Ln_CLRFMT = 0, con = 0;
 	unsigned int lye_idx = 0, ext_lye_idx = 0;
 	unsigned int alpha;
 	unsigned int alpha_con = 1;
@@ -979,9 +979,9 @@ static void mtk_ovl_blender_layer_config(struct mtk_ddp_comp *comp, unsigned int
 	struct drm_crtc *crtc;
 	struct mtk_drm_crtc *mtk_crtc;
 	struct mtk_crtc_state *mtk_crtc_state;
-	unsigned int frame_idx;
+	__maybe_unused unsigned int frame_idx;
 	struct mtk_drm_private *priv;
-	unsigned long crtc_idx;
+	__maybe_unused unsigned long crtc_idx;
 	unsigned int disp_reg_ovl_pitch = 0;
 	unsigned int pixel_blend_mode = DRM_MODE_BLEND_PIXEL_NONE;
 	unsigned int modifier = 0;
@@ -1128,8 +1128,8 @@ static void mtk_ovl_blender_layer_config(struct mtk_ddp_comp *comp, unsigned int
 			L0_CONST_BLD);
 
 	if (pending->enable) {
-		u32 vrefresh;
-		u32 ratio_tmp = 0;
+		__maybe_unused u32 vrefresh;
+		__maybe_unused u32 ratio_tmp = 0;
 		unsigned int vact = 0;
 		unsigned int vtotal = 0;
 		struct mtk_ddp_comp *output_comp;

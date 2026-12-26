@@ -251,7 +251,7 @@ int mtk_rsz_calc_tile_params(u32 frm_in_len, u32 frm_out_len, bool tile_mode,
 	u32 out_tile_loss[2] = {OUT_TILE_LOSS, OUT_TILE_LOSS};
 	u32 in_tile_loss[2] = {out_tile_loss[0] + 4, out_tile_loss[1] + 4};
 	u32 step = 0;
-	s32 init_phase = 0;
+	__maybe_unused s32 init_phase = 0;
 	s32 offset[2] = {0};
 	s32 int_offset[2] = {0};
 	s32 sub_offset[2] = {0};
@@ -441,7 +441,7 @@ static void mtk_disp_rsz_config_overhead(struct mtk_ddp_comp *comp,
 	bool tile_mode = true;
 	u32 tile_idx = 0;
 	u32 frm_in_len, frm_out_len;
-	u32 in_w = 0, out_w = 0;
+	__maybe_unused u32 in_w = 0, out_w = 0;
 	u32 left_in_w = 0, right_in_w = 0;
 
 	DDPINFO("%s comp:%s, scaling_en:%d, cfg:(%ux%u)->(%ux%u)\n", __func__,

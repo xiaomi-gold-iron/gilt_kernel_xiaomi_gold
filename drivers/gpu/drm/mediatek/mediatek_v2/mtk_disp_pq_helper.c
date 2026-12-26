@@ -900,7 +900,7 @@ int mtk_drm_ioctl_pq_proxy_compat(struct file *file, unsigned int cmd,
 	struct drm_file *file_priv = file->private_data;
 	struct drm_device *dev = file_priv->minor->dev;
 	struct mtk_drm_pq_proxy_ctl_32 __user *argp = (void __user *)arg;
-	int err, i;
+	__maybe_unused int err, i;
 
 	if (copy_from_user(&data32, argp, sizeof(data32)))
 		return -EFAULT;

@@ -284,7 +284,7 @@ static void mtk_rsz_algo_config(struct rsz_fw_in *in, struct rsz_fw_out *out,
 	u32 crop_subpix_w = in->crop.w_sub_px;
 	u32 crop_height = in->crop.r.height;
 	u32 crop_subpix_h = in->crop.h_sub_px;
-	u32 alg;
+	__maybe_unused u32 alg;
 
 	if (is_hor)
 		alg = out->hori_algo;
@@ -355,14 +355,14 @@ static void mtk_rsz_algo_config(struct rsz_fw_in *in, struct rsz_fw_out *out,
 static void mtk_rsz_algo_auto_align(struct rsz_fw_in *in, struct rsz_fw_out *out,
 	bool is_hor, struct rsz_cal_param *cal_param)
 {
-	s32 prec, max_nm, max_nm_prec;
+	__maybe_unused s32 prec, max_nm, max_nm_prec;
 	s64 dst_width = in->out_width;
 	s64 dst_height = in->out_height;
 	s64 crop_width = in->crop.r.width;
 	s64 crop_subpix_w = in->crop.w_sub_px;
 	s64 crop_height = in->crop.r.height;
 	s64 crop_subpix_h = in->crop.h_sub_px;
-	u32 alg;
+	__maybe_unused u32 alg;
 
 	if (is_hor)
 		alg = out->hori_algo;
@@ -748,7 +748,7 @@ static void mtk_disp_mdp_rsz_config_overhead(struct mtk_ddp_comp *comp,
 	bool tile_mode = true;
 	u32 tile_idx = 0;
 	u32 frm_in_len, frm_out_len;
-	u32 in_w = 0, out_w = 0;
+	__maybe_unused u32 in_w = 0, out_w = 0;
 	u32 left_in_w = 0, right_in_w = 0;
 	struct mtk_disp_mdp_rsz *rsz = comp_to_mdp_rsz(comp);
 
@@ -1059,7 +1059,7 @@ static void mtk_mdp_rsz_addon_config(struct mtk_ddp_comp *comp,
 	u32 reg_val = 0;
 	u32 tile_idx = 0;
 	u32 in_w = 0, in_h = 0, out_w = 0, out_h = 0;
-	unsigned int overhead_v;
+	__maybe_unused unsigned int overhead_v;
 	u32 con3 = 0;
 
 	if (!rsz_config) {

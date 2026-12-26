@@ -2452,7 +2452,7 @@ static void mtk_dsi_set_vm_cmd(struct mtk_dsi *dsi)
 
 static void mtk_dsi_set_prefetch_time(struct mtk_dsi *dsi)
 {
-	struct mtk_panel_ext *panel_ext = NULL;
+	__maybe_unused struct mtk_panel_ext *panel_ext = NULL;
 	u32 val = 0, mask = 0, prefetch_time = 0;
 
 	if (IS_ERR_OR_NULL(dsi) || IS_ERR_OR_NULL(dsi->driver_data)) {
@@ -4018,7 +4018,7 @@ void mtk_dsi_cur_pos_dump(struct mtk_ddp_comp *comp)
 {
 	void __iomem *baddr;
 	unsigned int reg_val;
-	unsigned long offset;
+	__maybe_unused unsigned long offset;
 	struct mtk_dsi *dsi;
 
 	if(!comp)
@@ -4908,7 +4908,7 @@ static int mtk_preconfig_dsi_enable(struct mtk_dsi *dsi)
 int mtk_drm_early_resume(int timeout)
 {
 	int ret = 0;
-	struct drm_connector *connector = NULL;
+	__maybe_unused struct drm_connector *connector = NULL;
 	if (!g_output_comp) {
 		pr_err("[XMFP]: %s: invalid output comp g_output_comp is nullptr\n", __func__);
 		ret = -EINVAL;
@@ -5536,7 +5536,7 @@ static void bdg_cmd_mode_trigger(struct mtk_dsi *dsi, struct cmdq_pkt *handle)
 void mtk_mipi_clk_change_6382(struct mtk_dsi *dsi,
 		void *handle, unsigned long rate)
 {
-	unsigned int txdiv, txdiv0, txdiv1, tmp;
+	__maybe_unused unsigned int txdiv, txdiv0, txdiv1, tmp;
 	u32 reg_val;
 	/* 0x0002202c = 0x00000000 */
 	unsigned char pllcon0[8] = {0x2c, 0x20, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00};
@@ -6879,7 +6879,7 @@ static int mtk_dsi_create_connector(struct drm_device *drm, struct mtk_dsi *dsi)
 
 static void mtk_drm_suspend_delayed_work_handle(struct work_struct *work)
 {
-	struct drm_connector *connector = NULL;
+	__maybe_unused struct drm_connector *connector = NULL;
 
 	mutex_lock(&g_output_comp->panel_lock);
 	connector = dsi_to_connector((void *)g_output_comp);
@@ -6897,7 +6897,7 @@ static int mtk_dsi_create_conn_enc(struct drm_device *drm, struct mtk_dsi *dsi)
 	struct mtk_ddp_comp *comp = &dsi->ddp_comp;
 	int possible_crtcs = 0;
 	enum mtk_ddp_comp_type type;
-	struct drm_connector *connector = NULL;
+	__maybe_unused struct drm_connector *connector = NULL;
 
 	ret = drm_encoder_init(drm, &dsi->encoder, &mtk_dsi_encoder_funcs,
 			       DRM_MODE_ENCODER_DSI, NULL);
@@ -10185,7 +10185,7 @@ int mtk_mipi_dsi_read_gce(struct mtk_dsi *dsi,
 	struct mipi_dsi_msg msg;
 	struct mtk_ddp_comp *comp = &dsi->ddp_comp;
 	struct cmdq_pkt *cmdq_handle, *cmdq_handle2;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 	struct DSI_RX_DATA_REG read_data0 = {0, 0, 0, 0};
 	struct DSI_RX_DATA_REG read_data1 = {0, 0, 0, 0};
 	struct DSI_RX_DATA_REG read_data2 = {0, 0, 0, 0};
@@ -10468,7 +10468,7 @@ int mtk_dsi_ddic_handler_read_by_gce(struct mtk_dsi *dsi,
 	unsigned char packet_type;
 	unsigned int recv_data_cnt = 0;
 	unsigned int reg_val;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 
 	if (IS_ERR_OR_NULL(msg)) {
 		DDPPR_ERR("%s, %d, invalid msg\n", __func__, __LINE__);
@@ -11149,7 +11149,7 @@ void mtk_dsi_send_switch_cmd(struct mtk_dsi *dsi,
 	unsigned int i;
 	struct dfps_switch_cmd *dfps_cmd = NULL;
 	struct mtk_panel_params *params = NULL;
-	struct drm_display_mode *old_mode = NULL;
+	__maybe_unused struct drm_display_mode *old_mode = NULL;
 
 	old_mode = &(mtk_crtc->avail_modes[cur_mode]);
 
@@ -12188,7 +12188,7 @@ static void mtk_dsi_cmd_timing_change(struct mtk_dsi *dsi,
 	struct drm_crtc *crtc = &mtk_crtc->base;
 	unsigned int check_panel_cmd = 0;
 	unsigned int check_ms_work = 0;
-	struct drm_display_mode *old_mode, *adjust_mode;
+	__maybe_unused struct drm_display_mode *old_mode, *adjust_mode;
 	int ret = 0;
 
 	if (!dsi) {
@@ -16750,7 +16750,7 @@ static int mi_mtk_mipi_dsi_read_gce(struct mtk_dsi *dsi,
 	struct mipi_dsi_msg msg;
 	struct mtk_ddp_comp *comp = &dsi->ddp_comp;
 	struct cmdq_pkt *cmdq_handle, *cmdq_handle2;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 	struct DSI_RX_DATA_REG read_data0 = {0, 0, 0, 0};
 	struct DSI_RX_DATA_REG read_data1 = {0, 0, 0, 0};
 	struct DSI_RX_DATA_REG read_data2 = {0, 0, 0, 0};

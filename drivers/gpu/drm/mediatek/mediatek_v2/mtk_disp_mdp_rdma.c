@@ -103,7 +103,7 @@ static irqreturn_t mtk_disp_mdp_rdma_irq_handler(int irq, void *dev_id)
 {
 	struct mtk_disp_mdp_rdma *priv = dev_id;
 	struct mtk_ddp_comp *mdp_rdma = NULL;
-	struct mtk_drm_crtc *mtk_crtc = NULL;
+	__maybe_unused struct mtk_drm_crtc *mtk_crtc = NULL;
 	unsigned int val = 0;
 	unsigned int ret = 0;
 
@@ -204,7 +204,7 @@ static void mtk_mdp_rdma_start(struct mtk_ddp_comp *comp, struct cmdq_pkt *handl
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	struct mtk_disp_mdp_rdma *mdp_rdma = comp_to_mdp_rdma(comp);
 	const struct mtk_disp_mdp_rdma_data *data = mdp_rdma->data;
-	struct mtk_drm_private *priv = NULL;
+	__maybe_unused struct mtk_drm_private *priv = NULL;
 	unsigned int val;
 	bool en = 1;
 

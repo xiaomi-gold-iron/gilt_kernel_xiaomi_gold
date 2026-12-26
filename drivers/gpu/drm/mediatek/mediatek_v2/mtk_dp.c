@@ -580,7 +580,7 @@ void mdrv_DPTx_SetTU(struct mtk_dp *mtk_dp)
 {
 	int TU_size = 0;
 	int NValue = 0;
-	int FValue = 0;
+	__maybe_unused int FValue = 0;
 	int PixRateMhz = 0;
 	u8 ColorBpp;
 	u16 Sram_Read_Start = DPTX_TBC_BUF_ReadStartAdrThrd;
@@ -1127,7 +1127,7 @@ u8 mdrv_get_checksum(struct edid *edid)
 
 bool mdrv_DPTx_PHY_AutoTest(struct mtk_dp *mtk_dp, BYTE ubDPCD_201)
 {
-	bool bAutoTestIRQ = false;
+	__maybe_unused bool bAutoTestIRQ = false;
 	BYTE ubDPCD_218 = 0x0;
 	BYTE ubTempBuffer[0x10];
 
@@ -1490,7 +1490,7 @@ void mdrv_DPTx_ColorSet(int bpc, int format)
 		DPTXERR("%s: dp not initial\n", __func__);
 		return;
 	}
-	DPTXMSG("adb set bpc:%d format:%d\n", __func__, bpc, format);
+	DPTXMSG("%s adb set bpc:%d format:%d\n", __func__, bpc, format);
 	// bpc 0/1/2/3/4: 6/8/10/12/16
 	// format 0/1/2/3/4 RGB/YUV422/YUV420/YONLY/RAW
 	g_mtk_dp->info.depth = bpc;
@@ -3931,7 +3931,7 @@ static ssize_t mtk_dp_aux_transfer(struct drm_dp_aux *mtk_aux,
 	void *pData;
 	size_t ubLength, ret = 0;
 	u32 usADDR;
-	bool mot, ack = false;
+	__maybe_unused bool mot, ack = false;
 	struct mtk_dp *mtk_dp;
 
 	if (!g_mtk_dp->bPowerOn) {

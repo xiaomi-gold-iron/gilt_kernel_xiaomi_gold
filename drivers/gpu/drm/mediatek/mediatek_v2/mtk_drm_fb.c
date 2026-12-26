@@ -169,7 +169,7 @@ mtk_drm_framebuffer_create(struct drm_device *dev,
 int mtk_fb_wait(struct drm_framebuffer *fb)
 {
 	struct drm_gem_object *gem;
-	struct dma_resv *resv;
+	__maybe_unused struct dma_resv *resv;
 	//long ret;
 
 	if (!fb)

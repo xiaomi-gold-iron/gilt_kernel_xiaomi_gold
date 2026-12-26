@@ -165,7 +165,7 @@ struct mtk_drm_gem_obj *mtk_drm_fb_gem_insert(struct drm_device *dev,
 					      unsigned int vramsize)
 {
 	struct mtk_drm_gem_obj *mtk_gem;
-	struct drm_gem_object *obj;
+	__maybe_unused struct drm_gem_object *obj;
 	struct sg_table *sgt;
 	dma_addr_t fb_pa = 0;
 	struct mtk_drm_private *private = dev->dev_private;
@@ -1151,7 +1151,7 @@ int mtk_drm_sec_hnd_to_gem_hnd(struct drm_device *dev, void *data,
 	struct drm_gem_object *obj = NULL;
 	struct dma_buf *dma_buf;
 	int prime_fd;
-	int sec = -1;
+	__maybe_unused int sec = -1;
 	int ret = -1;
 
 	mtk_gem_obj = kzalloc(sizeof(*mtk_gem_obj), GFP_KERNEL);

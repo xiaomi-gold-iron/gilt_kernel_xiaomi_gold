@@ -276,7 +276,7 @@ static void mtk_dsc_unprepare(struct mtk_ddp_comp *comp)
 
 struct mtk_panel_dsc_params *mtk_dsc_default_setting(void)
 {
-	u8 dsc_cap[16] = {0};
+	__maybe_unused u8 dsc_cap[16] = {0};
 	static struct mtk_panel_dsc_params dsc_params = {
 		.enable = 1,
 		.ver = 2,
@@ -395,7 +395,7 @@ static void mtk_dsc1_config(struct mtk_ddp_comp *comp,
 	unsigned int line_buf_depth, bit_per_channel;
 	struct mtk_panel_dsc_params *dsc_params;
 	struct mtk_panel_spr_params *spr_params;
-	struct mtk_panel_dsc_params *default_dsc_params;
+	__maybe_unused struct mtk_panel_dsc_params *default_dsc_params;
 
 	unsigned int *rc_buf_thresh;
 	unsigned int *range_min_qp;
@@ -1012,7 +1012,7 @@ static void mtk_dsc_config(struct mtk_ddp_comp *comp,
 	unsigned int line_buf_depth, bit_per_channel;
 	struct mtk_panel_dsc_params *dsc_params;
 	struct mtk_panel_spr_params *spr_params;
-	struct mtk_panel_dsc_params *default_dsc_params;
+	__maybe_unused struct mtk_panel_dsc_params *default_dsc_params;
 
 	unsigned int *rc_buf_thresh;
 	unsigned int *range_min_qp;

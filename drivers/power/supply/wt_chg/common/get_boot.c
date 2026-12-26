@@ -33,10 +33,10 @@ uint8_t get_boot_mode(void)
         return boot_mode;
     }
 
-	substr = strstr(boot_command_line, "androidboot.mode=");
+	substr = strstr(saved_command_line, "androidboot.mode=");
 	if (substr) {
 		substr += strlen("androidboot.mode=");
-		for (i = 0; substr[i] != ' ' && i < MAX_CMD_LENGTH && substr[i] != '\0'; i++) {
+		for (i = 0; substr[i] != ' ' && i < MAX_CMD_LENGTH - 1 && substr[i] != '\0'; i++) {
 			boot_mode_str[i] = substr[i];
 		}
 		boot_mode_str[i] = '\0';

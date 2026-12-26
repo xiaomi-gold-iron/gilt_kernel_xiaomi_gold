@@ -939,7 +939,7 @@ int bdg_mipi_tx_dphy_clk_setting(enum DISP_BDG_ENUM module,
 	unsigned int data_Rate;
 	unsigned int pcw_ratio = 0;
 	unsigned int posdiv = 0;
-	unsigned int prediv = 0;
+	__maybe_unused unsigned int prediv = 0;
 	unsigned int delta1 = 2; /* Delta1 is SSC range, default is 0%~-5% */
 	unsigned int pdelta1 = 0;
 	struct mtk_panel_params *params = dsi->ext->params;
@@ -2034,7 +2034,7 @@ int bdg_tx_wait_for_idle(enum DISP_BDG_ENUM module)
 int bdg_dsi_line_timing_dphy_setting(enum DISP_BDG_ENUM module,
 			void *cmdq, struct mtk_dsi *dsi)
 {
-	unsigned int width, height, lanes, ps_wc, new_hfp_byte;
+	__maybe_unused unsigned int width, height, lanes, ps_wc, new_hfp_byte;
 	unsigned int bg_tx_total_word_cnt = 0;
 	unsigned int bg_tx_line_time = 0, disp_pipe_line_time = 0;
 	unsigned int rxtx_ratio = 0;
@@ -4092,7 +4092,7 @@ int mipi_dsi_rx_mac_init(enum DISP_BDG_ENUM module,
 			struct mtk_dsi *dsi, void *cmdq)
 {
 	int ret = 0;
-	unsigned int lanes = 0, ipi_mode_qst, out_type;
+	__maybe_unused unsigned int lanes = 0, ipi_mode_qst, out_type;
 	unsigned int temp, frame_width;
 	unsigned int ipi_tx_delay_qst, t_ipi_tx_delay;
 	unsigned int t_ppi_clk, t_ipi_clk, t_hact_ppi, t_hact_ipi;
@@ -5839,7 +5839,7 @@ void bdg_dsi_mipi_clk_change(enum DISP_BDG_ENUM module, void *handle, int clk)
 	unsigned int pcw = 0;
 	unsigned int pcw_floor = 0;
 	unsigned int posdiv    = 0;
-	unsigned int prediv    = 0;
+	__maybe_unused unsigned int prediv    = 0;
 	unsigned int status = 0;
 
 	if (clk != 0) {

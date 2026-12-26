@@ -980,7 +980,7 @@ static void disp_chist_get_hist(struct mtk_ddp_comp *comp)
 {
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	struct drm_crtc *crtc = NULL;
-	struct mtk_drm_private *priv = NULL;
+	__maybe_unused struct mtk_drm_private *priv = NULL;
 	int max_bins = 0, pm_ret = 0;
 	unsigned int i = 0;
 	unsigned int *p_present_fence = NULL;

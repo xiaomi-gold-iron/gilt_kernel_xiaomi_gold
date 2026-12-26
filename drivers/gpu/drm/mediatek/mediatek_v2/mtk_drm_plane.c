@@ -549,7 +549,7 @@ static void mtk_plane_atomic_update(struct drm_plane *plane,
 		}
 	} else if (mtk_plane_state->pending.mml_mode == MML_MODE_DIRECT_LINK) {
 		struct mml_submit *cfg = mtk_plane_state->pending.mml_cfg;
-		uint32_t width, height, pitch;
+		__maybe_unused uint32_t width, height, pitch;
 
 		width = cfg->info.dest[0].crop.r.width;
 		height = cfg->info.dest[0].crop.r.height;

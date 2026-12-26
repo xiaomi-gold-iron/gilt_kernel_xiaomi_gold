@@ -328,7 +328,7 @@ static const struct mtk_ddp_comp_funcs ddp_ufoe = {
 	.start = mtk_ufoe_start, .config = mtk_ufoe_config,
 };
 
-static const struct mtk_ddp_comp_funcs ddp_split = {
+static __maybe_unused const struct mtk_ddp_comp_funcs ddp_split = {
 	.start = mtk_split_start,
 };
 
@@ -1591,7 +1591,7 @@ int mtk_ddp_comp_init(struct device *dev, struct device_node *node,
 		      struct mtk_ddp_comp *comp, enum mtk_ddp_comp_id comp_id,
 		      const struct mtk_ddp_comp_funcs *funcs)
 {
-	enum mtk_ddp_comp_type type;
+	__maybe_unused enum mtk_ddp_comp_type type;
 	struct platform_device *comp_pdev = NULL;
 	struct resource res;
 
@@ -2669,8 +2669,8 @@ void mt6983_mtk_sodi_config(struct drm_device *drm, enum mtk_ddp_comp_id id,
 			    struct cmdq_pkt *handle, void *data)
 {
 	struct mtk_drm_private *priv = drm->dev_private;
-	unsigned int sodi_req_val = 0, sodi_req_mask = 0;
-	unsigned int emi_req_val = 0, emi_req_mask = 0;
+	__maybe_unused unsigned int sodi_req_val = 0, sodi_req_mask = 0;
+	__maybe_unused unsigned int emi_req_val = 0, emi_req_mask = 0;
 	bool en = *((bool *)data);
 
 	if (id == DDP_COMPONENT_ID_MAX) { /* config when top clk on */
@@ -2791,8 +2791,8 @@ void mt6985_mtk_sodi_config(struct drm_device *drm, enum mtk_ddp_comp_id id,
 			    struct cmdq_pkt *handle, void *data)
 {
 	struct mtk_drm_private *priv = drm->dev_private;
-	unsigned int sodi_req_val = 0, sodi_req_mask = 0;
-	unsigned int emi_req_val = 0, emi_req_mask = 0;
+	__maybe_unused unsigned int sodi_req_val = 0, sodi_req_mask = 0;
+	__maybe_unused unsigned int emi_req_val = 0, emi_req_mask = 0;
 	bool en = *((bool *)data);
 //need check
 	if (id == DDP_COMPONENT_ID_MAX) { /* config when top clk on */
@@ -2914,8 +2914,8 @@ void mt6989_mtk_sodi_config(struct drm_device *drm, enum mtk_ddp_comp_id id,
 			    struct cmdq_pkt *handle, void *data)
 {
 	struct mtk_drm_private *priv = drm->dev_private;
-	unsigned int sodi_req_val = 0, sodi_req_mask = 0;
-	unsigned int emi_req_val = 0, emi_req_mask = 0;
+	__maybe_unused unsigned int sodi_req_val = 0, sodi_req_mask = 0;
+	__maybe_unused unsigned int emi_req_val = 0, emi_req_mask = 0;
 	bool en = *((bool *)data);
 //need check
 	if (id == DDP_COMPONENT_ID_MAX) { /* config when top clk on */
@@ -3183,10 +3183,10 @@ void mt6991_mtk_sodi_config(struct drm_device *drm, enum mtk_ddp_comp_id id,
 			    struct cmdq_pkt *handle, void *data)
 {
 	struct mtk_drm_private *priv = drm->dev_private;
-	unsigned int sodi_req_val = 0, sodi_req_mask = 0;
-	unsigned int emi_req_val = 0, emi_req_mask = 0;
+	__maybe_unused unsigned int sodi_req_val = 0, sodi_req_mask = 0;
+	__maybe_unused unsigned int emi_req_val = 0, emi_req_mask = 0;
 	unsigned int val;
-	unsigned int val_mask = 0;
+	__maybe_unused unsigned int val_mask = 0;
 	bool en = *((bool *)data);
 
 	if (id == DDP_COMPONENT_ID_MAX) { /* config when top clk on */
@@ -3386,8 +3386,8 @@ void mt6895_mtk_sodi_config(struct drm_device *drm, enum mtk_ddp_comp_id id,
 			    struct cmdq_pkt *handle, void *data)
 {
 	struct mtk_drm_private *priv = drm->dev_private;
-	unsigned int sodi_req_val = 0, sodi_req_mask = 0;
-	unsigned int emi_req_val = 0, emi_req_mask = 0;
+	__maybe_unused unsigned int sodi_req_val = 0, sodi_req_mask = 0;
+	__maybe_unused unsigned int emi_req_val = 0, emi_req_mask = 0;
 	unsigned int ultra_ovl_val = 0, ultra_ovl_mask = 0;
 	bool en = *((bool *)data);
 

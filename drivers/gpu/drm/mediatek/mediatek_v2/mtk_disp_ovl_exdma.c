@@ -1307,7 +1307,7 @@ static int mtk_ovl_do_transfer(unsigned int idx,
 			       bool *igamma_en, u32 *gamma_sel, u32 *igamma_sel)
 {
 	enum mtk_ovl_transfer xfr_in = OVL_GAMMA2_2, xfr_out = OVL_GAMMA2_2;
-	enum mtk_ovl_colorspace cs_in = OVL_CS_UNKNOWN, cs_out = OVL_CS_UNKNOWN;
+	__maybe_unused enum mtk_ovl_colorspace cs_in = OVL_CS_UNKNOWN, cs_out = OVL_CS_UNKNOWN;
 	bool en = false;
 
 	xfr_in = mtk_ovl_map_transfer(plane_ds);
@@ -1986,7 +1986,7 @@ static void _ovl_exdma_common_config(struct mtk_ddp_comp *comp, unsigned int idx
 	unsigned int src_size = 0;
 	unsigned int offset = 0;
 	unsigned int clip = 0;
-	unsigned int buf_size = 0;
+	__maybe_unused unsigned int buf_size = 0;
 	int blender_need_align = 0;
 	int rotate = 0;
 	struct mtk_disp_ovl_exdma *ovl = comp_to_ovl_exdma(comp);
@@ -2790,8 +2790,8 @@ bool compr_ovl_exdma_l_config_AFBC_V1_2(struct mtk_ddp_comp *comp,
 	unsigned int header_offset, tile_offset;
 	dma_addr_t buf_addr;
 	unsigned int src_buf_tile_num = 0;
-	unsigned int buf_size = 0;
-	unsigned int buf_total_size = 0;
+	__maybe_unused unsigned int buf_size = 0;
+	__maybe_unused unsigned int buf_total_size = 0;
 
 	/* variable to config into register */
 	unsigned int lx_fbdc_en;
@@ -3321,7 +3321,7 @@ static void mtk_ovl_exdma_addon_config(struct mtk_ddp_comp *comp,
 
 static void mtk_ovl_exdma_config_begin(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle, const u32 idx)
 {
-	struct mtk_disp_ovl_exdma *ovl = comp_to_ovl_exdma(comp);
+	__maybe_unused struct mtk_disp_ovl_exdma *ovl = comp_to_ovl_exdma(comp);
 	unsigned int value = 0, mask = 0;
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	struct drm_crtc *crtc = &mtk_crtc->base;
@@ -3575,12 +3575,12 @@ static int mtk_ovl_replace_bootup_mva(struct mtk_ddp_comp *comp,
 	unsigned int src_on = readl(comp->regs + DISP_REG_OVL_L_EN(0));
 	dma_addr_t layer_addr, layer_mva;
 	struct iommu_domain *domain;
-	struct mtk_drm_private *priv;
+	__maybe_unused struct mtk_drm_private *priv;
 	struct drm_crtc *crtc;
 	struct mtk_drm_crtc *mtk_crtc;
 	struct drm_display_mode *mode = NULL;
 	unsigned int bw;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 	unsigned int aid_sel_offset = 0;
 	resource_size_t mmsys_reg = 0;
 	struct mtk_disp_ovl_exdma *ovl = NULL;
@@ -4007,7 +4007,7 @@ static int mtk_ovl_exdma_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *hand
 	case PMQOS_SET_HRT_BW_DELAY_POST: {
 		u32 bw_val = 0;
 		struct mtk_disp_ovl_exdma *ovl = comp_to_ovl_exdma(comp);
-		unsigned int phy_id = 0, usage_ovl_fmt = 0, usage_ovl_compr = 0;
+		__maybe_unused unsigned int phy_id = 0, usage_ovl_fmt = 0, usage_ovl_compr = 0;
 		struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 		u32 hdr_bw_val = 0;
 		u32 stash_bw_val = 0;
@@ -4364,7 +4364,7 @@ void mtk_ovl_exdma_dump_golden_setting(struct mtk_ddp_comp *comp)
 
 int mtk_ovl_exdma_dump(struct mtk_ddp_comp *comp)
 {
-	struct mtk_disp_ovl_exdma *ovl = comp_to_ovl_exdma(comp);
+	__maybe_unused struct mtk_disp_ovl_exdma *ovl = comp_to_ovl_exdma(comp);
 	void __iomem *baddr = comp->regs;
 	int i;
 	int offset;

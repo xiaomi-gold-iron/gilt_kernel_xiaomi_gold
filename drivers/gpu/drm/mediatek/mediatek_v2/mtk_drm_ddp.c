@@ -5357,7 +5357,6 @@ static const unsigned int mt6989_mutex_mod[DDP_COMPONENT_ID_MAX] = {
 	[DDP_COMPONENT_POSTALIGN0] = MT6989_MUTEX_MOD1_DISP_POSTALIGN0,
 	[DDP_COMPONENT_POSTMASK0] = MT6989_MUTEX_MOD1_DISP_POSTMASK0,
 	[DDP_COMPONENT_POSTMASK1] = MT6989_MUTEX_MOD1_DISP_POSTMASK1,
-	[DDP_COMPONENT_PWM0] = MT6989_MUTEX_MOD1_DISP_PWM0,
 	[DDP_COMPONENT_RSZ0] = MT6989_MUTEX_MOD1_DISP_RSZ0,
 	[DDP_COMPONENT_RSZ1] = MT6989_MUTEX_MOD1_DISP_RSZ1,
 	[DDP_COMPONENT_SPR0] = MT6989_MUTEX_MOD1_DISP_SPR0,
@@ -5476,7 +5475,6 @@ static const unsigned int mt6899_mutex_mod[DDP_COMPONENT_ID_MAX] = {
 	[DDP_COMPONENT_POSTALIGN0] = MT6989_MUTEX_MOD1_DISP_POSTALIGN0,
 	[DDP_COMPONENT_POSTMASK0] = MT6989_MUTEX_MOD1_DISP_POSTMASK0,
 	[DDP_COMPONENT_POSTMASK1] = MT6989_MUTEX_MOD1_DISP_POSTMASK1,
-	[DDP_COMPONENT_PWM0] = MT6989_MUTEX_MOD1_DISP_PWM0,
 	[DDP_COMPONENT_RSZ0] = MT6989_MUTEX_MOD1_DISP_RSZ0,
 	[DDP_COMPONENT_RSZ1] = MT6989_MUTEX_MOD1_DISP_RSZ1,
 	[DDP_COMPONENT_SPR0] = MT6989_MUTEX_MOD1_DISP_SPR0,
@@ -5679,8 +5677,6 @@ static const unsigned int mt6991_mutex_mod[DDP_COMPONENT_ID_MAX] = {
 	[DDP_COMPONENT_MDP_RDMA0] = MT6991_MUTEX_MOD1_DISP_MDP_RDMA0,
 	[DDP_COMPONENT_POSTMASK0] = MT6991_MUTEX_MOD1_DISP_POSTMASK0,
 	[DDP_COMPONENT_POSTMASK1] = MT6991_MUTEX_MOD1_DISP_POSTMASK1,
-	[DDP_COMPONENT_PWM0] = MT6991_MUTEX_MOD1_DISP_PWM0,
-	[DDP_COMPONENT_PWM1] = MT6991_MUTEX_MOD1_DISP_PWM1,
 	[DDP_COMPONENT_MDP_RSZ0] = MT6991_MUTEX_MOD1_MDP_RSZ0,
 	[DDP_COMPONENT_MDP_RSZ1] = MT6991_MUTEX_MOD1_MDP_RSZ1,
 	[DDP_COMPONENT_SPR0] = MT6991_MUTEX_MOD1_DISP_SPR0,
@@ -6499,7 +6495,6 @@ static const unsigned int mt6989_dispsys_map[DDP_COMPONENT_ID_MAX] = {
 		[DDP_COMPONENT_POSTALIGN0] = DISPSYS0,
 		[DDP_COMPONENT_POSTMASK0] = DISPSYS0,
 		[DDP_COMPONENT_POSTMASK1] = DISPSYS0,
-		[DDP_COMPONENT_PWM0] = DISPSYS0,
 		[DDP_COMPONENT_RSZ0] = DISPSYS0,
 		[DDP_COMPONENT_RSZ1] = DISPSYS0,
 		[DDP_COMPONENT_SPR0] = DISPSYS0,
@@ -6716,7 +6711,6 @@ static const unsigned int mt6899_dispsys_map[DDP_COMPONENT_ID_MAX] = {
 		[DDP_COMPONENT_POSTALIGN0] = DISPSYS0,
 		[DDP_COMPONENT_POSTMASK0] = DISPSYS0,
 		[DDP_COMPONENT_POSTMASK1] = DISPSYS0,
-		[DDP_COMPONENT_PWM0] = DISPSYS0,
 		[DDP_COMPONENT_RSZ0] = DISPSYS0,
 		[DDP_COMPONENT_RSZ1] = DISPSYS0,
 		[DDP_COMPONENT_SPR0] = DISPSYS0,
@@ -7020,8 +7014,6 @@ static const unsigned int mt6991_dispsys_map[DDP_COMPONENT_ID_MAX] = {
 	[DDP_COMPONENT_MDP_RDMA0] = DISPSYS0,
 	[DDP_COMPONENT_POSTMASK0] = DISPSYS0,
 	[DDP_COMPONENT_POSTMASK1] = DISPSYS0,
-	[DDP_COMPONENT_PWM0] = DISPSYS0,
-	[DDP_COMPONENT_PWM1] = DISPSYS0,
 	[DDP_COMPONENT_MDP_RSZ0] = DISPSYS0,
 	[DDP_COMPONENT_MDP_RSZ1] = DISPSYS0,
 	[DDP_COMPONENT_SPR0] = DISPSYS0,
@@ -7044,7 +7036,6 @@ static const unsigned int mt6991_dispsys_map[DDP_COMPONENT_ID_MAX] = {
 	[DDP_COMPONENT_RELAY2]    = DISPSYS1,
 	[DDP_COMPONENT_RELAY3]    = DISPSYS1,
 	[DDP_COMPONENT_DP_INTF0]  = DISPSYS1,
-	[DDP_COMPONENT_DP_INTF1]  = DISPSYS1,
 	[DDP_COMPONENT_DSC0]      = DISPSYS1,
 	[DDP_COMPONENT_DSC1]      = DISPSYS1,
 	[DDP_COMPONENT_DSC2]      = DISPSYS1,
@@ -7908,7 +7899,7 @@ static const struct mtk_disp_ddp_data mt2712_ddp_driver_data = {
 static const struct mtk_disp_ddp_data mt6771_ddp_driver_data = {
 	.mutex_mod = mt6771_mutex_mod,
 	.mutex_sof = mt6771_mutex_sof,
-	.mutex_mod_reg = MT6771_DISP_MUTEX0_MOD0,
+	.mutex_mod_reg = {MT6771_DISP_MUTEX0_MOD0},
 	.mutex_sof_reg = MT6771_DISP_MUTEX0_SOF,
 };
 
@@ -7939,14 +7930,14 @@ const struct mtk_disp_ddp_data mt6768_ddp_driver_data = {
 const struct mtk_disp_ddp_data mt6761_ddp_driver_data = {
 	.mutex_mod = mt6761_mutex_mod,
 	.mutex_sof = mt6761_mutex_sof,
-	.mutex_mod_reg = MT6761_DISP_MUTEX0_MOD0,
+	.mutex_mod_reg = {MT6761_DISP_MUTEX0_MOD0},
 	.mutex_sof_reg = MT6761_DISP_MUTEX0_SOF,
 };
 
 const struct mtk_disp_ddp_data mt6765_ddp_driver_data = {
 	.mutex_mod = mt6765_mutex_mod,
 	.mutex_sof = mt6765_mutex_sof,
-	.mutex_mod_reg = MT6765_DISP_MUTEX0_MOD0,
+	.mutex_mod_reg = {MT6765_DISP_MUTEX0_MOD0},
 	.mutex_sof_reg = MT6765_DISP_MUTEX0_SOF,
 };
 
@@ -8085,7 +8076,7 @@ static const struct mtk_disp_ddp_data mt6877_ddp_driver_data = {
 static const struct mtk_disp_ddp_data mt6781_ddp_driver_data = {
 	.mutex_mod = mt6781_mutex_mod,
 	.mutex_sof = mt6781_mutex_sof,
-	.mutex_mod_reg = MT6781_DISP_MUTEX0_MOD0,
+	.mutex_mod_reg = {MT6781_DISP_MUTEX0_MOD0},
 	.mutex_sof_reg = MT6781_DISP_MUTEX0_SOF,
 };
 
@@ -13328,7 +13319,7 @@ static char *ddp_signal_0_mt6781(int bit)
 	}
 }
 
-static char *ddp_signal_1_mt6781(int bit)
+static __maybe_unused char *ddp_signal_1_mt6781(int bit)
 {
 	switch (bit) {
 	case 0:
@@ -27330,7 +27321,7 @@ void mtk_gce_event_config_MT6991(struct drm_device *drm)
 {
 	struct mtk_drm_private *priv = drm->dev_private;
 	unsigned int off = 0;
-	int value = 0, mask = 0;
+	__maybe_unused int value = 0, mask = 0;
 
 	DDPINFO("%s:%d\n", __func__, __LINE__);
 
@@ -31748,7 +31739,7 @@ void mtk_ddp_remove_dsc_prim_MT6855(struct mtk_drm_crtc *mtk_crtc,
 /* TODO: adopt for multiple platform */
 void mtk_ddp_dual_pipe_dump(struct mtk_drm_crtc *mtk_crtc)
 {
-	unsigned int addr, shift, reg;
+	__maybe_unused unsigned int addr, shift, reg;
 	void __iomem *config_regs = mtk_crtc->config_regs;
 
 	DDPDUMP("%s\n", __func__);
@@ -31994,7 +31985,7 @@ void mtk_disp_mutex_add_comp(struct mtk_disp_mutex *mutex,
 	unsigned int reg, reg1;
 	void __iomem *reg_addr = NULL;
 	void __iomem *reg_addr1 = NULL;
-	unsigned int mmsys_id = 0;
+	__maybe_unused unsigned int mmsys_id = 0;
 
 	if (ddp->mtk_crtc[0])
 		mmsys_id = mtk_get_mmsys_id(&ddp->mtk_crtc[0]->base);
@@ -32209,7 +32200,7 @@ void mtk_disp_mutex_add_comp_with_cmdq(struct mtk_drm_crtc *mtk_crtc,
 	unsigned int reg;
 	resource_size_t regs_pa = 0;
 	resource_size_t ovlsys_regs_pa = 0;
-	unsigned int mmsys_id = 0;
+	__maybe_unused unsigned int mmsys_id = 0;
 	struct mtk_drm_private *drm_priv;
 	unsigned int sof;
 

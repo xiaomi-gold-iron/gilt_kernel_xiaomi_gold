@@ -1280,7 +1280,7 @@ static const struct mtk_addon_module_data mt6835_addon_rsz_data[] = {
 	{DISP_RSZ, ADDON_BETWEEN, DDP_COMPONENT_OVL1_2L},
 };
 
-static const struct mtk_addon_module_data mt6835_addon_wdma0_data[] = {
+static __maybe_unused const struct mtk_addon_module_data mt6835_addon_wdma0_data[] = {
 	{DISP_WDMA0, ADDON_AFTER, DDP_COMPONENT_DITHER0},
 };
 
@@ -1420,7 +1420,7 @@ static int mtk_mipi_tx_pll_prepare_mt6835(struct clk_hw *hw)
 {
 #ifndef CONFIG_FPGA_EARLY_PORTING
 	struct mtk_mipi_tx *mipi_tx = mtk_mipi_tx_from_clk_hw(hw);
-	unsigned int txdiv, txdiv0, txdiv1, tmp;
+	__maybe_unused unsigned int txdiv, txdiv0, txdiv1, tmp;
 	u32 rate;
 
 	DDPDBG("%s+\n", __func__);
@@ -1509,7 +1509,7 @@ static int mtk_mipi_tx_pll_cphy_prepare_mt6835(struct clk_hw *hw)
 {
 #ifndef CONFIG_FPGA_EARLY_PORTING
 	struct mtk_mipi_tx *mipi_tx = mtk_mipi_tx_from_clk_hw(hw);
-	unsigned int txdiv, txdiv0, txdiv1, tmp;
+	__maybe_unused unsigned int txdiv, txdiv0, txdiv1, tmp;
 	u32 rate;
 
 	DDPDBG("%s+\n", __func__);

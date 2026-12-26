@@ -1617,7 +1617,7 @@ static int mtk_drm_async_handler_thread(void *data)
 	struct mtk_drm_idlemgr *idlemgr = mtk_crtc->idlemgr;
 	struct mtk_drm_async_cb *cb = NULL;
 	unsigned long flags = 0;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 
 	while (!kthread_should_stop()) {
 		ret = wait_event_interruptible(idlemgr->async_handler_wq,
@@ -1645,7 +1645,7 @@ static int mtk_drm_async_vblank_thread(void *data)
 	struct drm_crtc *crtc = (struct drm_crtc *)data;
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct mtk_drm_idlemgr *idlemgr = mtk_crtc->idlemgr;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 
 	sched_setscheduler(current, SCHED_RR, &param);
 
@@ -1669,7 +1669,7 @@ static int mtk_drm_async_kick_idlemgr_thread(void *data)
 	struct drm_crtc *crtc = (struct drm_crtc *)data;
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct mtk_drm_idlemgr *idlemgr = mtk_crtc->idlemgr;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 
 	sched_setscheduler(current, SCHED_RR, &param);
 
@@ -1687,7 +1687,7 @@ static int mtk_drm_async_kick_idlemgr_thread(void *data)
 
 static int mtk_drm_idlemgr_monitor_thread(void *data)
 {
-	int ret = 0;
+	__maybe_unused int ret = 0;
 	unsigned long long t_idle;
 	struct drm_crtc *crtc = (struct drm_crtc *)data;
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);

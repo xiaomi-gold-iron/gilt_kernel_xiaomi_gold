@@ -632,7 +632,7 @@ static void disp_c3d_bypass(struct mtk_ddp_comp *comp, int bypass,
 static int disp_c3d_user_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	unsigned int cmd, void *data)
 {
-	struct mtk_disp_c3d *c3d_data = comp_to_c3d(comp);
+	__maybe_unused struct mtk_disp_c3d *c3d_data = comp_to_c3d(comp);
 
 	C3DFLOW_LOG("cmd: %d\n", cmd);
 	switch (cmd) {

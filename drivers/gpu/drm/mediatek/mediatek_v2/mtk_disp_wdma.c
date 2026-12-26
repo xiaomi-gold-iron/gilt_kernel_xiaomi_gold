@@ -1391,7 +1391,7 @@ static void mtk_ufbc_wdma_config(struct mtk_ddp_comp *comp,
 	u32 val;
 
 	struct drm_crtc *crtc;
-	struct mtk_crtc_state *state;
+	__maybe_unused struct mtk_crtc_state *state;
 	unsigned long long temp_bw, temp_peak_bw;
 	u32 vrefresh;
 
@@ -1679,7 +1679,7 @@ static void mtk_wdma_addon_config(struct mtk_ddp_comp *comp,
 	struct mtk_wdma_cfg_info *cfg_info = &wdma->cfg_info;
 	int crtc_idx = drm_crtc_index(&comp->mtk_crtc->base);
 	int src_w, src_h, clip_w, clip_h, clip_x, clip_y, pitch;
-	int hact, vtotal, vact, vrefresh, bpp;
+	__maybe_unused int hact, vtotal, vact, vrefresh, bpp;
 	bool is_secure;
 	struct golden_setting_context *gsc;
 	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
@@ -2283,7 +2283,7 @@ static int mtk_wdma_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	struct drm_crtc *crtc;
 	struct mtk_drm_crtc *mtk_crtc;
 	struct mtk_drm_private *priv;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 
 	mtk_crtc = comp->mtk_crtc;
 	if (!mtk_crtc)
@@ -2426,7 +2426,7 @@ static int mtk_wdma_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 		unsigned int force_update = 0; /* force_update repeat last qos BW */
 		unsigned int update_pending = 0;
 		struct mtk_drm_private *priv;
-		struct mtk_disp_wdma *wdma = comp_to_wdma(comp);
+		__maybe_unused struct mtk_disp_wdma *wdma = comp_to_wdma(comp);
 
 		priv = comp->mtk_crtc->base.dev->dev_private;
 

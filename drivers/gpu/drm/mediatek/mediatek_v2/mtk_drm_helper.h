@@ -139,6 +139,8 @@ int mtk_drm_helper_set_opt(struct mtk_drm_helper *helper_opt,
 			   enum MTK_DRM_HELPER_OPT option, int value);
 int mtk_drm_helper_set_opt_by_name(struct mtk_drm_helper *helper_opt,
 				   const char *name, int value);
+struct device;
+
 int mtk_drm_helper_get_opt_list(struct mtk_drm_helper *helper_opt,
 				char *stringbuf, int buf_len);
 void mtk_drm_helper_init(struct device *dev,

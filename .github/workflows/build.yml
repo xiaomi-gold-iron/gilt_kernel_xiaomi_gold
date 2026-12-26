@@ -525,6 +525,7 @@ jobs:
           resolve_copy "$OUT/dist" "$VB_DEP/lib/modules/0.0" "$VB_FS/lib/modules" - "$RUNNER_TEMP/vboot_resolved.list" \
             "$DT/modules/modules.load.vendor_ramdisk" "$DT/modules/modules.load.recovery" "$extra_touch_list"
           missing_vboot=0
+          touch "$VB_DEP/lib/modules/0.0"/modules.{order,builtin,builtin.modinfo}
           depmod -b "$VB_DEP" 0.0
           python3 - "$VB_DEP/lib/modules/0.0" "$VB_FS/lib/modules" "$DT/modules/modules.load.vendor_ramdisk" "$DT/modules/modules.load.recovery" "$RUNNER_TEMP/vboot_resolved.list" <<'PYEOF'
           import sys
@@ -565,6 +566,7 @@ jobs:
           resolve_copy "$OUT/dist" "$VD_DEP/lib/modules/0.0" "$VD_ROOT/lib/modules" "$VB_FS/lib/modules/modules.load" "$RUNNER_TEMP/vdlkm_resolved.list" \
             "$DT/modules/modules.list.vendor_dlkm"
           missing_vdlkm=0
+          touch "$VD_DEP/lib/modules/0.0"/modules.{order,builtin,builtin.modinfo}
           depmod -b "$VD_DEP" 0.0
           python3 - "$VD_DEP/lib/modules/0.0" "$VD_ROOT/lib/modules" "$DT/modules/modules.load.vendor" "$RUNNER_TEMP/vdlkm_resolved.list" <<'PYEOF'
           import sys

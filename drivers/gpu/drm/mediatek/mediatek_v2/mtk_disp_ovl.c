@@ -674,20 +674,15 @@ unsigned int mtk_ovl_sys_mapping_MT6899(struct mtk_ddp_comp *comp)
 unsigned int ovl_comp_frame_done_event_MT6899(struct mtk_ddp_comp *comp)
 {
 
-#define CMDQ_EVENT_OVL0_DISP_OVL3_2L_FRAME_DONE 215
-#define CMDQ_EVENT_OVL0_DISP_OVL2_2L_FRAME_DONE 216
-#define CMDQ_EVENT_OVL0_DISP_OVL1_2L_FRAME_DONE 217
-#define CMDQ_EVENT_OVL0_DISP_OVL0_2L_FRAME_DONE 218
-
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0_2L:
-		return CMDQ_EVENT_OVL0_DISP_OVL0_2L_FRAME_DONE;
+		return 218;
 	case DDP_COMPONENT_OVL1_2L:
-		return CMDQ_EVENT_OVL0_DISP_OVL1_2L_FRAME_DONE;
+		return 217;
 	case DDP_COMPONENT_OVL2_2L:
-		return CMDQ_EVENT_OVL0_DISP_OVL2_2L_FRAME_DONE;
+		return 216;
 	case DDP_COMPONENT_OVL3_2L:
-		return CMDQ_EVENT_OVL0_DISP_OVL3_2L_FRAME_DONE;
+		return 215;
 	default:
 		DDPPR_ERR("%s invalid ovl module=%d\n", __func__, comp->id);
 		return 0;
@@ -938,7 +933,7 @@ static void mtk_ovl_update_hrt_usage(struct mtk_drm_crtc *mtk_crtc,
 	struct mtk_disp_ovl *ovl = comp_to_ovl(comp);
 	unsigned int lye_id = plane_state->comp_state.lye_id;
 	unsigned int ext_lye_id = plane_state->comp_state.ext_lye_id;
-	int crtc_idx = drm_crtc_index(&mtk_crtc->base);
+	__maybe_unused int crtc_idx = drm_crtc_index(&mtk_crtc->base);
 	unsigned int fmt;
 	unsigned int phy_id = 0;
 
@@ -1707,7 +1702,7 @@ static int mtk_ovl_do_transfer(unsigned int idx,
 			       bool *igamma_en, u32 *gamma_sel, u32 *igamma_sel)
 {
 	enum mtk_ovl_transfer xfr_in = OVL_GAMMA2_2, xfr_out = OVL_GAMMA2_2;
-	enum mtk_ovl_colorspace cs_in = OVL_CS_UNKNOWN, cs_out = OVL_CS_UNKNOWN;
+	__maybe_unused enum mtk_ovl_colorspace cs_in = OVL_CS_UNKNOWN, cs_out = OVL_CS_UNKNOWN;
 	bool en = false;
 
 	xfr_in = mtk_ovl_map_transfer(plane_ds);
@@ -3216,7 +3211,7 @@ static bool compr_l_config_PVRIC_V3_1(struct mtk_ddp_comp *comp,
 	dma_addr_t buf_addr;
 	unsigned int src_buf_tile_num = 0;
 	unsigned int buf_size = 0;
-	unsigned int buf_total_size = 0;
+	__maybe_unused unsigned int buf_total_size = 0;
 	struct mtk_panel_params *params = NULL;
 
 	struct mtk_disp_ovl *ovl = comp_to_ovl(comp);
@@ -3512,7 +3507,7 @@ bool compr_l_config_AFBC_V1_2(struct mtk_ddp_comp *comp,
 	dma_addr_t buf_addr;
 	unsigned int src_buf_tile_num = 0;
 	unsigned int buf_size = 0;
-	unsigned int buf_total_size = 0;
+	__maybe_unused unsigned int buf_total_size = 0;
 
 	/* variable to config into register */
 	unsigned int lx_fbdc_en;
@@ -4303,7 +4298,7 @@ static int mtk_ovl_replace_bootup_mva(struct mtk_ddp_comp *comp,
 	struct mtk_drm_crtc *mtk_crtc;
 	struct drm_display_mode *mode = NULL;
 	unsigned int bw;
-	int ret = 0;
+	__maybe_unused int ret = 0;
 
 	if (unlikely(!(comp && comp->mtk_crtc))) {
 		DDPPR_ERR("%s invalid comp or mtk_crtc\n", __func__);
@@ -4823,7 +4818,7 @@ static int mtk_ovl_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 		break;
 	}
 	case PMQOS_UPDATE_BW: {
-		struct drm_crtc *crtc;
+		__maybe_unused struct drm_crtc *crtc;
 		struct mtk_drm_crtc *mtk_crtc;
 		unsigned int force_update = 0; /* force_update repeat last qos BW */
 		unsigned int update_pending = 0;
@@ -6497,7 +6492,6 @@ static const struct compress_info compr_info_mt6855  = {
 static const struct mtk_disp_ovl_data mt6855_ovl_driver_data = {
 	.addr = DISP_REG_OVL_ADDR_BASE,
 	.el_addr_offset = 0x10,
-	.fmt_rgb565_is_0 = true,
 	.fmt_rgb565_is_0 = true,
 	.fmt_uyvy = 4U << 12,
 	.fmt_yuyv = 5U << 12,

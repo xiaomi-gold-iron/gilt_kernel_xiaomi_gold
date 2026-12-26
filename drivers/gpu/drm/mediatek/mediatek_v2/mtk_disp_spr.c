@@ -1672,7 +1672,7 @@ static void mtk_spr_config_V3(struct mtk_ddp_comp *comp,
 	unsigned int overhead_v;
 	unsigned int comp_overhead_v;
 	unsigned int image_pos_x, image_pos_y; //spr input pos based on panel
-	unsigned int output_pos_x, output_pos_y; //SPR output pos based on panel
+	__maybe_unused unsigned int output_pos_x, output_pos_y; //SPR output pos based on panel
 	unsigned int delta_x_pos, delta_y_pos; //delta-rgb mode, spr type pu ctl
 
 	u32 reg_val;
@@ -2335,8 +2335,9 @@ static int mtk_disp_spr_probe(struct platform_device *pdev)
 		} else {
 			priv->ddp_comp.regs_pa = res->start;
 			priv->ddp_comp.regs = ioremap(res->start, (res->end - res->start + 1));
-			DDPMSG("%s regs_pa:0x%lx, regs:0x%pK\n", __func__,
-				priv->ddp_comp.regs_pa, priv->ddp_comp.regs);
+			DDPMSG("%s regs_pa:0x%llx, regs:0x%pK\n", __func__,
+				(unsigned long long)priv->ddp_comp.regs_pa,
+				priv->ddp_comp.regs);
 		}
 	}
 
