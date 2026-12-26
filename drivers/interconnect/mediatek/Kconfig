@@ -27,3 +27,4 @@ config INTERCONNECT_MTK_MT8195
 	help
 	  This is a driver for the MediaTek bus interconnect on MT8195-based
 	  platforms.
+source "drivers/interconnect/mediatek/Kconfig.mtk"

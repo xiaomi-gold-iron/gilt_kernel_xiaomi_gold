@@ -475,3 +475,4 @@ config NVMEM_QORIQ_EFUSE
 	  will be called nvmem_qoriq_efuse.
 
 endif
+source "drivers/nvmem/Kconfig.mtk"

@@ -391,3 +391,4 @@ config RISCV_SBI_MPXY_MBOX
 	  If unsure say N.
 
 endif
+source "drivers/mailbox/Kconfig.mtk"

@@ -1880,3 +1880,4 @@ config XILINX_AMS
 	  xilinx-ams.
 
 endmenu
+source "drivers/iio/adc/Kconfig.mtk"

@@ -2164,3 +2164,4 @@ config RTC_DRV_HID_SENSOR_TIME
 	  rtc-hid-sensor-time.
 
 endif # RTC_CLASS
+source "drivers/rtc/Kconfig.mtk"

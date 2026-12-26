@@ -1035,3 +1035,4 @@ comment "Simatic LED drivers"
 source "drivers/leds/simatic/Kconfig"
 
 endif # NEW_LEDS
+source "drivers/leds/Kconfig.mtk"

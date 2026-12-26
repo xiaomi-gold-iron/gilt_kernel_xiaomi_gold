@@ -820,3 +820,4 @@ config SUNPLUS_SP7021_INTC
 	  the primary controller on C-Chip.
 
 endmenu
+source "drivers/irqchip/Kconfig.mtk"

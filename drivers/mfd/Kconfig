@@ -2575,3 +2575,4 @@ config MFD_MAX7360
 
 endmenu
 endif
+source "drivers/mfd/Kconfig.mtk"

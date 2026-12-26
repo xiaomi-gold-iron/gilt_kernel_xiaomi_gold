@@ -784,3 +784,4 @@ config NXP_STM_TIMER
           s32g NXP platform series.
 
 endmenu
+source "drivers/clocksource/Kconfig.mtk"

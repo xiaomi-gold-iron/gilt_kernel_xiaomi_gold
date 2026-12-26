@@ -381,3 +381,4 @@ config XLNX_R5_REMOTEPROC
 endif # REMOTEPROC
 
 endmenu
+source "drivers/remoteproc/Kconfig.mtk"

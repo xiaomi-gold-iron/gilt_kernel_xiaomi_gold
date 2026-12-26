@@ -340,3 +340,4 @@ config PINCTRL_MT6397
 	select PINCTRL_MTK
 
 endmenu
+source "drivers/pinctrl/mediatek/Kconfig.mtk"

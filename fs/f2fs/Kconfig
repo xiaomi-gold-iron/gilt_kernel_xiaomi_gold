@@ -151,3 +151,4 @@ config F2FS_UNFAIR_RWSEM
 	help
 	  Use unfair rw_semaphore, if system configured IO priority by block
 	  cgroup.
+source "fs/f2fs/Kconfig.mtk"

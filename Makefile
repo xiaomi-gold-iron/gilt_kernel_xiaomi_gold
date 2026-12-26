@@ -41,6 +41,10 @@ __all:
 this-makefile := $(lastword $(MAKEFILE_LIST))
 abs_srctree := $(realpath $(dir $(this-makefile)))
 abs_output := $(CURDIR)
+export abs_srctree
+export DEVICE_MODULES_PATH := $(abs_srctree)
+export DEVICE_MODULES_REL_DIR := .
+export DEVCIE_MODULES_INCLUDE := -I$(abs_srctree)/include/mtk
 
 ifneq ($(sub_make_done),1)
 

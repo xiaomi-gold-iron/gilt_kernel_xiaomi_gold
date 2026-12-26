@@ -45,3 +45,4 @@ config DRM_MEDIATEK_HDMI
 	select DRM_MEDIATEK_HDMI_COMMON
 	help
 	  DRM/KMS HDMI driver for Mediatek SoCs
+source "drivers/gpu/drm/mediatek/Kconfig.mtk"

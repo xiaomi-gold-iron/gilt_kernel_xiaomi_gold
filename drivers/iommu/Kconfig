@@ -400,3 +400,4 @@ config PKVM_PVIOMMU_SELFTEST
 	  Basic test for PKVM_PVIOMMU
 
 endif # IOMMU_SUPPORT
+source "drivers/iommu/Kconfig.mtk"

@@ -31,3 +31,4 @@ arm_smmu_v3_kvm_pv-objs += pkvm/pv/kvm_nvhe.o
 endif
 
 obj-$(CONFIG_ARM_SMMU_V3_KUNIT_TEST) += arm-smmu-v3-test.o
+include $(srctree)/drivers/iommu/arm/arm-smmu-v3/Makefile.mtk

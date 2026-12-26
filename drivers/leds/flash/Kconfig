@@ -145,3 +145,4 @@ config LEDS_TPS6131X
 	  This driver can be built as a module, it will be called "leds-tps6131x".
 
 endif # LEDS_CLASS_FLASH
+source "drivers/leds/flash/Kconfig.mtk"

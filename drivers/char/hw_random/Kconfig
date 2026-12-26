@@ -631,3 +631,4 @@ config UML_RANDOM
 	  entropy pool.
 
 	  If unsure, say Y.
+source "drivers/char/hw_random/Kconfig.mtk"

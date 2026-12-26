@@ -246,3 +246,4 @@ source "drivers/memory/samsung/Kconfig"
 source "drivers/memory/tegra/Kconfig"
 
 endif
+source "drivers/memory/Kconfig.mtk"

@@ -63,3 +63,4 @@ obj-$(CONFIG_ARM64) += pci-thunder-pem.o
 obj-$(CONFIG_ARM64) += pci-xgene.o
 endif
 endif
+include $(srctree)/drivers/pci/controller/Makefile.mtk
