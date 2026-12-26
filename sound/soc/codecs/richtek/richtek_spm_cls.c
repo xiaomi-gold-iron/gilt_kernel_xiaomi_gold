@@ -314,7 +314,7 @@ static const struct attribute_group *richtek_spm_classdev_groups[] = {
 	NULL,
 };
 
-int rt_spm_monitor_convert(int id, char *buf, int size, s32 val)
+static int rt_spm_monitor_convert(int id, char *buf, int size, s32 val)
 {
 	int ret;
 
