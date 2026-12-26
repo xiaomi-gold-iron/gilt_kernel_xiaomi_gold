@@ -17,3 +17,4 @@ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6833.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += gold.dtbo
 
 DTC_INCLUDE += $(srctree)/arch/$(SRCARCH)/boot/dts/mediatek/mtk
+DTC_INCLUDE += $(srctree)/include/mtk
