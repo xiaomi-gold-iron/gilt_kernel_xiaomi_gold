@@ -1,0 +1,574 @@
+name: Build Gilt
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish to release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-gilt-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Free disk & install build deps
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium
+          sudo docker image prune -af > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison build-essential ccache cmake cpio flex libelf-dev libssl-dev \
+            clang lld llvm libclang-dev libdw-dev zlib1g-dev python3 zip unzip curl git device-tree-compiler \
+            erofs-utils lz4 kmod
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          mkdir -p "$HOME/.cargo/bin"
+          rustup toolchain install 1.91.1 --profile minimal --component rust-src
+          rustup default 1.91.1
+          if ! curl -fsSL --retry 3 --retry-delay 2 \
+              "https://github.com/rust-lang/rust-bindgen/releases/download/v0.69.5/bindgen-cli-x86_64-unknown-linux-gnu.tar.xz" \
+              -o "$RUNNER_TEMP/bindgen.tar.xz" || \
+             ! tar -xJf "$RUNNER_TEMP/bindgen.tar.xz" -C "$RUNNER_TEMP"; then
+            cargo install --locked bindgen-cli --version 0.69.5
+          else
+            find "$RUNNER_TEMP" -maxdepth 2 -type f -name bindgen -exec cp {} "$HOME/.cargo/bin/bindgen" \;
+          fi
+          rm -f "$RUNNER_TEMP/bindgen.tar.xz"
+          chmod +x "$HOME/.cargo/bin/bindgen"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          rustc --version
+          bindgen --version
+          git clone --depth=1 https://github.com/LineageOS/android_system_tools_mkbootimg.git "$RUNNER_TEMP/mkbootimg"
+          sudo mv "$RUNNER_TEMP/mkbootimg" /opt/mkbootimg
+          sudo chmod +x /opt/mkbootimg/mkbootimg.py
+          sudo ln -sf /opt/mkbootimg/mkbootimg.py /usr/local/bin/mkbootimg
+          git clone --depth=1 --recurse-submodules --shallow-submodules --branch v1.29 \
+            https://git.kernel.org/pub/scm/devel/pahole/pahole.git "$RUNNER_TEMP/pahole"
+          cmake -S "$RUNNER_TEMP/pahole" -B "$RUNNER_TEMP/pahole/build" \
+            -D__LIB=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+          cmake --build "$RUNNER_TEMP/pahole/build" -j"$(nproc)"
+          sudo cmake --install "$RUNNER_TEMP/pahole/build"
+          sudo ldconfig
+          rm -rf "$RUNNER_TEMP/pahole"
+          pahole --version
+          if ! curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors \
+              "https://android.googlesource.com/platform/system/libufdt/+/refs/heads/main/utils/src/mkdtboimg.py?format=TEXT" \
+              -o "$RUNNER_TEMP/mkdtboimg.b64" || ! base64 -d "$RUNNER_TEMP/mkdtboimg.b64" | sudo tee /usr/local/bin/mkdtboimg > /dev/null; then
+            curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors \
+              "https://raw.githubusercontent.com/LineageOS/android_system_libufdt/lineage-22.2/utils/src/mkdtboimg.py" \
+              | sudo tee /usr/local/bin/mkdtboimg > /dev/null
+          fi
+          rm -f "$RUNNER_TEMP/mkdtboimg.b64"
+          test -s /usr/local/bin/mkdtboimg
+          sudo chmod +x /usr/local/bin/mkdtboimg
+
+      - name: Checkout kernel tree
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Prepare submodules
+        run: |
+          set -euo pipefail
+          git -C BakaSU fetch --unshallow --tags 2>/dev/null || true
+          git -C NoMount fetch --unshallow --tags 2>/dev/null || true
+          git -C BakaSU apply ../.github/patches/bakasu-ksun-compat.patch
+
+      - name: Restore ccache
+        id: cache_restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.ccache
+          key: ${{ runner.os }}-ccache-gilt-6.18-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-gilt-6.18-
+
+      - name: Build Kernel
+        id: build_kernel
+        run: |
+          set -euo pipefail
+          export CCACHE_DIR="$HOME/.ccache"
+          export CCACHE_MAXSIZE=6G
+          export CCACHE_COMPRESS=1
+          ccache -z
+          R="$GITHUB_WORKSPACE"
+          OUT="$R/out"
+          KO="$OUT/build"
+          mkdir -p "$KO" "$OUT/logs"
+
+          MAKE_ARGS=(
+            O=out/build
+            ARCH=arm64
+            LLVM=1
+            LLVM_IAS=1
+            CC="ccache clang"
+            HOSTCC=clang
+            CROSS_COMPILE=aarch64-linux-gnu-
+            LOCALVERSION=""
+            KBUILD_GENDWARFKSYMS_STABLE=1
+            KCFLAGS=-D__ANDROID_COMMON_KERNEL__
+            PAHOLE=/usr/local/bin/pahole
+          )
+
+          cp arch/arm64/configs/gilt_defconfig "$KO/.config"
+          make "${MAKE_ARGS[@]}" olddefconfig > "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
+          make "${MAKE_ARGS[@]}" rustavailable >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
+          make "${MAKE_ARGS[@]}" prepare >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
+          make -j"$(nproc)" "${MAKE_ARGS[@]}" Image.gz modules 2>&1 | tee "$OUT/logs/kernel.log"
+          ccache -s
+
+          for sym in CONFIG_RUST=y CONFIG_ASHMEM=y CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_KSU_MULTI_MANAGER_SUPPORT=y \
+                     CONFIG_NOMOUNT=y CONFIG_BBG=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y \
+                     CONFIG_SCHED_CASS=y CONFIG_VDSO_GETRANDOM=y \
+                     CONFIG_MQ_IOSCHED_ADIOS=y CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y \
+                     CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y CONFIG_BOEFFLA_WL_BLOCKER=y CONFIG_DAMON_PADDR=y \
+                     CONFIG_DAMON_RECLAIM=y CONFIG_DAMON_LRU_SORT=y CONFIG_ZRAM=y CONFIG_ZSMALLOC=y CONFIG_ZRAM_DEF_COMP_LZ4=y \
+                     CONFIG_NET_SCH_FQ_PIE=y CONFIG_MODVERSIONS=y CONFIG_CFI=y \
+                     CONFIG_SHADOW_CALL_STACK=y; do
+            grep -qx "$sym" "$KO/.config" || { echo "ERROR: missing $sym in out/build/.config" >&2; exit 1; }
+          done
+          echo "Kernel release: $(cat "$KO/include/config/kernel.release")"
+          mkdir -p "$OUT/gki"
+          cp "$KO/arch/arm64/boot/Image.gz" "$OUT/gki/Image.gz"
+          cp "$KO/include/config/kernel.release" "$OUT/gki/kernel.release"
+          cp "$KO/.config" "$OUT/gki/.config"
+          cp "$KO/Module.symvers" "$OUT/gki/Module.symvers"
+
+          python3 - <<'PYEOF'
+          import sys
+          ours = {}
+          with open("out/build/Module.symvers") as f:
+              for line in f:
+                  parts = line.strip().split("\t")
+                  if len(parts) >= 2 and parts[0].startswith("0x"):
+                      ours[parts[1]] = f"0x{int(parts[0], 16):08x}"
+          stock = {}
+          insym = False
+          nm = crc = ""
+          with open("gki/aarch64/abi.stg") as f:
+              for line in f:
+                  if line.startswith("elf_symbol {"):
+                      insym = True; nm = crc = ""
+                  elif insym and 'name: "' in line:
+                      nm = line.split('name: "')[1].split('"')[0]
+                  elif insym and "crc: 0x" in line:
+                      crc = line.split("crc:")[1].strip().split()[0]
+                  elif insym and line.startswith("}"):
+                      if nm and crc:
+                          stock[nm] = f"0x{int(crc, 16):08x}"
+                      insym = False
+          common = sorted(set(ours) & set(stock))
+          drift = [(s, ours[s], stock[s]) for s in common if ours[s] != stock[s]]
+          print(f"ABI gate: compared={len(common)} symbols against gki/aarch64/abi.stg, drifted={len(drift)}")
+          if drift:
+              for s, o, st in drift[:50]:
+                  print(f"  {s}  ours={o} stock={st}", file=sys.stderr)
+              sys.exit(1)
+          PYEOF
+
+          D="$R/arch/arm64/boot/dts/mediatek"
+          DI="$R/scripts/dtc/include-prefixes $D/mtk $R/include/mtk $R/include $R/arch/arm64/boot/dts $D"
+          mkdir -p "$OUT/dtb"
+          : > "$OUT/logs/dtb.log"
+          build_dt() {
+            echo "=== Building $2 -> $3 ==="
+            clang -E -nostdinc $(printf -- '-I%s ' $DI) -undef -D__DTS__ -x assembler-with-cpp -o "$OUT/dtb/$1.tmp" "$D/$1" 2>&1 | tee -a "$OUT/logs/dtb.log" && \
+            "$KO/scripts/dtc/dtc" -q -O dtb -o "$OUT/dtb/$2" -b 0 $(printf -- '-i%s ' "$D" $DI) -@ "$OUT/dtb/$1.tmp" 2>&1 | tee -a "$OUT/logs/dtb.log" && \
+            mkdtboimg create "$OUT/dtb/$3" --page_size=2048 "$OUT/dtb/$2" 2>&1 | tee -a "$OUT/logs/dtb.log"
+          }
+          build_dt mt6833.dts mt6833.dtb gold.dtb || { cat "$OUT/logs/dtb.log"; exit 1; }
+          build_dt gold.dtso gold.dtbo dtbo.img || { cat "$OUT/logs/dtb.log"; exit 1; }
+
+          for c in mgk_64_k66.config mt6833_overlay.config gold.config; do
+            (cd "$KO" && ARCH=arm64 SRCARCH=arm64 \
+              "$R/scripts/kconfig/merge_config.sh" -m -O "$KO" "$KO/.config" "$R/kernel/configs/$c") >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
+            make "${MAKE_ARGS[@]}" olddefconfig >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
+          done
+          echo "=== Non-module config changes vs GKI ==="
+          "$R/scripts/diffconfig" "$OUT/gki/.config" "$KO/.config" | grep -v ' -> m$' || true
+          make "${MAKE_ARGS[@]}" modules_prepare >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
+
+          echo "=== Building in-tree vendor & MTK modules ==="
+          make -j"$(nproc)" "${MAKE_ARGS[@]}" \
+            SKIP_BTF_MODULES=1 \
+            CONFIG_MODULE_SCMVERSION= \
+            modules 2>&1 | tee "$OUT/logs/vendor_modules.log"
+          kos=$(find -H "$KO" -name '*.ko' 2>/dev/null | wc -l)
+          echo "=== Done modules: $kos .ko ==="
+
+          python3 - "$OUT/gki/Module.symvers" "$KO/Module.symvers" <<'PYEOF'
+          import sys
+          def load_vmlinux(p):
+              d = {}
+              with open(p) as f:
+                  for l in f:
+                      ps = l.rstrip("\n").split("\t")
+                      if len(ps) >= 3 and ps[2] == "vmlinux":
+                          d[ps[1]] = ps[0]
+              return d
+          s1, s2 = load_vmlinux(sys.argv[1]), load_vmlinux(sys.argv[2])
+          common = set(s1) & set(s2)
+          drift = [k for k in sorted(common) if s1[k] != s2[k]]
+          print(f"Stage2 vs Stage1 vmlinux CRC parity: compared={len(common)}, drifted={len(drift)}")
+          if drift:
+              print("ERROR: Stage2 vmlinux CRCs drifted from Stage1 Image.gz:", drift[:20])
+              sys.exit(1)
+          PYEOF
+
+          python3 - "$KO" <<'PYEOF'
+          import subprocess, sys
+          from pathlib import Path
+          bad_relocs = (
+              "R_AARCH64_ADR_GOT_PAGE",
+              "R_AARCH64_LD64_GOT_LO12_NC",
+              "R_AARCH64_LD64_GOT_PAGE_LO15",
+              "R_AARCH64_LD64_GOTOFF_LO15",
+              "R_AARCH64_TLSGD_",
+              "R_AARCH64_TLSLD_",
+              "R_AARCH64_TLSIE_",
+          )
+          ko_root = Path(sys.argv[1])
+          kos = sorted(ko_root.rglob("*.ko"))
+          hits = []
+          for ko in kos:
+              out = subprocess.check_output(["readelf", "-r", "-W", str(ko)], text=True)
+              for line in out.splitlines():
+                  for b in bad_relocs:
+                      if b in line:
+                          hits.append((ko.name, line.strip()))
+                          break
+          print(f"AArch64 relocation gate: scanned={len(kos)} .ko modules, unsupported={len(hits)}")
+          if hits:
+              for name, line in hits[:40]:
+                  print(f"  {name}: {line}", file=sys.stderr)
+              sys.exit(1)
+          PYEOF
+          ccache -s
+
+      - name: Save ccache
+        if: ${{ !cancelled() && steps.build_kernel.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.ccache
+          key: ${{ runner.os }}-ccache-gilt-6.18-${{ github.sha }}
+
+      - name: Stage Modules, Images & Package AnyKernel3
+        id: pkg
+        run: |
+          set -euo pipefail
+          KO="$GITHUB_WORKSPACE/out/build"
+          OUT="$GITHUB_WORKSPACE/out"
+          IMG="$OUT/images"
+          mkdir -p "$OUT/dist" "$IMG"
+
+          # Stage full prebuilt kernel + stripped modules bundle for device trees
+          cp "$OUT/gki/Image.gz" "$OUT/dist/"
+          cp "$OUT/dtb/gold.dtb" "$OUT/dist/mt6833.dtb"
+          cp "$OUT/dtb/dtbo.img" "$OUT/dist/dtbo.img"
+          cp "$KO/modules.order" "$OUT/dist/modules.order" 2>/dev/null || true
+          : > "$OUT/dist/system_dlkm.modules.load"
+          rm -rf "$RUNNER_TEMP/uapi_hdrs"
+          mkdir -p "$RUNNER_TEMP/uapi_hdrs"
+          make O=out/build ARCH=arm64 LLVM=1 LLVM_IAS=1 INSTALL_HDR_PATH="$RUNNER_TEMP/uapi_hdrs" headers_install > "$OUT/logs/headers.log" 2>&1
+          tar -czf "$OUT/dist/kernel-uapi-headers.tar.gz" -C "$RUNNER_TEMP/uapi_hdrs" include
+          rm -rf "$RUNNER_TEMP/uapi_hdrs"
+          find -H "$KO" -name '*.ko' -print0 | \
+            while IFS= read -r -d '' ko; do
+              llvm-strip --strip-debug -o "$OUT/dist/$(basename "$ko")" "$ko"
+            done
+          if [ -f "$OUT/dist/timer-mediatek-mtk.ko" ] && [ ! -f "$OUT/dist/timer-mediatek.ko" ]; then
+            cp "$OUT/dist/timer-mediatek-mtk.ko" "$OUT/dist/timer-mediatek.ko"
+          fi
+          echo "Staged .ko count: $(ls "$OUT/dist"/*.ko | wc -l)"
+
+          # dtbo.img & boot.img (100% from source; padded to exact stock partition sizes + AVB hash footer)
+          AVBTOOL="$RUNNER_TEMP/avbtool.py"
+          if command -v avbtool >/dev/null 2>&1; then
+            AVBTOOL="$(command -v avbtool)"
+          else
+            curl -fsSL "https://android.googlesource.com/platform/external/avb/+/refs/heads/main/avbtool.py?format=TEXT" | base64 -d > "$AVBTOOL"
+            chmod +x "$AVBTOOL"
+          fi
+          cp "$OUT/dtb/dtbo.img" "$IMG/dtbo.img"
+          [ "$(stat -c%s "$IMG/dtbo.img")" -le 8388608 ]
+          truncate -s 8388608 "$IMG/dtbo.img"
+          mkbootimg \
+            --header_version 4 \
+            --pagesize 4096 \
+            --kernel "$OUT/gki/Image.gz" \
+            --output "$IMG/boot.img"
+          [ "$(stat -c%s "$IMG/boot.img")" -le 67108864 ]
+          "$AVBTOOL" add_hash_footer \
+            --image "$IMG/boot.img" \
+            --partition_size 67108864 \
+            --partition_name boot
+          cp "$IMG/boot.img" "$OUT/dist/boot.img"
+
+          # Clone device tree once for module lists & static arm64 busybox
+          DT="$RUNNER_TEMP/dt_gold"
+          rm -rf "$DT"
+          git clone --depth=1 https://github.com/xiaomi-gold-iron/android_device_xiaomi_gold.git "$DT"
+
+          resolve_copy() {
+            python3 - "$@" <<'PYEOF'
+          import shutil, subprocess, sys
+          from pathlib import Path
+
+          dist = Path(sys.argv[1])
+          dep_dir = Path(sys.argv[2])
+          out_dir = Path(sys.argv[3])
+          preload_file = Path(sys.argv[4]) if sys.argv[4] != "-" else None
+          extra_out = Path(sys.argv[5])
+          seed_lists = [Path(p) for p in sys.argv[6:]]
+
+          norm = lambda s: s.replace("-", "_")
+          name_to_file = {}
+          deps_map = {}
+          for ko in sorted(dist.glob("*.ko")):
+              info = subprocess.check_output(["modinfo", str(ko)], text=True)
+              mname, deps = None, []
+              for line in info.splitlines():
+                  if line.startswith("name:"):
+                      mname = norm(line.split(":", 1)[1].strip())
+                  elif line.startswith("depends:"):
+                      d = line.split(":", 1)[1].strip()
+                      if d:
+                          deps = [norm(x.strip()) for x in d.split(",") if x.strip()]
+              if mname:
+                  name_to_file[mname] = ko.name
+              deps_map[ko.name] = deps
+
+          seeds = []
+          missing = []
+          for p in seed_lists:
+              for raw in p.read_text().splitlines():
+                  m = raw.strip()
+                  if not m or m.startswith("#"):
+                      continue
+                  if (dist / m).is_file():
+                      if m not in seeds:
+                          seeds.append(m)
+                  elif m not in missing:
+                      missing.append(m)
+
+          preloaded = set()
+          if preload_file and preload_file.exists():
+              preloaded = {l.strip() for l in preload_file.read_text().splitlines() if l.strip()}
+
+          seen = set(seeds) | preloaded
+          resolved = []
+          queue = list(seeds)
+          while queue:
+              cur = queue.pop(0)
+              for d in deps_map.get(cur, []):
+                  df = name_to_file.get(d)
+                  if df and df not in seen:
+                      seen.add(df)
+                      resolved.append(df)
+                      queue.append(df)
+
+          for ko in seeds + resolved:
+              shutil.copy2(dist / ko, dep_dir / ko)
+              shutil.copy2(dist / ko, out_dir / ko)
+
+          extra_out.write_text("\n".join(resolved) + ("\n" if resolved else ""))
+          if resolved:
+              print(f"Auto-resolved transitive deps into {out_dir}: {resolved}")
+          if missing:
+              print(f"MISSING_COUNT={len(missing)}", file=sys.stderr)
+              for m in missing:
+                  print(f"::error::Missing required module: {m}", file=sys.stderr)
+              sys.exit(1)
+          PYEOF
+          }
+
+          # Prepare vendor_boot modules (injected into device's existing vendor_boot by AnyKernel3)
+          VB_DEP="$RUNNER_TEMP/vboot_dep"
+          VB_FS="$RUNNER_TEMP/vboot_fs"
+          rm -rf "$VB_DEP" "$VB_FS"
+          mkdir -p "$VB_DEP/lib/modules/0.0" "$VB_FS/lib/modules"
+          extra_touch_list="$RUNNER_TEMP/vboot_extra.list"
+          printf "%s\n" mt6359p-accdet.ko hq_notifier.ko xiaomi_touch.ko focaltech_tp.ko gt9916r.ko > "$extra_touch_list"
+          resolve_copy "$OUT/dist" "$VB_DEP/lib/modules/0.0" "$VB_FS/lib/modules" - "$RUNNER_TEMP/vboot_resolved.list" \
+            "$DT/modules/modules.load.vendor_ramdisk" "$DT/modules/modules.load.recovery" "$extra_touch_list"
+          touch "$VB_DEP/lib/modules/0.0"/modules.{order,builtin,builtin.modinfo}
+          depmod -b "$VB_DEP" 0.0
+          python3 - "$VB_DEP/lib/modules/0.0" "$VB_FS/lib/modules" "$DT/modules/modules.load.vendor_ramdisk" "$DT/modules/modules.load.recovery" "$RUNNER_TEMP/vboot_resolved.list" <<'PYEOF'
+          import sys
+          from pathlib import Path
+          dep_dir, out_dir, load_vr, load_rec, res_file = map(Path, sys.argv[1:6])
+          present = {p.name for p in out_dir.glob("*.ko")}
+          extra = [m.strip() for m in res_file.read_text().splitlines() if m.strip() in present]
+          for src_load, dst_name in ((load_vr, "modules.load"), (load_rec, "modules.load.recovery")):
+              ordered = []
+              for m in src_load.read_text().splitlines():
+                  m = m.strip()
+                  if m in present and m not in ordered:
+                      ordered.append(m)
+              for m in extra:
+                  if m not in ordered:
+                      ordered.append(m)
+              (out_dir / dst_name).write_text("\n".join(ordered) + "\n")
+          for fname in ("modules.dep", "modules.softdep", "modules.alias", "modules.devname"):
+              src = dep_dir / fname
+              if src.exists():
+                  txt = src.read_text()
+                  if fname == "modules.dep":
+                      lines = []
+                      for line in txt.splitlines():
+                          lhs, rhs = line.split(":", 1)
+                          lhs_b = f"/lib/modules/{Path(lhs).name}"
+                          rhs_b = " ".join(f"/lib/modules/{Path(x).name}" for x in rhs.split())
+                          lines.append(f"{lhs_b}: {rhs_b}".rstrip())
+                      txt = "\n".join(lines) + "\n"
+                  (out_dir / fname).write_text(txt)
+          PYEOF
+
+          # Build vendor_dlkm.img (EROFS)
+          VD_DEP="$RUNNER_TEMP/vdlkm_dep"
+          VD_ROOT="$RUNNER_TEMP/vdlkm_root"
+          rm -rf "$VD_DEP" "$VD_ROOT"
+          mkdir -p "$VD_DEP/lib/modules/0.0" "$VD_ROOT/lib/modules"
+          resolve_copy "$OUT/dist" "$VD_DEP/lib/modules/0.0" "$VD_ROOT/lib/modules" "$VB_FS/lib/modules/modules.load" "$RUNNER_TEMP/vdlkm_resolved.list" \
+            "$DT/modules/modules.list.vendor_dlkm"
+          touch "$VD_DEP/lib/modules/0.0"/modules.{order,builtin,builtin.modinfo}
+          depmod -b "$VD_DEP" 0.0
+          python3 - "$VD_DEP/lib/modules/0.0" "$VD_ROOT/lib/modules" "$DT/modules/modules.load.vendor" "$RUNNER_TEMP/vdlkm_resolved.list" <<'PYEOF'
+          import sys
+          from pathlib import Path
+          dep_dir, out_dir, load_file, res_file = map(Path, sys.argv[1:5])
+          present = {p.name for p in out_dir.glob("*.ko")}
+          ordered = [m.strip() for m in res_file.read_text().splitlines() if m.strip() in present]
+          for m in load_file.read_text().splitlines():
+              m = m.strip()
+              if m in present and m not in ordered:
+                  ordered.append(m)
+          (out_dir / "modules.load").write_text("\n".join(ordered) + "\n")
+          for fname in ("modules.dep", "modules.softdep", "modules.alias", "modules.devname"):
+              src = dep_dir / fname
+              if src.exists():
+                  txt = src.read_text()
+                  if fname == "modules.dep":
+                      lines = []
+                      for line in txt.splitlines():
+                          lhs, rhs = line.split(":", 1)
+                          lhs_b = f"/vendor_dlkm/lib/modules/{Path(lhs).name}"
+                          rhs_b = " ".join(f"/vendor_dlkm/lib/modules/{Path(x).name}" for x in rhs.split())
+                          lines.append(f"{lhs_b}: {rhs_b}".rstrip())
+                      txt = "\n".join(lines) + "\n"
+                  (out_dir / fname).write_text(txt)
+          PYEOF
+          printf '%s\n' \
+            '/(vendor_dlkm|vendor/vendor_dlkm|system/vendor/vendor_dlkm)(/.*)? u:object_r:vendor_file:s0' \
+            '/(vendor_dlkm|vendor/vendor_dlkm|system/vendor/vendor_dlkm)/etc(/.*)? u:object_r:vendor_configs_file:s0' \
+            > "$RUNNER_TEMP/vdlkm_file_contexts"
+          mkfs.erofs -z lz4hc,9 -T 0 --mount-point=/vendor_dlkm \
+            --file-contexts="$RUNNER_TEMP/vdlkm_file_contexts" \
+            --force-uid=0 --force-gid=0 "$IMG/vendor_dlkm.img" "$VD_ROOT" || \
+            mkfs.erofs -T 0 --mount-point=/vendor_dlkm \
+              --file-contexts="$RUNNER_TEMP/vdlkm_file_contexts" \
+              --force-uid=0 --force-gid=0 "$IMG/vendor_dlkm.img" "$VD_ROOT"
+
+          # Package AnyKernel3 zip (boot Image.gz + existing vendor_boot dtb/modules injection + vendor_dlkm.img + dtbo.img)
+          AK="$RUNNER_TEMP/AnyKernel3"
+          rm -rf "$AK"
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK"
+          rm -rf "$AK/.git" "$AK/.github" "$AK/README.md" "$AK/modules" "$AK/ramdisk"
+          cp "$DT/recovery/busybox" "$AK/tools/busybox"
+          chmod 755 "$AK/tools/busybox"
+          file "$AK/tools/busybox" | grep -q "ARM aarch64"
+          AK="$AK" python3 - <<'PYEOF'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["AK"]) / "META-INF/com/google/android/update-binary"
+          s = p.read_text()
+          old = "  bb=$AKHOME/tools/busybox;\n  chmod 755 $bb;\n  $bb chmod -R 755 tools bin;\n  $bb --install -s bin;"
+          new = (
+              "  bb=$AKHOME/tools/busybox;\n"
+              "  chmod 755 $bb;\n"
+              "  if ! $bb >/dev/null 2>&1; then\n"
+              "    for cand in /system/bin/busybox /sbin/busybox \"$(command -v busybox 2>/dev/null)\"; do\n"
+              "      if [ -n \"$cand\" ] && [ -x \"$cand\" ] && \"$cand\" >/dev/null 2>&1; then\n"
+              "        bb=\"$cand\";\n"
+              "        break;\n"
+              "      fi;\n"
+              "    done;\n"
+              "  fi;\n"
+              "  $bb chmod -R 755 tools bin 2>/dev/null || chmod -R 755 tools bin;\n"
+              "  $bb --install $AKHOME/bin >/dev/null 2>&1 || {\n"
+              "    $bb --install -s $AKHOME/bin >/dev/null 2>&1 || cp -f $bb $AKHOME/bin/ash;\n"
+              "  };"
+          )
+          assert old in s, "setup_bb block not found"
+          p.write_text(s.replace(old, new, 1))
+          PYEOF
+          cp "$OUT/gki/Image.gz" "$AK/Image.gz"
+          cp "$OUT/dtb/gold.dtb" "$AK/dtb"
+          cp "$IMG/vendor_dlkm.img" "$AK/vendor_dlkm.img"
+          cp "$OUT/dtb/dtbo.img" "$AK/dtbo.img"
+          mkdir -p "$AK/vboot_modules"
+          cp "$VB_FS/lib/modules/"* "$AK/vboot_modules/"
+          cp .github/workflows/anykernel.sh "$AK/anykernel.sh"
+          chmod 755 "$AK/anykernel.sh"
+          krel="$(cat "$OUT/gki/kernel.release")"
+          zip_base="${krel}-AnyKernel3"
+          echo "zip_base=$zip_base" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/ak3_out"
+          (cd "$AK" && zip -r9 "$RUNNER_TEMP/ak3_out/${zip_base}.zip" . -x '*.git*')
+
+      - name: Publish Gilt AnyKernel3 zip to Release
+        if: ${{ inputs.publish_release == true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Gilt Kernel CI (latest)
+          prerelease: true
+          make_latest: true
+          files: ${{ runner.temp }}/ak3_out/${{ steps.pkg.outputs.zip_base }}.zip
+
+      - name: Upload Gilt AnyKernel3 zip
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.pkg.outputs.zip_base }}.zip
+          path: ${{ runner.temp }}/ak3_out/${{ steps.pkg.outputs.zip_base }}.zip
+          archive: false
+
+      - name: Upload boot.img
+        uses: actions/upload-artifact@v7
+        with:
+          name: boot.img
+          path: out/images/boot.img
+          archive: false
+
+      - name: Upload dtbo.img
+        uses: actions/upload-artifact@v7
+        with:
+          name: dtbo.img
+          path: out/images/dtbo.img
+          archive: false
+
+      - name: Upload vendor_dlkm.img
+        uses: actions/upload-artifact@v7
+        with:
+          name: vendor_dlkm.img
+          path: out/images/vendor_dlkm.img
+          archive: false
+
+      - name: Upload Gilt Vendor Modules
+        uses: actions/upload-artifact@v7
+        with:
+          name: gilt-6.18-vendor-modules
+          path: out/dist/
