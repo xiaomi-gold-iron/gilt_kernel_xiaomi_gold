@@ -2864,7 +2864,8 @@ static int recompress_slot(struct zram *zram, u32 index, struct page *page,
 	 */
 	handle_new = zs_malloc(zram->mem_pool, comp_len_new,
 			       GFP_NOIO | __GFP_NOWARN |
-			       __GFP_HIGHMEM | __GFP_MOVABLE,
+			       __GFP_HIGHMEM | __GFP_MOVABLE |
+			       __GFP_CMA,
 			       page_to_nid(page));
 	if (IS_ERR_VALUE(handle_new)) {
 		zcomp_cstrm_put(zstrm);
