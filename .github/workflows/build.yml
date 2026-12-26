@@ -38,8 +38,28 @@ jobs:
           sudo docker image prune -af > /dev/null
           sudo apt-get update -qq
           sudo apt-get install -y -qq bc bison build-essential ccache cmake cpio flex libelf-dev libssl-dev \
-            clang lld llvm libdw-dev zlib1g-dev python3 zip unzip curl git device-tree-compiler \
+            clang lld llvm libclang-dev libdw-dev zlib1g-dev python3 zip unzip curl git device-tree-compiler \
             erofs-utils lz4 kmod
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          mkdir -p "$HOME/.cargo/bin"
+          rustup toolchain install 1.82.0 --profile minimal --component rust-src
+          rustup default 1.82.0
+          if ! curl -fsSL --retry 3 --retry-delay 2 \
+              "https://github.com/rust-lang/rust-bindgen/releases/download/v0.69.5/bindgen-cli-x86_64-unknown-linux-gnu.tar.xz" \
+              -o "$RUNNER_TEMP/bindgen.tar.xz" || \
+             ! tar -xJf "$RUNNER_TEMP/bindgen.tar.xz" -C "$RUNNER_TEMP"; then
+            cargo install --locked bindgen-cli --version 0.69.5
+          else
+            find "$RUNNER_TEMP" -maxdepth 2 -type f -name bindgen -exec cp {} "$HOME/.cargo/bin/bindgen" \;
+          fi
+          rm -f "$RUNNER_TEMP/bindgen.tar.xz"
+          chmod +x "$HOME/.cargo/bin/bindgen"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          rustc --version
+          bindgen --version
           git clone --depth=1 https://github.com/LineageOS/android_system_tools_mkbootimg.git "$RUNNER_TEMP/mkbootimg"
           sudo mv "$RUNNER_TEMP/mkbootimg" /opt/mkbootimg
           sudo chmod +x /opt/mkbootimg/mkbootimg.py /opt/mkbootimg/unpack_bootimg.py
@@ -106,7 +126,7 @@ jobs:
             LLVM=1
             LLVM_IAS=1
             CC="ccache clang"
-            HOSTCC="ccache clang"
+            HOSTCC=clang
             CROSS_COMPILE=aarch64-linux-gnu-
             LOCALVERSION=""
             KBUILD_GENDWARFKSYMS_STABLE=1
@@ -116,6 +136,7 @@ jobs:
 
           cp arch/arm64/configs/gilt_defconfig "$KO/.config"
           make "${MAKE_ARGS[@]}" olddefconfig > "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
+          make "${MAKE_ARGS[@]}" rustavailable >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
           make "${MAKE_ARGS[@]}" prepare >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
           make -j"$(nproc)" "${MAKE_ARGS[@]}" Image.gz modules 2>&1 | tee "$OUT/logs/kernel.log"
           ccache -s
@@ -124,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           KO="$GITHUB_WORKSPACE/out/build"
-          for sym in CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_KSU_MULTI_MANAGER_SUPPORT=y \
+          for sym in CONFIG_RUST=y CONFIG_ASHMEM=y CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_KSU_MULTI_MANAGER_SUPPORT=y \
                      CONFIG_NOMOUNT=y CONFIG_BBG=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y \
                      CONFIG_SCHED_CASS=y CONFIG_VDSO_GETRANDOM=y \
                      CONFIG_MQ_IOSCHED_ADIOS=y CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y \
@@ -195,7 +216,7 @@ jobs:
             LLVM=1
             LLVM_IAS=1
             CC="ccache clang"
-            HOSTCC="ccache clang"
+            HOSTCC=clang
             CROSS_COMPILE=aarch64-linux-gnu-
             LOCALVERSION=""
             KBUILD_GENDWARFKSYMS_STABLE=1
