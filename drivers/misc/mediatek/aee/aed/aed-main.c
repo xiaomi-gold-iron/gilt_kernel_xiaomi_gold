@@ -18,6 +18,7 @@
 #include <linux/kthread.h>
 #include <linux/miscdevice.h>
 #include <linux/module.h>
+#include <linux/namei.h>
 #include <linux/of.h>
 #include <linux/poll.h>
 #include <linux/proc_fs.h>
@@ -2268,9 +2269,12 @@ AED_PROC_CURRENT_KE_FOPS(ee_coredump);
 
 static int aed_proc_init(void)
 {
-#if !IS_BUILTIN(CONFIG_MTK_AEE_MRDUMP)
-	proc_mkdir("aed", NULL);
-#endif
+	struct path aed_path;
+
+	if (kern_path("/proc/aed", 0, &aed_path))
+		proc_mkdir("aed", NULL);
+	else
+		path_put(&aed_path);
 	/* 0400: S_IRUSR */
 	AED_PROC_ENTRY(aed/current-ee-coredump, current_ke_ee_coredump, 0400);
 

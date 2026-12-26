@@ -77,7 +77,12 @@ static void extend_surfacefinger_binder_set_priority_handler(void *data, struct 
         struct sched_param params;
         struct binder_priority desired;
         unsigned int policy;
-        struct binder_node *target_node = t->buffer->target_node;
+        struct binder_node *target_node;
+
+        if (unlikely(!t || !task || !t->buffer || !t->buffer->target_node))
+                return;
+
+        target_node = t->buffer->target_node;
 
         desired.prio = target_node->min_priority;
         desired.sched_policy = target_node->sched_policy;

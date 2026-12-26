@@ -100,6 +100,27 @@ static LIST_HEAD(cpufreq_dev_list);
 static DEFINE_MUTEX(cpufreq_list_lock);
 static DEFINE_PER_CPU(struct freq_qos_request, qos_req);
 
+#define CPU_THERMAL_RETRY_MAX 50
+#define CPU_THERMAL_RETRY_MS  200
+static struct delayed_work cpu_thermal_retry_work;
+static int cpu_thermal_retry_count;
+static int cpu_thermal_init(void);
+static void destory_thermal_cpu(void);
+
+static void cpu_thermal_retry_fn(struct work_struct *work)
+{
+	int ret = cpu_thermal_init();
+
+	if (ret == -ESRCH) {
+		destory_thermal_cpu();
+		if (cpu_thermal_retry_count++ < CPU_THERMAL_RETRY_MAX)
+			schedule_delayed_work(&cpu_thermal_retry_work,
+					      msecs_to_jiffies(CPU_THERMAL_RETRY_MS));
+	} else if (ret < 0) {
+		destory_thermal_cpu();
+	}
+}
+
 static int cpufreq_set_level(struct cpufreq_device *cdev,
 			     unsigned long state)
 {
@@ -804,7 +825,15 @@ int thermal_message_init(void)
 	}
 #endif
 
-	cpu_thermal_init();
+	INIT_DELAYED_WORK(&cpu_thermal_retry_work, cpu_thermal_retry_fn);
+	result = cpu_thermal_init();
+	if (result == -ESRCH) {
+		destory_thermal_cpu();
+		schedule_delayed_work(&cpu_thermal_retry_work,
+				      msecs_to_jiffies(CPU_THERMAL_RETRY_MS));
+	} else if (result < 0) {
+		destory_thermal_cpu();
+	}
 	create_thermal_message_node();
 
 #ifdef CONFIG_MI_THERMAL_MULTI_CHARGE
@@ -823,6 +852,7 @@ int thermal_message_init(void)
 
 void thermal_message_exit(void)
 {
+	cancel_delayed_work_sync(&cpu_thermal_retry_work);
 #ifdef CONFIG_MI_THERMAL_MULTI_CHARGE
 	if (thermal_dev.dev)
 		cancel_delayed_work_sync(&thermal_dev.work);

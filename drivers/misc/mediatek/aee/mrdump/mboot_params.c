@@ -14,6 +14,7 @@
 #include <linux/kthread.h>
 #include <linux/mm.h>
 #include <linux/module.h>
+#include <linux/namei.h>
 #include <linux/of.h>
 #include <linux/of_fdt.h>
 #include <linux/of_reserved_mem.h>
@@ -1204,8 +1205,12 @@ static const struct proc_ops aee_rr_mboot_params_proc_fops = {
 static void aee_rr_mboot_params_proc_init(void)
 {
 	struct proc_dir_entry *aee_rr_file;
+	struct path aed_path;
 
-	proc_mkdir("aed", NULL);
+	if (kern_path("/proc/aed", 0, &aed_path))
+		proc_mkdir("aed", NULL);
+	else
+		path_put(&aed_path);
 
 	aee_rr_file = proc_create("aed/reboot-reason", 0440, NULL,
 			&aee_rr_mboot_params_proc_fops);
