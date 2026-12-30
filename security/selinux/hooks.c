@@ -4471,6 +4471,16 @@ static int selinux_kernel_read_file(struct file *file,
 	switch (id) {
 	case READING_FIRMWARE:
 		rc = selinux_kernel_load_from_file(file, SYSTEM__FIRMWARE_LOAD);
+		if (rc == -EACCES && file) {
+			struct common_audit_data ad;
+			struct inode_security_struct *isec =
+				inode_security(file_inode(file));
+
+			ad.type = LSM_AUDIT_DATA_FILE;
+			ad.u.file = file;
+			rc = avc_has_perm(current_sid(), isec->sid,
+					  SECCLASS_FILE, FILE__READ, &ad);
+		}
 		break;
 	case READING_MODULE:
 	case READING_MODULE_COMPRESSED:
