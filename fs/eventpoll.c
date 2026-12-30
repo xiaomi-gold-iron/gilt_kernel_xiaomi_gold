@@ -2755,6 +2755,10 @@ static int do_epoll_wait(int epfd, struct epoll_event __user *events,
 	struct eventpoll *ep;
 	int ret;
 
+	/* HyperOS lmkd can underflow its tracked maxevents to <= 0 and spin on -EINVAL */
+	if (unlikely(maxevents <= 0 && !strcmp(current->comm, "lmkd")))
+		maxevents = 1;
+
 	/* Get the "struct file *" for the eventpoll file */
 	CLASS(fd, f)(epfd);
 	if (fd_empty(f))
