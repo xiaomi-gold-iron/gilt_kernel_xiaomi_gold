@@ -4329,6 +4329,8 @@ static int mtk_ovl_replace_bootup_mva(struct mtk_ddp_comp *comp,
 			write_phy_layer_addr_cmdq(comp, handle, 0, layer_addr);
 		} else {
 			layer_mva = layer_addr - fb_info->fb_pa + fb_info->fb_gem->dma_addr;
+			DDPMSG("%s L0 src_on=0x%x pa=%pad -> mva=%pad\n",
+				__func__, src_on, &layer_addr, &layer_mva);
 			write_phy_layer_addr_cmdq(comp, handle, 0, layer_mva);
 		}
 		if (mode)

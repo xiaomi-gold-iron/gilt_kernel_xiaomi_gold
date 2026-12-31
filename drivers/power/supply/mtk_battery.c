@@ -3492,7 +3492,7 @@ static void sw_uisoc_timer_work_handler(struct work_struct *data)
 	struct mtk_battery *gm;
 
 	gm = container_of(data,
-		struct mtk_battery, one_percent_timer_work);
+		struct mtk_battery, sw_uisoc_timer_work);
 	bm_debug(gm, "[%s] %d %d\n", __func__,
 		gm->soc, gm->ui_soc);
 	if (gm->soc > gm->ui_soc)

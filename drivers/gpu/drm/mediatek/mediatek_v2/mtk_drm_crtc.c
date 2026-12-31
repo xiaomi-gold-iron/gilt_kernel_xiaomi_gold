@@ -9446,6 +9446,9 @@ int mtk_crtc_fill_fb_para(struct mtk_drm_crtc *mtk_crtc)
 			return PTR_ERR(mtk_gem);
 		kmemleak_ignore(mtk_gem);
 		fb_info->fb_gem = mtk_gem;
+		DDPMSG("%s fb_pa=%pa dma_addr=%pad size=%zu vram=%u\n",
+			__func__, &fb_info->fb_pa, &mtk_gem->dma_addr,
+			fb_info->size, vramsize);
 	}
 
 	return 0;

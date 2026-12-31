@@ -1239,6 +1239,13 @@ void fgr_dod_init(struct mtk_battery *gm)
 	algo->rtc_ui_soc = UNIT_TRANS_100 * con0_uisoc;
 	init_swocv = gauge_get_int_property(gm, GAUGE_PROP_PTIM_BATTERY_VOLTAGE)
 		* 10;
+	if (init_swocv <= 0) {
+		if (gm->ptim_lk_v > 0)
+			init_swocv = gm->ptim_lk_v;
+		else
+			init_swocv = gauge_get_int_property(gm,
+				GAUGE_PROP_BATTERY_VOLTAGE) * 10;
+	}
 
 	if (algo->rtc_ui_soc == 0 || con0_soc == 0) {
 		algo->rtc_ui_soc = OCV_to_SOC_c(gm, init_swocv);
