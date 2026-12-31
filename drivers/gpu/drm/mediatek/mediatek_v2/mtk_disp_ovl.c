@@ -4327,10 +4327,9 @@ static int mtk_ovl_replace_bootup_mva(struct mtk_ddp_comp *comp,
 				ROUNDUP(fb_info->size, PAGE_SIZE),
 				IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 			write_phy_layer_addr_cmdq(comp, handle, 0, layer_addr);
-		} else {
+		} else if (layer_addr >= fb_info->fb_pa &&
+			   layer_addr < fb_info->fb_pa + fb_info->size) {
 			layer_mva = layer_addr - fb_info->fb_pa + fb_info->fb_gem->dma_addr;
-			DDPMSG("%s L0 src_on=0x%x pa=%pad -> mva=%pad\n",
-				__func__, src_on, &layer_addr, &layer_mva);
 			write_phy_layer_addr_cmdq(comp, handle, 0, layer_mva);
 		}
 		if (mode)
@@ -4343,7 +4342,8 @@ static int mtk_ovl_replace_bootup_mva(struct mtk_ddp_comp *comp,
 			comp->id == DDP_COMPONENT_OVL0_2L) {
 			DDPMSG("%s, replace mva same as pa %pad\n", __func__, &layer_addr);
 			write_phy_layer_addr_cmdq(comp, handle, 1, layer_addr);
-		} else {
+		} else if (layer_addr >= fb_info->fb_pa &&
+			   layer_addr < fb_info->fb_pa + fb_info->size) {
 			layer_mva = layer_addr - fb_info->fb_pa + fb_info->fb_gem->dma_addr;
 			write_phy_layer_addr_cmdq(comp, handle, 1, layer_mva);
 		}
@@ -4357,16 +4357,22 @@ static int mtk_ovl_replace_bootup_mva(struct mtk_ddp_comp *comp,
 
 	if (src_on & 0x4) {
 		layer_addr = read_phy_layer_addr(comp, 2);
-		layer_mva = layer_addr - fb_info->fb_pa + fb_info->fb_gem->dma_addr;
-		write_phy_layer_addr_cmdq(comp, handle, 2, layer_mva);
+		if (layer_addr >= fb_info->fb_pa &&
+		    layer_addr < fb_info->fb_pa + fb_info->size) {
+			layer_mva = layer_addr - fb_info->fb_pa + fb_info->fb_gem->dma_addr;
+			write_phy_layer_addr_cmdq(comp, handle, 2, layer_mva);
+		}
 		if (mode)
 			comp->qos_bw = bw;
 	}
 
 	if (src_on & 0x8) {
 		layer_addr = read_phy_layer_addr(comp, 3);
-		layer_mva = layer_addr - fb_info->fb_pa + fb_info->fb_gem->dma_addr;
-		write_phy_layer_addr_cmdq(comp, handle, 3, layer_mva);
+		if (layer_addr >= fb_info->fb_pa &&
+		    layer_addr < fb_info->fb_pa + fb_info->size) {
+			layer_mva = layer_addr - fb_info->fb_pa + fb_info->fb_gem->dma_addr;
+			write_phy_layer_addr_cmdq(comp, handle, 3, layer_mva);
+		}
 		if (mode) {
 			if (!IS_ERR(comp->qos_req_other))
 				comp->qos_bw_other = bw;

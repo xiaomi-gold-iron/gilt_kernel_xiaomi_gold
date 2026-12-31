@@ -175,11 +175,20 @@ check_live_vendor_dlkm() {
 }
 
 flash_vendor_dlkm() {
+  local vd_blk;
+
   if is_live_android && grep -qE '[[:space:]]/vendor_dlkm[[:space:]]' /proc/mounts 2>/dev/null; then
     ui_print " " "Skipping vendor_dlkm (mounted read-only in live Android; keeping existing modules).";
     ui_print " " "Flash in recovery if vendor_dlkm modules changed.";
     return 0;
   fi;
+
+  if grep -qE '[[:space:]]/vendor_dlkm[[:space:]]' /proc/mounts 2>/dev/null; then
+    umount /vendor_dlkm 2>/dev/null || umount -l /vendor_dlkm 2>/dev/null || true;
+  fi;
+  for vd_blk in "/dev/block/mapper/vendor_dlkm$SLOT" "/dev/block/mapper/vendor_dlkm"; do
+    [ -e "$vd_blk" ] && blockdev --setrw "$vd_blk" 2>/dev/null || true;
+  done;
   flash_generic vendor_dlkm;
 }
 
