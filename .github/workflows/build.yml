@@ -706,8 +706,8 @@ jobs:
           set -euo pipefail
           git -C BakaSU fetch --unshallow --tags 2>/dev/null || true
           git -C NoMount fetch --unshallow --tags 2>/dev/null || true
-          git -C BakaSU apply ../.github/patches/bakasu-ksun-compat.patch
-          git -C security/baseband-guard apply ../../.github/patches/bbg-allow-dm.patch
+          git -C BakaSU apply "$GITHUB_WORKSPACE/.github/patches/bakasu-ksun-compat.patch"
+          git -C security/baseband-guard apply "$GITHUB_WORKSPACE/.github/patches/bbg-allow-dm.patch"
 
       - name: Restore ccache
         id: cache_restore
