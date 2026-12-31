@@ -1,0 +1,13 @@
+--- a/baseband_guard.c
++++ b/baseband_guard.c
+@@ -55,6 +55,10 @@ static bool reverse_allow_match_and_cache(dev_t cur)
+ 		allow_add(cur);
+ 		return true;
+ 	}
++	if (bbg_is_named_device(cur, "dm-")) {
++		allow_add(cur);
++		return true;
++	}
+ 	if (is_allowed_partition_dev_resolve(cur)) {
+ 		allow_add(cur);
+ 		return true;
