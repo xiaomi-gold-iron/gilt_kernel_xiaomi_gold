@@ -124,7 +124,7 @@ static void sipa_container_loaded(
 			LOG_FLAG, __func__, sz, cont->size);
 	}
 
-	if (SIPA_FW_VER != param->version) {
+	if (SIPA_FW_VER != param->version && SIPA_FW_VER_1_0_4 != param->version) {
 		pr_err("[  err][%s] %s: SIPA_FW_VER(0x%08x) != param->version(0x%08x) \r\n",
 			LOG_FLAG, __func__, SIPA_FW_VER, param->version);
 		goto load_error;
@@ -234,7 +234,7 @@ static void sipa_fw_load_work_delay(struct work_struct *work)
 			LOG_FLAG, __func__, sz, cont->size);
 	}
 
-	if (SIPA_FW_VER != param->version) {
+	if (SIPA_FW_VER != param->version && SIPA_FW_VER_1_0_4 != param->version) {
 		pr_err("[  err][%s] %s: SIPA_FW_VER(0x%08x) != param->version(0x%08x) \r\n",
 			LOG_FLAG, __func__, SIPA_FW_VER, param->version);
 		goto load_error;
@@ -313,13 +313,21 @@ void sipa_param_release(void)
 	}
 }
 
+bool sipa_param_is_1_0_4(void)
+{
+	return 1 == sipa_fw_loaded && NULL != sipa_parameters &&
+		SIPA_FW_VER_1_0_4 == sipa_parameters->fw.version;
+}
+
 void *sipa_param_read_chip_cfg(
 	uint32_t ch, uint32_t chip_type,
 	SIPA_CHIP_CFG *cfg)
 {
 	int i;
 	const SIPA_PARAM_LIST *chip_cfg_list = NULL;
-	SIPA_CHIP_CFG *chips_cfg = NULL;
+	const SIPA_CHIP_CFG *chip_cfg = NULL;
+	const uint32_t *tail = NULL;
+	uint32_t node_size = sizeof(SIPA_CHIP_CFG);
 
 	if (1 != sipa_fw_loaded || NULL == sipa_parameters) {
 		pr_warn("[ warn][%s] %s: firmware unload \r\n", LOG_FLAG, __func__);
@@ -343,19 +351,37 @@ void *sipa_param_read_chip_cfg(
 		return NULL;
 	}
 
+	if (sipa_param_is_1_0_4()) {
+		node_size -= sizeof(SIPA_SRAM);
+		/* it has the SIA815T, chip IDs 0x6a to 0x6f, as an SIA8159 */
+		if (CHIP_TYPE_SIA815T == chip_type)
+			chip_type = CHIP_TYPE_SIA8159;
+	}
+
 	chip_cfg_list = &sipa_parameters->fw.chip_cfg[ch];
-	if (chip_cfg_list->node_size != sizeof(SIPA_CHIP_CFG)) {
-		pr_err("[  err][%s] %s: node_size(%d) != sizeof(SIPA_CHIP_CFG)(%lu)",
-			LOG_FLAG, __func__, chip_cfg_list->node_size, sizeof(SIPA_CHIP_CFG));
+	if (chip_cfg_list->node_size != node_size) {
+		pr_err("[  err][%s] %s: node_size(%d) != sizeof(SIPA_CHIP_CFG)(%u)",
+			LOG_FLAG, __func__, chip_cfg_list->node_size, node_size);
 		return NULL;
 	}
 
-	chips_cfg = (SIPA_CHIP_CFG *)(sipa_parameters->fw.data + chip_cfg_list->offset);
 	for (i = 0; i < chip_cfg_list->num; i++) {
-		if (chip_type == chips_cfg[i].chip_type) {
-			memcpy(cfg,	&chips_cfg[i], sizeof(SIPA_CHIP_CFG));
-			break;
+		chip_cfg = (const SIPA_CHIP_CFG *)(sipa_parameters->fw.data +
+			chip_cfg_list->offset + i * node_size);
+		if (chip_type != chip_cfg->chip_type)
+			continue;
+
+		if (sipa_param_is_1_0_4()) {
+			/* the same up to sram_ops, then what follows it */
+			memcpy(cfg, chip_cfg, offsetof(SIPA_CHIP_CFG, sram_ops));
+			memset(&cfg->sram_ops, 0, sizeof(cfg->sram_ops));
+			tail = (const uint32_t *)&chip_cfg->sram_ops;
+			cfg->en_dyn_ud_vdd = tail[0];
+			cfg->en_dyn_ud_pvdd = tail[1];
+		} else {
+			memcpy(cfg, chip_cfg, sizeof(SIPA_CHIP_CFG));
 		}
+		break;
 	}
 
 	if (i >= chip_cfg_list->num) {

@@ -24,6 +24,8 @@
 #define SIPA_FW_VER_REV			(5)
 #define SIPA_FW_VER				\
 	((SIPA_FW_VER_MAIN << 16) | (SIPA_FW_VER_SUB << 8) | (SIPA_FW_VER_REV))
+/* the format before, which has no sram_ops in SIPA_CHIP_CFG; gold's sipa.bin */
+#define SIPA_FW_VER_1_0_4		(0x00010004)
 
 typedef enum __sipa_reg_proc_action {
 	SIPA_REG_READ,
@@ -216,6 +218,7 @@ int sipa_param_read_extra_cfg(
 
 const SIPA_PARAM *sipa_param_instance(void);
 bool sipa_param_is_loaded(void);
+bool sipa_param_is_1_0_4(void);
 void sipa_param_print(void);
 
 #endif

@@ -829,7 +829,8 @@ void sipa_regmap_check_trimming(
 
 		return;
 	} else {
-		if (si_pa->chip_type == CHIP_TYPE_SIA8159) {
+		/* in the 1.0.4 format, default_set is for a chip whose trim is bad only */
+		if (si_pa->chip_type == CHIP_TYPE_SIA8159 && !sipa_param_is_1_0_4()) {
 			reg_list = &chip_cfg.trim_regs.default_set;
 			regs = (SIPA_REG_PROC *)(data + reg_list->offset);
 
