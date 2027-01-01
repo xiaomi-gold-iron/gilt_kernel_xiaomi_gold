@@ -16,6 +16,7 @@
 #include <linux/dmi.h>
 #include <linux/acpi.h>
 #include <linux/thermal.h>
+#include <linux/sched.h>
 #include <linux/platform_device.h>
 #include <linux/types.h>
 #include <linux/delay.h>
@@ -73,6 +74,8 @@
 #define MSMA_MIN_HT     (-275000)
 
 struct mtk_thermal_cooler_data {
+	struct list_head node;
+	struct thermal_cooling_device *cdev;
 	struct thermal_zone_device *tz;
 	struct thermal_cooling_device_ops *ops;
 	struct thermal_cooling_device_ops_extra *ops_ext;
@@ -150,6 +153,9 @@ static DEFINE_MUTEX(MTM_SYSINFO_LOCK);
 static DEFINE_MUTEX(MTM_COOLER_PROC_DIR_LOCK);
 static DEFINE_MUTEX(MTM_TZ_PROC_DIR_LOCK);
 static DEFINE_MUTEX(MTM_DRV_THERM_PROC_DIR_LOCK);
+static LIST_HEAD(mtk_cooler_list);
+static DEFINE_MUTEX(mtk_cooler_list_lock);
+static struct thermal_cooling_device_ops mtk_cooling_wrapper_dev_ops;
 
 static struct delayed_work _mtm_sysinfo_poll_queue;
 static kuid_t uid = KUIDT_INIT(0);
@@ -1181,15 +1187,19 @@ static bool mtk_thermal_wrapper_should_bind
 {
 	bool ret = false;
 	struct thermal_zone_device_ops *ops;
+	struct mtk_thermal_cooler_data *cldata = NULL;
+
+	mutex_lock(&MTM_COOLER_LOCK);
+	cldata = cdev->devdata;
+	mutex_unlock(&MTM_COOLER_LOCK);
+
+	/* coolers not registered through this file have no mtk_thermal_cooler_data */
+	if (cdev->ops != &mtk_cooling_wrapper_dev_ops || !cldata)
+		return false;
 
 #if MTK_THERMAL_MONITOR_CONDITIONAL_COOLING
 	{
 		int i = 0;
-		struct mtk_thermal_cooler_data *cldata = NULL;
-
-		mutex_lock(&MTM_COOLER_LOCK);
-		cldata = cdev->devdata;
-		mutex_unlock(&MTM_COOLER_LOCK);
 
 		for (; cldata && i < MTK_THERMAL_MONITOR_COOLER_MAX_EXTRA_CONDITIONS;
 		i++) {
@@ -1228,11 +1238,63 @@ static bool mtk_thermal_wrapper_should_bind
 	if (ops->should_bind)
 		ret = ops->should_bind(thermal, trip, cdev, spec);
 
+	if (ret) {
+		cldata->cdev = cdev;
+		cldata->tz = thermal;
+	}
+
 	/* Bind Relationship to StoreLogger */
 	THRML_LOG("[.bind]- tz: %s cdev: %s tz_data:%p cl_data:%p\n",
 		thermal->type, cdev->type, thermal->devdata, cdev->devdata);
 
 	return ret;
+}
+
+static void mtk_thermal_release_coolers(struct thermal_zone_device *thermal)
+{
+	struct mtk_thermal_cooler_data *cldata;
+	int i;
+
+	mutex_lock(&mtk_cooler_list_lock);
+	list_for_each_entry(cldata, &mtk_cooler_list, node) {
+		if (thermal == cldata->tz && cldata->cdev) {
+			int tmp_exit_pt = cldata->exit_threshold;
+
+			cldata->exit_threshold = 0;
+			cldata->cdev->ops->set_cur_state(cldata->cdev, 0);
+			cldata->exit_threshold = tmp_exit_pt;
+
+			cldata->tz = NULL;
+			cldata->trip = 0;
+		}
+
+		for (i = 0; i < MTK_THERMAL_MONITOR_COOLER_MAX_EXTRA_CONDITIONS; i++)
+			if (cldata->condition_last_value[i] == &thermal->temperature)
+				cldata->condition_last_value[i] = NULL;
+	}
+	mutex_unlock(&mtk_cooler_list_lock);
+}
+
+/*
+ * Re-apply cooler state on each poll. Before 6.12, bang_bang did this at every
+ * poll and legacy MTK coolers rely on it (screen-on limits, poll-counting).
+ */
+static void mtk_thermal_repeat_coolers(struct thermal_zone_device *thermal)
+{
+	struct mtk_thermal_cooler_data *cldata;
+	struct thermal_cooling_device *cdev;
+
+	mutex_lock(&mtk_cooler_list_lock);
+	list_for_each_entry(cldata, &mtk_cooler_list, node) {
+		if (cldata->tz != thermal || !cldata->cdev)
+			continue;
+		cdev = cldata->cdev;
+		mutex_lock(&cdev->lock);
+		cdev->updated = false;
+		mutex_unlock(&cdev->lock);
+		thermal_cdev_update(cdev);
+	}
+	mutex_unlock(&mtk_cooler_list_lock);
 }
 
 /*
@@ -1286,6 +1348,9 @@ static int mtk_thermal_wrapper_get_temp
 		THRML_ERROR_LOG("[.get_temp] tz: %s dur: %ld\n",
 						thermal->type, dur);
 #endif
+
+	if (current->flags & PF_WQ_WORKER)
+		mtk_thermal_repeat_coolers(thermal);
 
 	return ret;
 }
@@ -1500,6 +1565,8 @@ void mtk_thermal_zone_device_unregister_wrapper(struct thermal_zone_device *tz)
 
 	THRML_LOG("%s+ tz : %s\n", __func__, type);
 
+	thermal_zone_device_disable(tz);
+	mtk_thermal_release_coolers(tz);
 	thermal_zone_device_unregister(tz);
 
 	THRML_LOG("%s- tz: %s\n", __func__, type);
@@ -1529,6 +1596,7 @@ int trip, struct thermal_cooling_device *cdev)
 	/* Init mtk Cooler Data */
 	mcdata = cdev->devdata;
 	if (mcdata) {
+		mcdata->cdev = cdev;
 		mcdata->trip = trip;
 		mcdata->tz = thermal;
 	}
@@ -1796,9 +1864,24 @@ struct thermal_cooling_device *mtk_thermal_cooling_device_register_wrapper
 		}
 	}
 
+	mutex_lock(&mtk_cooler_list_lock);
+	list_add_tail(&mcdata->node, &mtk_cooler_list);
+	mutex_unlock(&mtk_cooler_list_lock);
+
 	ret = thermal_cooling_device_register(type, mcdata,
 				&mtk_cooling_wrapper_dev_ops);
+	if (IS_ERR(ret)) {
+		THRML_ERROR_LOG("%s %s fail, err=%ld\n", __func__, type, PTR_ERR(ret));
+		mutex_lock(&mtk_cooler_list_lock);
+		list_del(&mcdata->node);
+		mutex_unlock(&mtk_cooler_list_lock);
+		if (proc_cooler_dir_entry != NULL)
+			remove_proc_entry((const char *)type, proc_cooler_dir_entry);
+		kfree(mcdata);
+		return ret;
+	}
 
+	mcdata->cdev = ret;
 	mcdata->id = ret->id;	/* Used for CPU usage flag... */
 	return ret;
 }
@@ -1853,9 +1936,24 @@ const struct thermal_cooling_device_ops_extra *ops_ext)
 		}
 	}
 
+	mutex_lock(&mtk_cooler_list_lock);
+	list_add_tail(&mcdata->node, &mtk_cooler_list);
+	mutex_unlock(&mtk_cooler_list_lock);
+
 	ret = thermal_cooling_device_register(type, mcdata,
 					&mtk_cooling_wrapper_dev_ops);
+	if (IS_ERR(ret)) {
+		THRML_ERROR_LOG("%s %s fail, err=%ld\n", __func__, type, PTR_ERR(ret));
+		mutex_lock(&mtk_cooler_list_lock);
+		list_del(&mcdata->node);
+		mutex_unlock(&mtk_cooler_list_lock);
+		if (proc_cooler_dir_entry != NULL)
+			remove_proc_entry((const char *)type, proc_cooler_dir_entry);
+		kfree(mcdata);
+		return ret;
+	}
 
+	mcdata->cdev = ret;
 	mcdata->id = ret->id;	/* Used for CPU usage flag... */
 	return ret;
 }
@@ -1912,6 +2010,12 @@ struct thermal_cooling_device *cdev)
 	mutex_unlock(&MTM_COOLER_LOCK);
 
 	THRML_LOG("%s- mcdata:%p\n", __func__, mcdata);
+
+	if (mcdata) {
+		mutex_lock(&mtk_cooler_list_lock);
+		list_del(&mcdata->node);
+		mutex_unlock(&mtk_cooler_list_lock);
+	}
 
 	thermal_cooling_device_unregister(cdev);
 

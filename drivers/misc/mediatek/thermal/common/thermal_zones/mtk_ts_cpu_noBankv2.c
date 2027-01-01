@@ -393,6 +393,17 @@ static bool tscpu_should_bind(struct thermal_zone_device *thermal,
 		return false;
 	if (!strcmp(cdev->type, g_binds[table_val])) {
 		mtk_thermal_zone_bind_cooling_device(thermal, table_val, cdev);
+		if (!strcmp(cdev->type, g_bind1) && strcmp(cdev->type, g_bind0))
+			tc_mid_trip = trip_temp[1];
+		else if (strcmp(cdev->type, g_bind0))
+			return true;
+#if CFG_LVTS_DOMINATOR
+#if CFG_THERM_LVTS
+		lvts_config_all_tc_hw_protect(trip_temp[0], tc_mid_trip);
+#endif
+#else
+		tscpu_config_all_tc_hw_protect(trip_temp[0], tc_mid_trip);
+#endif
 		return true;
 	}
 	return false;
@@ -1320,6 +1331,7 @@ static void tscpu_unregister_thermal(void)
 	if (thz_dev) {
 		mtk_thermal_zone_device_unregister(thz_dev);
 		thz_dev = NULL;
+		tc_mid_trip = -275000;
 	}
 
 }
