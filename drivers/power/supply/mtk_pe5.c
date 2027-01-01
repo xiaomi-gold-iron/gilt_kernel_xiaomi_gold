@@ -1562,6 +1562,10 @@ static int pe50_stop(struct pe50_algo_info *info,
 	bool hardreset_ta = sinfo->hardreset_ta;
 	bool external_stop = atomic_read(&data->stop_algo);
 	enum pe50_algo_state prev_state = data->state;
+	bool was_dvchg_en = data->is_dvchg_en[PE50_DVCHG_MASTER] ||
+			    data->is_dvchg_en[PE50_DVCHG_SLAVE];
+	bool was_ta_ready = data->ta_ready;
+	u32 prev_vta = data->vta_setting;
 /*N17 code for HQ-329243 by yeyinzi at 2023/09/21 start*/
 	struct power_supply *chg_psy;
 	struct mtk_charger *chg_info;
@@ -1621,13 +1625,6 @@ static int pe50_stop(struct pe50_algo_info *info,
 	}
 /*N17 code for HQ-308229 by xm tianye9 at 2023/07/20 end*/
 
-/*N17 code for HQ-319272 by yeyinzi at 2023/08/19 start*/
-	if (data->switch2_1_single_enable) {
-		pe50_set_ta_cap_cv(info, 8000, 1000);
-		msleep(500);
-	}
-/*N17 code for HQ-319272 by yeyinzi at 2023/08/19 end*/
-
 	if (data->is_dvchg_en[PE50_DVCHG_SLAVE]) {
 		ret = pe50_enable_dvchg_charging(info, PE50_DVCHG_SLAVE, false);
 		if (ret < 0) {
@@ -1650,9 +1647,16 @@ static int pe50_stop(struct pe50_algo_info *info,
 			hardreset_ta = false;
 	}
 	if (do_reset) {
-		if (hardreset_ta)
+		if (hardreset_ta) {
 			pe50_hal_send_ta_hardreset(info->alg);
-		else if (sinfo->reset_ta) {
+		} else if (sinfo->reset_ta) {
+/*N17 code for HQ-319272 by yeyinzi at 2023/08/19 start*/
+			if (data->switch2_1_single_enable && was_ta_ready &&
+			    was_dvchg_en && prev_vta > 8000) {
+				pe50_set_ta_cap_cv(info, 8000, 1000);
+				msleep(500);
+			}
+/*N17 code for HQ-319272 by yeyinzi at 2023/08/19 end*/
 			/* gold: put the TA back to 5 V first */
 			pe50_hal_set_ta_cap(info->alg, PE50_VTA_INIT,
 					    PE50_ITA_INIT);
@@ -2822,6 +2826,13 @@ static int pe50_check_force_ta_cv(struct pe50_algo_info *info,
 	return 0;
 }
 
+/* Avoid hard-resetting TA on transient tracking or adapter adjust/reject errors */
+static inline bool pe50_should_hardreset_on_cap_err(int ret)
+{
+	return ret != -EAGAIN && ret != -EIO &&
+	       ret != -MTK_ADAPTER_ADJUST && ret != -MTK_ADAPTER_REJECT;
+}
+
 static int pe50_algo_ss_dvchg_with_ta_cc(struct pe50_algo_info *info)
 {
 	int ret, vbat;
@@ -2928,7 +2939,7 @@ out_set_cap:
 	ret = pe50_set_ta_cap_cc_by_cali_vta(info, ita);
 	if (ret < 0) {
 		PE50_ERR("set ta cap fail(%d)\n", ret);
-		sinfo.hardreset_ta = true;
+		sinfo.hardreset_ta = pe50_should_hardreset_on_cap_err(ret);
 		goto err;
 	}
 	return 0;
@@ -3132,7 +3143,7 @@ single_dvchg_restart:
 
 	if (ret < 0) {
 		PE50_ERR("set ta cap fail(%d)\n", ret);
-		sinfo.hardreset_ta = true;
+		sinfo.hardreset_ta = pe50_should_hardreset_on_cap_err(ret);
 		goto out;
 	}
 	return 0;
@@ -3351,7 +3362,7 @@ static int pe50_algo_cc_cv_with_ta_cc(struct pe50_algo_info *info)
 	ret = pe50_set_ta_cap_cc_by_cali_vta(info, ita);
 	if (ret < 0) {
 		PE50_ERR("set_ta_cap fail(%d)\n", ret);
-		sinfo.hardreset_ta = true;
+		sinfo.hardreset_ta = pe50_should_hardreset_on_cap_err(ret);
 		goto err;
 	}
 	return 0;
@@ -3511,11 +3522,12 @@ static int pe50_algo_cc_cv_with_ta_cv(struct pe50_algo_info *info)
 		      (ita - ita_gap_per_vstep) : icap_min;
 		data->is_vbat_over_cv = true;
 	} else if (ibat > ibat_limit || vsys >= PE50_VSYS_UPPER_BOUND ||
-		   idvchg_lmt < ita_gap_per_vstep) {
+		   idvchg_lmt < ita_gap_per_vstep || ita > idvchg_lmt) {
 		vta = (vta > vta_min + auth_data->vta_step) ?
 		      (vta - auth_data->vta_step) : vta_min;
 		ita = (ita > icap_min + ita_gap_per_vstep) ?
 		      (ita - ita_gap_per_vstep) : icap_min;
+		ita = min(ita, idvchg_lmt);
 /*N17 code for HQ-307853 by xm tianye9 at 2023/07/17 */
 		PE50_ERR("N17--vta, ita(meas,lmt)=(%d,%d)\n", data->ita_measure,
 			 idvchg_lmt);
@@ -3545,7 +3557,7 @@ static int pe50_algo_cc_cv_with_ta_cv(struct pe50_algo_info *info)
 
 	if (ret < 0) {
 		PE50_ERR("set_ta_cap fail(%d)\n", ret);
-		sinfo.hardreset_ta = true;
+		sinfo.hardreset_ta = pe50_should_hardreset_on_cap_err(ret);
 		goto out;
 	}
 	ret =
