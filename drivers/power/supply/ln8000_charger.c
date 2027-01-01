@@ -64,6 +64,7 @@ typedef struct ln8000_charger {
 	struct delayed_work alarm_work;
 	/* for RCP patch */
 	struct delayed_work rcp_work;
+	int rcp_retry_cnt;
 	/* for charger_class */
 	struct charger_device *chg_dev;
 /*N17 code for HQ-291625 by miaozhichao at 2023/05/05 start*/
@@ -429,7 +430,14 @@ static int ln8000_enable_switching(ln8000_charger_t * chip, bool enable)
 	int ret;
 
 	if (enable) {
+		if (!ln8000_is_valid_vbus(chip)) {
+			dev_err(chip->dev,
+				"%s: invalid vbus, refuse switching\n",
+				__func__);
+			return -EINVAL;
+		}
 		/* RCP W/A patch */
+		chip->rcp_retry_cnt = 0;
 		ln8000_enable_rcp(chip, FALSE);
 		schedule_delayed_work(&chip->rcp_work,
 				      msecs_to_jiffies(200));
@@ -1060,22 +1068,37 @@ static void rcp_control_work(struct work_struct *work)
 {
 	ln8000_charger_t *chip =
 	    container_of(work, ln8000_charger_t, rcp_work.work);
-	u32 vbus_uV, iin_uA, vbat_uV, v_offset;
+	int vbus_uV = 0, iin_uA = 0, vbat_uV = 0;
+	u32 v_expected, v_offset;
 	bool is_chg;
 
+	if (!chip->chg_en) {
+		ln8000_enable_rcp(chip, TRUE);
+		return;
+	}
+
 	is_chg = ln8000_is_switching_enabled(chip);
+	if (!is_chg) {
+		/* if already disabled, re-arm RCP and stop polling */
+		ln8000_enable_rcp(chip, TRUE);
+		return;
+	}
+
+	if (!ln8000_is_valid_vbus(chip)) {
+		dev_err(chip->dev, "VBUS invalid, turn-off switching\n");
+		ln8000_enable_switching(chip, FALSE);
+		return;
+	}
+
 	ln8000_get_adc(chip, LN8000_ADC_CH_VIN, &vbus_uV);
 	ln8000_get_adc(chip, LN8000_ADC_CH_IIN, &iin_uA);
 	ln8000_get_adc(chip, LN8000_ADC_CH_VBAT, &vbat_uV);
-	if (vbus_uV < (vbat_uV * 2)) {
+	v_expected = (chip->op_mode == LN8000_OPMODE_BYPASS) ?
+		     max(vbat_uV, 0) : (max(vbat_uV, 0) * 2);
+	if (vbus_uV <= 0 || (u32)vbus_uV < v_expected) {
 		v_offset = 0;
 	} else {
-		v_offset = vbus_uV - (vbat_uV * 2);
-	}
-
-	if (!is_chg) {
-		/* if already disabled, we don't need this work */
-		return;
+		v_offset = (u32)vbus_uV - v_expected;
 	}
 
 	dev_err(chip->dev,
@@ -1085,7 +1108,7 @@ static void rcp_control_work(struct work_struct *work)
 
 	/* When the input current rises above 400mA, we can activate RCP. */
 	if (iin_uA > 400000) {
-		ln8000_enable_rcp(chip, 1);
+		ln8000_enable_rcp(chip, TRUE);
 		dev_err(chip->dev, "enabled rcp\n");
 		return;
 	}
@@ -1097,6 +1120,15 @@ static void rcp_control_work(struct work_struct *work)
 		ln8000_enable_switching(chip, FALSE);
 		dev_err(chip->dev,
 			"Occurs plug-out, turn-off switching\n");
+		return;
+	}
+
+	/* Never leave REV_IIN_DET disabled indefinitely in 70..400mA deadzone */
+	if (++chip->rcp_retry_cnt >= 6) {
+		ln8000_enable_rcp(chip, TRUE);
+		dev_err(chip->dev,
+			"rcp timeout at low iin(%d uA), forcing rcp enabled\n",
+			iin_uA);
 		return;
 	}
 
