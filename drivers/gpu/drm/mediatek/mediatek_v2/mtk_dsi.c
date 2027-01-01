@@ -6118,6 +6118,8 @@ static void mtk_output_dsi_disable(struct mtk_dsi *dsi, struct cmdq_pkt *cmdq_ha
 		}
 #endif
 		drm_panel_disable(dsi->panel);
+		if (!new_doze_state && !skip_panel_switch)
+			msleep(25);
 	}
 	dsi->pending_switch = skip_panel_switch;
 

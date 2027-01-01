@@ -12058,6 +12058,9 @@ SKIP_OVLSYS_CONFIG:
 	/* Get and enable top clk align to HW */
 	mtk_drm_get_top_clk(private);
 
+	if (mtk_drm_helper_get_opt(private->helper_opt, MTK_DRM_OPT_MMDVFS_SUPPORT))
+		mtk_drm_mmdvfs_init(dev);
+
 	/* Get AOD-SCP config */
 	aod_scp_node = of_find_node_by_name(NULL, "AOD-SCP-ON");
 	if (!aod_scp_node) {

@@ -6620,6 +6620,11 @@ static int mtk_mipi_tx_power_on_signal(struct phy *phy)
 	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
 	u32 reg;
 
+	/* Do not touch live D-PHY lanes during LK handoff before rate is set */
+	if (!mipi_tx->data_rate && !mipi_tx->data_rate_adpt &&
+	    mtk_is_mipi_tx_enable(&mipi_tx->pll_hw))
+		return 0;
+
 	for (reg = MIPITX_DSI_CLOCK_LANE; reg <= MIPITX_DSI_DATA_LANE3;
 	     reg += 4)
 		mtk_mipi_tx_set_bits(mipi_tx, reg, RG_DSI_LNTx_LDOOUT_EN);

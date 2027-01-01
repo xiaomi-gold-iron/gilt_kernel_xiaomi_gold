@@ -1500,7 +1500,13 @@ static void mtk_drm_mmdvfs_get_avail_freq(struct device *dev)
 void mtk_drm_mmdvfs_init(struct device *dev)
 {
 	struct device_node *node = dev->of_node;
+	struct dev_pm_opp *opp;
+	unsigned long freq;
+	int volt;
 	int ret = 0;
+
+	if (g_freq_steps)
+		return;
 
 	dev_pm_opp_of_add_table(dev);
 	mtk_drm_mmdvfs_get_avail_freq(dev);
@@ -1521,8 +1527,21 @@ void mtk_drm_mmdvfs_init(struct device *dev)
 	/* MMDVFS V2 */
 	DDPINFO("%s, try to use MMDVFS V2\n", __func__);
 	mm_freq_request = devm_regulator_get_optional(dev, "mmdvfs-dvfsrc-vcore");
-	if (IS_ERR_OR_NULL(mm_freq_request))
+	if (IS_ERR_OR_NULL(mm_freq_request)) {
 		DDPPR_ERR("%s, get mmdvfs-dvfsrc-vcore failed\n", __func__);
+		return;
+	}
+
+	/* Pre-vote max mmclk during LK handoff before first_enable to prevent VDO underruns */
+	if (step_size > 0 && g_freq_steps) {
+		freq = g_freq_steps[step_size - 1];
+		opp = dev_pm_opp_find_freq_ceil(dev, &freq);
+		if (!IS_ERR(opp)) {
+			volt = dev_pm_opp_get_voltage(opp);
+			dev_pm_opp_put(opp);
+			regulator_set_voltage(mm_freq_request, volt, INT_MAX);
+		}
+	}
 }
 
 unsigned int mtk_drm_get_mmclk_step_size(void)

@@ -14528,17 +14528,33 @@ void mtk_crtc_first_enable_ddp_config(struct mtk_drm_crtc *mtk_crtc)
 	/*1. Show LK logo only */
 	mtk_crtc_all_layer_off(mtk_crtc, cmdq_handle);
 
-	/*2. Load Round Corner */
-	mtk_crtc_load_round_corner_pattern(&mtk_crtc->base, cmdq_handle);
-	mtk_crtc_config_round_corner(crtc, cmdq_handle);
-
-	/*3. Enable M4U port and replace OVL address to mva */
+	/*3. Enable M4U port and replace OVL address to mva atomically in VBLANK */
 	/* And update LK buffer to SRT BW */
 	if (mtk_drm_helper_get_opt(priv->helper_opt,
 				MTK_DRM_OPT_USE_M4U)) {
 		DDPINFO("%s crtc%u, enable iommu\n", __func__, drm_crtc_index(crtc));
 		mtk_crtc_enable_iommu_runtime(mtk_crtc, cmdq_handle);
 	}
+
+	cmdq_pkt_flush(cmdq_handle);
+	cmdq_pkt_destroy(cmdq_handle);
+
+	mtk_crtc_pkt_create(&cmdq_handle, &mtk_crtc->base,
+		mtk_crtc->gce_obj.client[CLIENT_CFG]);
+	if (!cmdq_handle) {
+		DDPPR_ERR("%s:%d NULL cmdq handle\n", __func__, __LINE__);
+		return;
+	}
+
+	cmdq_pkt_clear_event(cmdq_handle,
+			     mtk_crtc->gce_obj.event[EVENT_CMD_EOF]);
+	cmdq_pkt_clear_event(cmdq_handle,
+			     mtk_crtc->gce_obj.event[EVENT_VDO_EOF]);
+	mtk_crtc_wait_frame_done(mtk_crtc, cmdq_handle, DDP_FIRST_PATH, 0);
+
+	/*2. Load Round Corner */
+	mtk_crtc_load_round_corner_pattern(&mtk_crtc->base, cmdq_handle);
+	mtk_crtc_config_round_corner(crtc, cmdq_handle);
 
 	if (mtk_crtc->is_dual_pipe &&
 		mtk_drm_helper_get_opt(priv->helper_opt, MTK_DRM_OPT_TILE_OVERHEAD)) {
