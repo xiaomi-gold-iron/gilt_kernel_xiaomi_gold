@@ -971,6 +971,11 @@ void mtk_disp_mipi_clk_change(int msg, unsigned int en)
 {
 	struct mtk_drm_private *priv;
 
+	/* the modem may ask before the display is there */
+	if (IS_ERR_OR_NULL(drm_dev)) {
+		DDPMSG("%s, invalid drm dev\n", __func__);
+		return;
+	}
 	priv = drm_dev->dev_private;
 	if (IS_ERR_OR_NULL(priv)) {
 		DDPMSG("%s, priv is null!\n", __func__);
