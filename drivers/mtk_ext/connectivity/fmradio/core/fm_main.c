@@ -2349,6 +2349,9 @@ static signed int fm_ops_register(struct fm_lowlevel_ops *ops)
 		return ret;
 	}
 
+	if (fm_wcn_ops.ei.wmt_msgcb_reg)
+		fm_wcn_ops.ei.wmt_msgcb_reg((void *)fm_wholechip_rst_cb);
+
 	return ret;
 }
 static signed int fm_callback_unregister(struct fm_callback *cb)

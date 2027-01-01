@@ -161,7 +161,7 @@ extern unsigned int ccci_get_hs2_done_status(void);
 extern void reset_modem_hs2_status(void);
 unsigned int ccci_get_ap_plat(void);
 #if IS_ENABLED(CONFIG_DEVICE_MODULES_SPMI_MTK_PMIF)
-extern void spmi_dump_pmif_record_reg(void);
+extern void spmi_dump_pmif_record_reg(int irq_0, int irq_1, int irq_2);
 #endif
 u32 get_expected_boot_status_val(void);
 #endif				/* __MD_SYS1_PLATFORM_H__ */

@@ -58,7 +58,7 @@ struct plat_pmifdata {
 	spinlock_t *lock;
 };
 
-extern void spmi_dump_pmif_record_reg(void) __attribute__((weak));
+extern void spmi_dump_pmif_record_reg(int irq_0, int irq_1, int irq_2) __attribute__((weak));
 
 extern struct plat_pmifdata pmif_data_v1;
 extern struct plat_pmifdata pmif_data_v2;

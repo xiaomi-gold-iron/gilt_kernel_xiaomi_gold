@@ -352,7 +352,7 @@ static void ccci_md_regulator_dump(void)
 	}
 
 #if IS_ENABLED(CONFIG_DEVICE_MODULES_SPMI_MTK_PMIF)
-	spmi_dump_pmif_record_reg();
+	spmi_dump_pmif_record_reg(0, 0, 0);
 #endif
 
 	for (idx = 0; idx < ARRAY_SIZE(md_reg_table); idx++) {

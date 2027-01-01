@@ -634,7 +634,7 @@ static struct clkbuf_dts *pmif_parse_dts_v3(struct clkbuf_dts *array,
 void __spmi_dump_pmif_record(void);
 void __spmi_dump_pmif_record(void)
 {
-	spmi_dump_pmif_record_reg();
+	spmi_dump_pmif_record_reg(0, 0, 0);
 }
 
 static struct clkbuf_operation clkbuf_ops_v1 = {
