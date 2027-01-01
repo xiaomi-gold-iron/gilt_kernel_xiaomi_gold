@@ -11,3 +11,13 @@
  	if (is_allowed_partition_dev_resolve(cur)) {
  		allow_add(cur);
  		return true;
+--- a/baseband_guard.h
++++ b/baseband_guard.h
+@@ -17,6 +17,7 @@ static const char * const allowlist_names[] = {
+ 	"vendor_boot", "vendor_kernel_boot",
+ #endif
+ 	"dtbo",
++	"super",
+ 	"userdata", "cache", "metadata", "misc",
+ 	"vbmeta", "vbmeta_system", "vbmeta_vendor",
+ #ifndef CONFIG_BBG_BLOCK_RECOVERY
