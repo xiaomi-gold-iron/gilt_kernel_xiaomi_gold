@@ -168,8 +168,8 @@ struct pe50_algo_data {
 	u32 ita_pwr_lmt;
 	u32 cv_lower_bound;
 	u32 err_retry_cnt;
-	u32 pre_cc_cv_stop_cnt;
-	ktime_t next_retry_time;
+	u32 stop_cnt;
+	ktime_t restart_time;
 	u32 zcv;
 	u32 vbat_cv_no_ircmp;
 	u32 vbat_cv;

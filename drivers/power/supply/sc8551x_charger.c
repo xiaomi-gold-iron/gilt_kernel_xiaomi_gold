@@ -154,7 +154,7 @@ static struct intr_flag cp_intr_flag[] = {
                 },
     },
     { .reg = 0x11, .len = 4, .bit = {
-                {.mask = BIT(4), .name = "ibus ocp flag", .notify = SC8551X_NOTIFY_OTHER},
+                {.mask = BIT(4), .name = "ibus ocp flag", .notify = SC8551X_NOTIFY_IBUSOCP},
                 {.mask = BIT(5), .name = "vbus ovp flag", .notify = SC8551X_NOTIFY_OTHER},
                 {.mask = BIT(6), .name = "ibat ocp flag", .notify = SC8551X_NOTIFY_OTHER},
                 {.mask = BIT(7), .name = "vbat ovp flag", .notify = SC8551X_NOTIFY_OTHER},
