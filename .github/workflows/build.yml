@@ -144,6 +144,8 @@ jobs:
           )
 
           cp arch/arm64/configs/gilt_defconfig "$KO/.config"
+          SHORT_SHA="$(git rev-parse --short=7 HEAD)"
+          sed -i "s/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=\"-android17-${SHORT_SHA}-gilt\"/" "$KO/.config"
           make "${MAKE_ARGS[@]}" olddefconfig > "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
           make "${MAKE_ARGS[@]}" rustavailable >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
           make "${MAKE_ARGS[@]}" prepare >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
@@ -759,6 +761,8 @@ jobs:
           )
 
           cp arch/arm64/configs/gilt_defconfig "$KO/.config"
+          SHORT_SHA="$(git rev-parse --short=7 HEAD)"
+          sed -i "s/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=\"-android17-${SHORT_SHA}-gilt\"/" "$KO/.config"
           make "${MAKE_ARGS[@]}" olddefconfig > "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
           make "${MAKE_ARGS[@]}" rustavailable >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
           make "${MAKE_ARGS[@]}" prepare >> "$OUT/logs/config.log" 2>&1 || { cat "$OUT/logs/config.log"; exit 1; }
