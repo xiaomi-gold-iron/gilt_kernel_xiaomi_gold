@@ -1169,6 +1169,16 @@ static int mmdvfs_debug_probe(struct platform_device *pdev)
 		return -ENOMEM;
 	g_mmdvfs->dev = &pdev->dev;
 
+	/* MMDVFS_DBG_VER1: defer if dvfsrc-vcore regulator is not ready yet */
+	spin_lock_init(&g_mmdvfs->lock);
+	mmdvfs_debug_record_opp_set_fp(mmdvfs_debug_record_opp);
+	ret = mmdvfs_debug_parse_ver1();
+	if (ret == -EPROBE_DEFER) {
+		kfree(g_mmdvfs);
+		g_mmdvfs = NULL;
+		return -EPROBE_DEFER;
+	}
+
 	dir = proc_mkdir("mmdvfs", NULL);
 	if (IS_ERR_OR_NULL(dir))
 		MMDVFS_DBG("proc_mkdir failed:%ld", PTR_ERR(dir));
@@ -1191,11 +1201,6 @@ static int mmdvfs_debug_probe(struct platform_device *pdev)
 		MMDVFS_DBG("debug_version:%u failed:%d", g_mmdvfs->debug_version, ret);
 
 	mmdvfs_met_freerun = of_property_read_bool(g_mmdvfs->dev->of_node, "mediatek,met-freerun");
-
-	/* MMDVFS_DBG_VER1 */
-	spin_lock_init(&g_mmdvfs->lock);
-	mmdvfs_debug_record_opp_set_fp(mmdvfs_debug_record_opp);
-	ret = mmdvfs_debug_parse_ver1();
 
 	/* MMDVFS_DBG_VER3 */
 	ret = mmdvfs_debug_parse_ver3();
