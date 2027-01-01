@@ -322,6 +322,17 @@ static int cass_select_task_rq(struct task_struct *p, int prev_cpu,
 static int cass_select_task_rq_fair(struct task_struct *p, int prev_cpu,
 				    int wake_flags)
 {
+	int target_cpu = -1;
+	int sd_flag = wake_flags & 0xF;
+
+	if (trace_android_rvh_select_task_rq_fair_enabled() &&
+	    !(sd_flag & SD_BALANCE_FORK))
+		sync_entity_load_avg(&p->se);
+	trace_android_rvh_select_task_rq_fair(p, prev_cpu, sd_flag,
+					      wake_flags, &target_cpu);
+	if (target_cpu >= 0)
+		return target_cpu;
+
 	return cass_select_task_rq(p, prev_cpu, wake_flags, false);
 }
 
