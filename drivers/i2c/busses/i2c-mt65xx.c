@@ -2157,16 +2157,18 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 	}
 
 	if (isDMA == true) {
+		bool sync = ret && !(i2c->irq_stat & (I2C_HS_NACKERR | I2C_ACKERR));
+
 		if (i2c->op == I2C_MASTER_WR) {
 			dma_unmap_single(i2c->dev, wpaddr,
 					 msgs->len, DMA_TO_DEVICE);
 
-			i2c_put_dma_safe_msg_buf(dma_wr_buf, msgs, true);
+			i2c_put_dma_safe_msg_buf(dma_wr_buf, msgs, sync);
 		} else if (i2c->op == I2C_MASTER_RD) {
 			dma_unmap_single(i2c->dev, rpaddr,
 					 msgs->len, DMA_FROM_DEVICE);
 
-			i2c_put_dma_safe_msg_buf(dma_rd_buf, msgs, true);
+			i2c_put_dma_safe_msg_buf(dma_rd_buf, msgs, sync);
 		} else if (i2c->op == I2C_MASTER_CONTINUOUS_WR) {
 			dma_unmap_single(i2c->dev, wpaddr,
 					 msgs->len, DMA_TO_DEVICE);
@@ -2176,8 +2178,8 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 			dma_unmap_single(i2c->dev, rpaddr, (msgs + 1)->len,
 					 DMA_FROM_DEVICE);
 
-			i2c_put_dma_safe_msg_buf(dma_wr_buf, msgs, true);
-			i2c_put_dma_safe_msg_buf(dma_rd_buf, (msgs + 1), true);
+			i2c_put_dma_safe_msg_buf(dma_wr_buf, msgs, sync);
+			i2c_put_dma_safe_msg_buf(dma_rd_buf, (msgs + 1), sync);
 		}
 	}
 
