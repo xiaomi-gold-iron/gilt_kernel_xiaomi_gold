@@ -1252,6 +1252,8 @@ static int _mt_cpufreq_init(struct cpufreq_policy *policy)
 	cpu_dev = get_cpu_device(policy->cpu);
 
 	policy->cpuinfo.transition_latency = 1000;
+	/* Linux 6.10+ dropped LATENCY_MULTIPLIER; keep 1 ms rate limit */
+	policy->transition_delay_us = 1000;
 
 #ifdef CPU_DVFS_NOT_READY
 	return 0;
