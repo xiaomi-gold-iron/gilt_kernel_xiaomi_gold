@@ -339,7 +339,9 @@ jobs:
           "$AVBTOOL" add_hash_footer \
             --image "$IMG/boot.img" \
             --partition_size 67108864 \
-            --partition_name boot
+            --partition_name boot \
+            --prop com.android.build.boot.os_version:15 \
+            --prop com.android.build.boot.security_patch:2026-02-01
 
           # Clone device tree once for module lists & static arm64 busybox
           DT="$RUNNER_TEMP/dt_gold"
@@ -584,6 +586,15 @@ jobs:
           cp "$OUT/dtb/gold.dtb" "$AK/dtb"
           cp "$IMG/vendor_dlkm.img" "$AK/vendor_dlkm.img"
           cp "$OUT/dtb/dtbo.img" "$AK/dtbo.img"
+          truncate -s 67039232 "$RUNNER_TEMP/boot_avb_dummy.img"
+          "$AVBTOOL" add_hash_footer \
+            --image "$RUNNER_TEMP/boot_avb_dummy.img" \
+            --partition_size 67108864 \
+            --partition_name boot \
+            --prop com.android.build.boot.os_version:15 \
+            --prop com.android.build.boot.security_patch:2026-02-01
+          dd if="$RUNNER_TEMP/boot_avb_dummy.img" of="$AK/boot_avb_tail.bin" bs=4096 skip=16367 status=none
+          rm -f "$RUNNER_TEMP/boot_avb_dummy.img"
           mkdir -p "$AK/vboot_modules"
           cp "$VB_FS/lib/modules/"* "$AK/vboot_modules/"
           cp .github/workflows/anykernel.sh "$AK/anykernel.sh"
@@ -812,7 +823,9 @@ jobs:
           avbtool add_hash_footer \
             --image "$IMG/boot-ksu.img" \
             --partition_size 67108864 \
-            --partition_name boot
+            --partition_name boot \
+            --prop com.android.build.boot.os_version:15 \
+            --prop com.android.build.boot.security_patch:2026-02-01
           ls -lh "$IMG/boot-ksu.img"
 
       - name: Save ccache

@@ -202,6 +202,9 @@ if [ -f boot-new.img ]; then
   if [ -e "$b_blk" ]; then
     dd if=boot-new.img of="$b_blk" bs=1048576 conv=fsync || \
       abort "Flashing boot$SLOT failed (bootloader write-protects boot/vendor_boot/dtbo in live Android; flash in recovery or fastboot).";
+    if [ -f "$AKHOME/boot_avb_tail.bin" ] && [ "$(blockdev --getsize64 "$b_blk" 2>/dev/null)" = "67108864" ] && [ "$(wc -c < boot-new.img)" -le 67039232 ]; then
+      dd if="$AKHOME/boot_avb_tail.bin" of="$b_blk" bs=4096 seek=16367 conv=fsync || true;
+    fi;
     sync;
   fi;
 fi;
