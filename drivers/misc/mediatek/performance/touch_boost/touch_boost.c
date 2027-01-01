@@ -11,6 +11,7 @@
 #include <linux/notifier.h>
 #include <linux/slab.h>
 #include <linux/kthread.h>
+#include <linux/sched.h>
 #include <linux/input.h>
 #include <linux/cpumask.h>
 #include <linux/module.h>
@@ -73,7 +74,7 @@ static int boost_fg = 1;
 static int idleprefer_ta = 1;
 static int idleprefer_fg = 1;
 static int boost_opp_cluster[CLUSTER_MAX];
-static int boost_up;
+static int boost_up = 1;
 static int boost_down = 1;
 static int force_stop_boost;
 static long long boost_duration = TOUCH_TIMEOUT_MS;
@@ -1023,7 +1024,7 @@ static int __init touch_boost_init(void)
 		}
 	}
 
-	wq = create_singlethread_workqueue("mt_usrtch__work");
+	wq = alloc_workqueue("mt_usrtch__work", WQ_HIGHPRI | WQ_UNBOUND, 1);
 	if (!wq) {
 		pr_debug("work create fail\n");
 		return -ENOMEM;
@@ -1113,6 +1114,7 @@ static int __init touch_boost_init(void)
 			&ktchboost, "touch_boost");
 	if (IS_ERR(ktchboost.thread))
 		return -EINVAL;
+	sched_set_fifo(ktchboost.thread);
 
 	touch_boost_get_cmd_fp = touch_boost_get_cmd;
 

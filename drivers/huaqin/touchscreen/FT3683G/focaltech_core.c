@@ -2233,6 +2233,7 @@ static void fts_init_xiaomi_touchfeature(struct fts_ts_data *ts_data)
     xiaomi_touch_interfaces.touch_dfs_test = focal_touch_dfs_test;
 
     xiaomitouch_register_modedata(0, &xiaomi_touch_interfaces);
+    fts_update_touchmode_data(ts_data);
 }
 /* N17 code for HQ-290835 by liunianliang at 2023/6/12 end */
 
@@ -2269,7 +2270,7 @@ int fts_ts_probe_entry(struct fts_ts_data *ts_data)
         FTS_ERROR("[DIS-TF-TOUCH] device-tree parse fail");
     }
 
-    ts_data->ts_workqueue = create_singlethread_workqueue("fts_wq");
+    ts_data->ts_workqueue = alloc_workqueue("fts_wq", WQ_HIGHPRI | WQ_UNBOUND, 1);
     if (!ts_data->ts_workqueue) {
         FTS_ERROR("create fts workqueue fail");
     }
